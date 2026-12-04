@@ -1,0 +1,60 @@
+import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import JsonLd from "@/components/ui/JsonLd";
+import { businessConfig } from "@/data/business";
+import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
+
+export const metadata = buildPageMetadata({
+  title: "Terms & Conditions | Gautam Aircondition",
+  description:
+    "Review the Gautam Aircondition website terms and conditions for product enquiries, quotations, and servicing requests.",
+  path: "/terms",
+});
+
+export default function TermsPage() {
+  const breadcrumbs = [
+    { name: "Home", path: "/" },
+    { name: "Terms & Conditions", path: "/terms" },
+  ];
+
+  return (
+    <main className="pt-28 pb-24 bg-white">
+      <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
+
+      <article className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+        <Breadcrumbs items={[{ label: "Terms & Conditions" }]} />
+        <h1 className="text-4xl font-extrabold text-deep-navy mb-6">
+          Terms &amp; Conditions
+        </h1>
+        <div className="space-y-6 text-base text-slate-600 leading-relaxed">
+          <p>
+            By accessing the {businessConfig.name} website, you agree to the following terms governing product information and service enquiries.
+          </p>
+          <section>
+            <h2 className="text-xl font-bold text-deep-navy mb-2">
+              1. Product Information &amp; Quotations
+            </h2>
+            <p>
+              Product categories, model series, and illustrations are provided for showroom exploration. Final pricing, exact model availability, installation scope, and manufacturer warranty terms are confirmed directly at the showroom prior to purchase.
+            </p>
+          </section>
+          <section>
+            <h2 className="text-xl font-bold text-deep-navy mb-2">
+              2. Installation &amp; Service Bookings
+            </h2>
+            <p>
+              All installation, repair, gas refilling, and maintenance bookings submitted online are subject to site inspection and technician schedule confirmation.
+            </p>
+          </section>
+          <section>
+            <h2 className="text-xl font-bold text-deep-navy mb-2">
+              3. Trademarks &amp; Brand Names
+            </h2>
+            <p>
+              All manufacturer names and brand marks displayed on this website remain the property of their respective owners and are used strictly for product identification.
+            </p>
+          </section>
+        </div>
+      </article>
+    </main>
+  );
+}
