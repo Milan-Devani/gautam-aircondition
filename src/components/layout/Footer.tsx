@@ -19,7 +19,7 @@ export default function Footer() {
   ].filter((item) => Boolean(item.href));
 
   return (
-    <footer className="bg-ink text-plate pt-16 pb-10">
+    <footer className="relative z-20 bg-ink text-plate pt-16 pb-10">
       <div className="container-shell">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12 pb-12 border-b border-ink-2">
           <div className="lg:col-span-5 space-y-4">

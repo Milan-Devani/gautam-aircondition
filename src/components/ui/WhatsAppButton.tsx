@@ -1,10 +1,32 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import { buildWhatsAppUrl, hasVerifiedWhatsApp } from "@/data/business";
 
 export default function FloatingWhatsAppButton() {
+  const pathname = usePathname();
+  const isHome = pathname === "/";
+  const [visible, setVisible] = useState(!isHome);
+
+  useEffect(() => {
+    if (!isHome) {
+      setVisible(true);
+      return;
+    }
+
+    const onScroll = () => {
+      setVisible(window.scrollY > window.innerHeight * 0.75);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [isHome]);
+
+  if (!visible) return null;
+
   const whatsappHref = buildWhatsAppUrl(
     "Hello Gautam Aircondition, I am interested in your AC products and services. Please share more details."
   );

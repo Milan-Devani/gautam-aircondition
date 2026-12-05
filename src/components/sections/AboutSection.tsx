@@ -25,13 +25,13 @@ export default function AboutSection() {
 
       gsap.from(contentRef.current, {
         opacity: 0,
-        y: 16,
-        duration: 0.5,
+        y: 12,
+        duration: 0.3,
         ease: "power3.out",
         clearProps: "transform,opacity",
         scrollTrigger: {
           trigger: sectionRef.current,
-          start: "top 80%",
+          start: "top 95%",
           once: true,
         },
       });
@@ -47,7 +47,7 @@ export default function AboutSection() {
     <section
       id="about"
       ref={sectionRef}
-      className="border-t border-rule bg-paper py-20 lg:py-28"
+      className="border-t border-rule bg-paper-2 py-20 lg:py-28"
     >
       <div className="container-shell">
         <div

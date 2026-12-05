@@ -219,7 +219,7 @@ export default function ProductsSection({
                   <div>
                     <Link
                       href={`/products/category/${slug}`}
-                      className="relative block aspect-[4/3] w-full overflow-hidden border-b border-rule bg-paper-2"
+                      className="relative block aspect-[16/10] w-full overflow-hidden border-b border-rule bg-paper-2"
                     >
                       <Image
                         src={guide.image}

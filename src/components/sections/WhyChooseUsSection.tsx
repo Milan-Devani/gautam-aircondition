@@ -8,7 +8,7 @@ export default function WhyChooseUsSection() {
   return (
     <section
       id="why-choose-us"
-      className="border-t border-rule bg-paper-2 py-20 lg:py-28"
+      className="border-t border-rule bg-paper py-20 lg:py-28"
     >
       <div className="container-shell">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">

@@ -6,7 +6,9 @@ import OffersSection from "@/components/sections/OffersSection";
 import WhyChooseUsSection from "@/components/sections/WhyChooseUsSection";
 import BrandsSection from "@/components/sections/BrandsSection";
 import TestimonialsSection from "@/components/sections/TestimonialsSection";
+import FaqSection from "@/components/sections/FaqSection";
 import ContactSection from "@/components/sections/ContactSection";
+import AirflowStream from "@/components/ui/AirflowStream";
 import JsonLd from "@/components/ui/JsonLd";
 import { verifiedReviews } from "@/data/testimonials";
 import {
@@ -25,10 +27,12 @@ export const metadata = buildPageMetadata({
 
 export default function HomePage() {
   return (
-    <main>
+    <main className="relative">
       <JsonLd data={buildOrganizationJsonLd()} />
       <JsonLd data={buildWebsiteJsonLd()} />
       <JsonLd data={buildLocalBusinessJsonLd(verifiedReviews)} />
+
+      <AirflowStream />
 
       <HeroSection />
       <AboutSection />
@@ -38,6 +42,7 @@ export default function HomePage() {
       <WhyChooseUsSection />
       <BrandsSection />
       <TestimonialsSection />
+      <FaqSection />
       <ContactSection />
     </main>
   );

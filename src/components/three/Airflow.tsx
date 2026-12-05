@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
 interface AirflowProps {
-  intensity: number;
+  progressRef: MutableRefObject<number>;
   deviceTier?: "mobile" | "tablet" | "desktop";
   reducedMotion?: boolean;
 }
@@ -20,7 +20,7 @@ interface StreamSeed {
 
 function createSoftMistTexture(): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
-  const size = 64;
+  const size = 128;
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
@@ -35,9 +35,10 @@ function createSoftMistTexture(): THREE.CanvasTexture | null {
     size / 2,
     size / 2
   );
-  gradient.addColorStop(0, "rgba(14, 116, 178, 0.92)");
-  gradient.addColorStop(0.45, "rgba(56, 189, 248, 0.55)");
-  gradient.addColorStop(1, "rgba(56, 189, 248, 0)");
+  gradient.addColorStop(0, "rgba(14, 132, 199, 0.32)");
+  gradient.addColorStop(0.38, "rgba(56, 189, 248, 0.15)");
+  gradient.addColorStop(0.72, "rgba(125, 211, 252, 0.05)");
+  gradient.addColorStop(1, "rgba(186, 230, 253, 0)");
 
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, size, size);
@@ -48,19 +49,29 @@ function createSoftMistTexture(): THREE.CanvasTexture | null {
 }
 
 /**
- * Volumetric-looking cool air stream ribbons and responsive soft mist particles
- * rendered cleanly over the sunlit architectural showroom backdrop.
+ * Volumetric cool air ribbons and mist streams emerging from the AC outlet.
+ * Reads scroll progress via ref in useFrame so scroll motion avoids React re-renders.
  */
 export default function Airflow({
-  intensity,
+  progressRef,
   deviceTier = "desktop",
   reducedMotion = false,
 }: AirflowProps) {
+  const groupRef = useRef<THREE.Group>(null!);
   const pointsRef = useRef<THREE.Points>(null!);
+  const pointsMatRef = useRef<THREE.PointsMaterial>(null!);
   const ribbonRefs = useRef<(THREE.Mesh | null)[]>([]);
 
   const particleCount =
-    deviceTier === "mobile" ? 90 : deviceTier === "tablet" ? 160 : 240;
+    deviceTier === "mobile" ? 64 : deviceTier === "tablet" ? 140 : 210;
+
+  const ribbonLanes = useMemo(
+    () =>
+      deviceTier === "mobile"
+        ? [-0.85, 0, 0.85]
+        : [-1.25, -0.62, 0, 0.62, 1.25],
+    [deviceTier]
+  );
 
   const mistTexture = useMemo(() => createSoftMistTexture(), []);
 
@@ -82,8 +93,8 @@ export default function Airflow({
       const xBase = (i / particleCount - 0.5) * 2.55;
       const phase = Math.random();
       const speed = 0.28 + Math.random() * 0.24;
-      const spreadX = (Math.random() - 0.5) * 0.45;
-      const dropY = 1.05 + Math.random() * 0.65;
+      const spreadX = (Math.random() - 0.5) * 0.44;
+      const dropY = 1.15 + Math.random() * 0.75;
 
       seedList.push({ xBase, phase, speed, spreadX, dropY });
 
@@ -101,21 +112,21 @@ export default function Airflow({
   }, [particleCount]);
 
   const ribbonGeometries = useMemo(() => {
-    const lanes = [-1.05, -0.52, 0, 0.52, 1.05];
-    return lanes.map((xStart, idx) => {
+    const segs = deviceTier === "mobile" ? 22 : 36;
+    return ribbonLanes.map((xStart, idx) => {
       const curve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(xStart, -0.24, 0.33),
-        new THREE.Vector3(xStart * 1.04, -0.42, 0.72),
+        new THREE.Vector3(xStart * 1.04, -0.44, 0.74),
         new THREE.Vector3(
           xStart * 1.12 + (idx % 2 === 0 ? 0.08 : -0.08),
-          -0.82,
-          1.25
+          -0.9,
+          1.28
         ),
-        new THREE.Vector3(xStart * 1.2, -1.35, 1.85),
+        new THREE.Vector3(xStart * 1.22, -1.62, 1.85),
       ]);
-      return new THREE.TubeGeometry(curve, 36, 0.022, 8, false);
+      return new THREE.TubeGeometry(curve, segs, 0.028, 8, false);
     });
-  }, []);
+  }, [ribbonLanes, deviceTier]);
 
   useEffect(() => {
     return () => {
@@ -124,8 +135,22 @@ export default function Airflow({
   }, [ribbonGeometries]);
 
   useFrame((state) => {
-    const clamped = Math.min(1, Math.max(0, intensity));
+    const p = Math.min(1, Math.max(0, progressRef.current));
+    const intensity = reducedMotion
+      ? 0.45
+      : Math.min(1, Math.max(0, (p - 0.38) / 0.34));
+
+    if (groupRef.current) {
+      groupRef.current.visible = intensity > 0.015;
+    }
+    if (intensity <= 0.015) return;
+
     const time = reducedMotion ? 0.5 : state.clock.getElapsedTime();
+    const reachBoost = 1 + Math.max(0, p - 0.7) * 1.15;
+
+    if (pointsMatRef.current) {
+      pointsMatRef.current.opacity = Math.min(0.54, intensity * 0.54);
+    }
 
     if (pointsRef.current) {
       const attr = pointsRef.current.geometry.attributes
@@ -141,8 +166,8 @@ export default function Airflow({
           s.xBase * (1 + t * 0.28) +
           Math.sin(time * 1.6 + s.phase * 10) * 0.06 +
           s.spreadX * t;
-        arr[i * 3 + 1] = -0.24 - t * t * s.dropY;
-        arr[i * 3 + 2] = 0.33 + arc * 1.45 + t * 0.35;
+        arr[i * 3 + 1] = -0.24 - t * t * s.dropY * reachBoost;
+        arr[i * 3 + 2] = 0.33 + arc * 1.4 + t * 0.35;
       }
 
       attr.needsUpdate = true;
@@ -153,18 +178,16 @@ export default function Airflow({
       const mat = mesh.material as THREE.MeshBasicMaterial;
       const pulse = reducedMotion
         ? 0.75
-        : 0.55 + 0.45 * Math.sin(time * 2.2 - idx * 0.7);
-      mat.opacity = clamped * 0.34 * pulse;
+        : 0.55 + 0.45 * Math.sin(time * 2.1 - idx * 0.7);
+      mat.opacity = intensity * 0.32 * pulse;
       mesh.position.y = reducedMotion
         ? 0
-        : Math.sin(time * 1.4 + idx) * 0.03;
+        : Math.sin(time * 1.4 + idx) * 0.028;
     });
   });
 
-  if (intensity <= 0.02) return null;
-
   return (
-    <group>
+    <group ref={groupRef}>
       <points ref={pointsRef}>
         <bufferGeometry>
           <bufferAttribute
@@ -181,11 +204,12 @@ export default function Airflow({
           />
         </bufferGeometry>
         <pointsMaterial
-          size={deviceTier === "mobile" ? 0.12 : 0.14}
+          ref={pointsMatRef}
+          size={deviceTier === "mobile" ? 0.24 : 0.34}
           map={mistTexture ?? undefined}
           vertexColors
           transparent
-          opacity={Math.min(0.8, intensity * 0.8)}
+          opacity={0}
           depthWrite={false}
           blending={THREE.NormalBlending}
           sizeAttenuation
@@ -203,7 +227,7 @@ export default function Airflow({
           <meshBasicMaterial
             color={idx % 2 === 0 ? "#0284c7" : "#38bdf8"}
             transparent
-            opacity={intensity * 0.28}
+            opacity={0}
             depthWrite={false}
             blending={THREE.NormalBlending}
           />
