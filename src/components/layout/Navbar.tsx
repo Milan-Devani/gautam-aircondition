@@ -80,10 +80,8 @@ export default function Navbar() {
   return (
     <header
       className={cn(
-        "fixed top-0 inset-x-0 z-50 transition-colors duration-150",
-        scrolled
-          ? "bg-paper border-b border-rule"
-          : "bg-transparent border-b border-transparent"
+        "fixed top-0 inset-x-0 z-50 border-b border-rule bg-paper transition-colors duration-150",
+        scrolled && "shadow-card"
       )}
     >
       <nav

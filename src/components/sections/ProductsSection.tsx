@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { gsap } from "gsap";
@@ -8,6 +9,8 @@ import { ArrowRight } from "lucide-react";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ProductCard from "@/components/ui/ProductCard";
 import ActionButton from "@/components/ui/ActionButton";
+import LoadingScreen from "@/components/ui/LoadingScreen";
+import type { GalleryModelType } from "@/components/three/ProductGalleryCanvas";
 import {
   getCategorySlug,
   productCategories,
@@ -15,7 +18,46 @@ import {
   type ProductCategory,
 } from "@/data/products";
 import { useGsapContext } from "@/hooks/useGsapContext";
+import { useWindowSize } from "@/hooks/useWindowSize";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { cn } from "@/lib/utils";
+
+const ProductGalleryCanvas = dynamic(
+  () => import("@/components/three/ProductGalleryCanvas"),
+  {
+    ssr: false,
+    loading: () => <LoadingScreen progress={30} label="Loading 3D product gallery" />,
+  }
+);
+
+const GALLERY_SYSTEMS: Array<{
+  id: GalleryModelType;
+  category: ProductCategory;
+  summary: string;
+  specNote: string;
+}> = [
+  {
+    id: "split",
+    category: "Split AC",
+    summary:
+      "Wall-mounted indoor unit separating compressor noise outdoors with wide Coanda air sweep.",
+    specNote: "Bedrooms, living areas, studios",
+  },
+  {
+    id: "cassette",
+    category: "Cassette AC",
+    summary:
+      "Four-way ceiling cassette grille engineered for unobstructed walls and uniform four-side throw.",
+    specNote: "Offices, clinics, false-ceiling interiors",
+  },
+  {
+    id: "tower",
+    category: "Tower AC",
+    summary:
+      "Vertical freestanding column built for high-volume spaces without suitable wall clearances.",
+    specNote: "Lobbies, halls, glass-facade showrooms",
+  },
+];
 
 interface ProductsSectionProps {
   initialCategory?: string;
@@ -67,6 +109,12 @@ export default function ProductsSection({
 
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
   const [selectedBrand, setSelectedBrand] = useState<string>("all");
+  const [gallerySystem, setGallerySystem] = useState<GalleryModelType>("split");
+
+  const { width } = useWindowSize();
+  const reducedMotion = useReducedMotion();
+  const activeGalleryItem =
+    GALLERY_SYSTEMS.find((item) => item.id === gallerySystem) || GALLERY_SYSTEMS[0];
 
   const availableBrands = useMemo(
     () => Array.from(new Set(products.map((p) => p.brand))),
@@ -127,6 +175,80 @@ export default function ProductsSection({
               <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
             </ActionButton>
           )}
+        </div>
+
+        {/* Interactive 3D System Gallery */}
+        <div className="mb-12 overflow-hidden rounded-panel border border-rule bg-plate">
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
+            <div className="lg:col-span-7 relative h-[280px] sm:h-[340px] w-full bg-paper border-b lg:border-b-0 lg:border-r border-rule">
+              <div className="absolute inset-0">
+                <ProductGalleryCanvas
+                  modelType={gallerySystem}
+                  reducedMotion={reducedMotion}
+                  isMobile={width < 640}
+                />
+              </div>
+              <span className="pointer-events-none absolute bottom-3 left-4 text-xs text-muted">
+                Drag to rotate 3D format
+              </span>
+            </div>
+
+            <div className="lg:col-span-5 p-6 sm:p-8 space-y-5">
+              <div
+                role="group"
+                aria-label="3D AC form selector"
+                className="flex flex-wrap gap-2"
+              >
+                {GALLERY_SYSTEMS.map((sys) => {
+                  const active = sys.id === gallerySystem;
+                  return (
+                    <button
+                      key={sys.id}
+                      type="button"
+                      onClick={() => setGallerySystem(sys.id)}
+                      aria-pressed={active}
+                      className={cn(
+                        "rounded-control px-3.5 py-2 text-xs font-medium",
+                        active
+                          ? "bg-ink text-plate"
+                          : "border border-rule bg-paper-2 text-ink-2 hover:text-ink"
+                      )}
+                    >
+                      {sys.category}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div>
+                <h3 className="text-2xl font-medium text-ink">
+                  {activeGalleryItem.category}
+                </h3>
+                <p className="mt-2 text-sm text-ink-2 leading-relaxed">
+                  {activeGalleryItem.summary}
+                </p>
+                <p className="mt-3 text-xs text-muted">
+                  Typical spaces: {activeGalleryItem.specNote}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  href={`/products/category/${getCategorySlug(activeGalleryItem.category)}`}
+                  className="btn-primary text-sm"
+                >
+                  <span>Explore {activeGalleryItem.category}</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+                </Link>
+                <Link
+                  href={`/contact?topic=${encodeURIComponent(activeGalleryItem.category)}`}
+                  className="btn-secondary text-sm"
+                >
+                  <span>Enquire</span>
+                </Link>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Category Filter Tabs */}

@@ -3,9 +3,20 @@
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import {
+  createAirflowRibbonMaterial,
+  createChamberGlowMaterial,
+} from "@/components/three/shaders";
+import type { ACCoolingMode } from "@/components/three/ACFan";
+
+export type ACLouverAngle = "auto" | "high" | "direct";
 
 interface AirflowProps {
   progressRef: MutableRefObject<number>;
+  powerOn: boolean;
+  coolingMode: ACCoolingMode;
+  louverAngle: ACLouverAngle;
+  manualExplode: boolean;
   deviceTier?: "mobile" | "tablet" | "desktop";
   reducedMotion?: boolean;
 }
@@ -35,9 +46,9 @@ function createSoftMistTexture(): THREE.CanvasTexture | null {
     size / 2,
     size / 2
   );
-  gradient.addColorStop(0, "rgba(14, 132, 199, 0.32)");
-  gradient.addColorStop(0.38, "rgba(56, 189, 248, 0.15)");
-  gradient.addColorStop(0.72, "rgba(125, 211, 252, 0.05)");
+  gradient.addColorStop(0, "rgba(14, 132, 199, 0.3)");
+  gradient.addColorStop(0.38, "rgba(56, 189, 248, 0.14)");
+  gradient.addColorStop(0.72, "rgba(125, 211, 252, 0.04)");
   gradient.addColorStop(1, "rgba(186, 230, 253, 0)");
 
   ctx.fillStyle = gradient;
@@ -49,21 +60,24 @@ function createSoftMistTexture(): THREE.CanvasTexture | null {
 }
 
 /**
- * Volumetric cool air ribbons and mist streams emerging from the AC outlet.
- * Reads scroll progress via ref in useFrame so scroll motion avoids React re-renders.
+ * Custom GLSL shader-driven flow-field ribbons, chamber volumetric wash, and diffused
+ * mist particles responding cleanly to scroll choreography, mode, power, and explode state.
  */
 export default function Airflow({
   progressRef,
+  powerOn,
+  coolingMode,
+  louverAngle,
+  manualExplode,
   deviceTier = "desktop",
   reducedMotion = false,
 }: AirflowProps) {
   const groupRef = useRef<THREE.Group>(null!);
   const pointsRef = useRef<THREE.Points>(null!);
   const pointsMatRef = useRef<THREE.PointsMaterial>(null!);
-  const ribbonRefs = useRef<(THREE.Mesh | null)[]>([]);
 
   const particleCount =
-    deviceTier === "mobile" ? 64 : deviceTier === "tablet" ? 140 : 210;
+    deviceTier === "mobile" ? 64 : deviceTier === "tablet" ? 130 : 200;
 
   const ribbonLanes = useMemo(
     () =>
@@ -74,12 +88,43 @@ export default function Airflow({
   );
 
   const mistTexture = useMemo(() => createSoftMistTexture(), []);
+  const chamberGlowMat = useMemo(() => createChamberGlowMaterial("#38bdf8"), []);
+
+  const ribbonMaterials = useMemo(() => {
+    return ribbonLanes.map((_, idx) =>
+      createAirflowRibbonMaterial({
+        deepColor: idx % 2 === 0 ? "#0284c7" : "#0ea5e9",
+        lightColor: "#7dd3fc",
+        phaseOffset: idx * 1.15,
+      })
+    );
+  }, [ribbonLanes]);
+
+  const ribbonGeometries = useMemo(() => {
+    const segs = deviceTier === "mobile" ? 26 : 42;
+    return ribbonLanes.map((xStart, idx) => {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(xStart, -0.22, 0.34),
+        new THREE.Vector3(xStart * 1.05, -0.42, 0.78),
+        new THREE.Vector3(
+          xStart * 1.14 + (idx % 2 === 0 ? 0.08 : -0.08),
+          -0.92,
+          1.34
+        ),
+        new THREE.Vector3(xStart * 1.24, -1.7, 1.92),
+      ]);
+      return new THREE.TubeGeometry(curve, segs, 0.032, 8, false);
+    });
+  }, [ribbonLanes, deviceTier]);
 
   useEffect(() => {
     return () => {
       mistTexture?.dispose();
+      chamberGlowMat.dispose();
+      ribbonMaterials.forEach((mat) => mat.dispose());
+      ribbonGeometries.forEach((geom) => geom.dispose());
     };
-  }, [mistTexture]);
+  }, [mistTexture, chamberGlowMat, ribbonMaterials, ribbonGeometries]);
 
   const { positions, colors, seeds } = useMemo(() => {
     const pos = new Float32Array(particleCount * 3);
@@ -90,16 +135,16 @@ export default function Airflow({
     const skyCool = new THREE.Color("#38bdf8");
 
     for (let i = 0; i < particleCount; i++) {
-      const xBase = (i / particleCount - 0.5) * 2.55;
+      const xBase = (i / particleCount - 0.5) * 2.65;
       const phase = Math.random();
       const speed = 0.28 + Math.random() * 0.24;
       const spreadX = (Math.random() - 0.5) * 0.44;
-      const dropY = 1.15 + Math.random() * 0.75;
+      const dropY = 1.15 + Math.random() * 0.8;
 
       seedList.push({ xBase, phase, speed, spreadX, dropY });
 
       pos[i * 3] = xBase;
-      pos[i * 3 + 1] = -0.25;
+      pos[i * 3 + 1] = -0.24;
       pos[i * 3 + 2] = 0.34;
 
       const mixed = deepCool.clone().lerp(skyCool, Math.random() * 0.75);
@@ -111,42 +156,42 @@ export default function Airflow({
     return { positions: pos, colors: col, seeds: seedList };
   }, [particleCount]);
 
-  const ribbonGeometries = useMemo(() => {
-    const segs = deviceTier === "mobile" ? 22 : 36;
-    return ribbonLanes.map((xStart, idx) => {
-      const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(xStart, -0.24, 0.33),
-        new THREE.Vector3(xStart * 1.04, -0.44, 0.74),
-        new THREE.Vector3(
-          xStart * 1.12 + (idx % 2 === 0 ? 0.08 : -0.08),
-          -0.9,
-          1.28
-        ),
-        new THREE.Vector3(xStart * 1.22, -1.62, 1.85),
-      ]);
-      return new THREE.TubeGeometry(curve, segs, 0.028, 8, false);
-    });
-  }, [ribbonLanes, deviceTier]);
-
-  useEffect(() => {
-    return () => {
-      ribbonGeometries.forEach((geom) => geom.dispose());
-    };
-  }, [ribbonGeometries]);
-
   useFrame((state) => {
     const p = Math.min(1, Math.max(0, progressRef.current));
-    const intensity = reducedMotion
+    const scrollExplode = Math.min(1, Math.max(0, (p - 0.7) / 0.24));
+    const explodeFactor = manualExplode ? 1 : scrollExplode;
+
+    // Cooling airflow emerges at Stage 45%+, peaks through Stage 60%-75%, tapers cleanly on Explode
+    const modeBoost = coolingMode === "turbo" ? 1.28 : coolingMode === "quiet" ? 0.62 : 1.0;
+    const rawIntensity = reducedMotion
       ? 0.45
-      : Math.min(1, Math.max(0, (p - 0.38) / 0.34));
+      : Math.min(1, Math.max(0, (p - 0.32) / 0.22));
+    const intensity = powerOn
+      ? Math.min(1, rawIntensity * modeBoost * (1 - explodeFactor * 0.65))
+      : 0;
 
     if (groupRef.current) {
       groupRef.current.visible = intensity > 0.015;
     }
+
+    const time = reducedMotion ? 0.4 : state.clock.getElapsedTime();
+    const flowSpeed = coolingMode === "turbo" ? 1.5 : coolingMode === "quiet" ? 0.65 : 1.0;
+
+    chamberGlowMat.uniforms.uTime.value = time;
+    chamberGlowMat.uniforms.uIntensity.value = powerOn
+      ? Math.min(1, (0.25 + rawIntensity * 0.75) * (1 - explodeFactor * 0.5))
+      : 0;
+
     if (intensity <= 0.015) return;
 
-    const time = reducedMotion ? 0.5 : state.clock.getElapsedTime();
-    const reachBoost = 1 + Math.max(0, p - 0.7) * 1.15;
+    const pitchScale = louverAngle === "high" ? 0.65 : louverAngle === "direct" ? 1.25 : 1.0;
+    const zBoost = louverAngle === "high" ? 1.3 : louverAngle === "direct" ? 0.85 : 1.0;
+
+    ribbonMaterials.forEach((mat) => {
+      mat.uniforms.uTime.value = time;
+      mat.uniforms.uIntensity.value = intensity;
+      mat.uniforms.uFlowSpeed.value = flowSpeed;
+    });
 
     if (pointsMatRef.current) {
       pointsMatRef.current.opacity = Math.min(0.54, intensity * 0.54);
@@ -159,35 +204,28 @@ export default function Airflow({
 
       for (let i = 0; i < seeds.length; i++) {
         const s = seeds[i];
-        const t = (s.phase + time * s.speed) % 1;
+        const t = (s.phase + time * s.speed * flowSpeed) % 1;
         const arc = Math.sin(t * Math.PI * 0.85);
 
         arr[i * 3] =
           s.xBase * (1 + t * 0.28) +
-          Math.sin(time * 1.6 + s.phase * 10) * 0.06 +
+          Math.sin(time * 1.6 + s.phase * 10) * 0.065 +
           s.spreadX * t;
-        arr[i * 3 + 1] = -0.24 - t * t * s.dropY * reachBoost;
-        arr[i * 3 + 2] = 0.33 + arc * 1.4 + t * 0.35;
+        arr[i * 3 + 1] = -0.24 - t * t * s.dropY * pitchScale;
+        arr[i * 3 + 2] = 0.34 + (arc * 1.45 + t * 0.35) * zBoost;
       }
 
       attr.needsUpdate = true;
     }
-
-    ribbonRefs.current.forEach((mesh, idx) => {
-      if (!mesh) return;
-      const mat = mesh.material as THREE.MeshBasicMaterial;
-      const pulse = reducedMotion
-        ? 0.75
-        : 0.55 + 0.45 * Math.sin(time * 2.1 - idx * 0.7);
-      mat.opacity = intensity * 0.32 * pulse;
-      mesh.position.y = reducedMotion
-        ? 0
-        : Math.sin(time * 1.4 + idx) * 0.028;
-    });
   });
 
   return (
     <group ref={groupRef}>
+      {/* Volumetric cool cyan discharge wash plane inside air outlet */}
+      <mesh position={[0, -0.2, 0.33]} material={chamberGlowMat}>
+        <planeGeometry args={[2.9, 0.24]} />
+      </mesh>
+
       <points ref={pointsRef}>
         <bufferGeometry>
           <bufferAttribute
@@ -220,18 +258,8 @@ export default function Airflow({
         <mesh
           key={idx}
           geometry={geometry}
-          ref={(el) => {
-            ribbonRefs.current[idx] = el;
-          }}
-        >
-          <meshBasicMaterial
-            color={idx % 2 === 0 ? "#0284c7" : "#38bdf8"}
-            transparent
-            opacity={0}
-            depthWrite={false}
-            blending={THREE.NormalBlending}
-          />
-        </mesh>
+          material={ribbonMaterials[idx]}
+        />
       ))}
     </group>
   );

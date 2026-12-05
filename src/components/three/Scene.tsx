@@ -4,8 +4,10 @@ import {
   Component,
   Suspense,
   useEffect,
+  useRef,
   useState,
   type MutableRefObject,
+  type PointerEvent,
   type ReactNode,
 } from "react";
 import Image from "next/image";
@@ -17,13 +19,22 @@ import {
   useProgress,
 } from "@react-three/drei";
 import ACModel from "@/components/three/ACModel";
-import Airflow from "@/components/three/Airflow";
+import Airflow, { type ACLouverAngle } from "@/components/three/Airflow";
 import CameraRig from "@/components/three/CameraRig";
 import LoadingScreen from "@/components/ui/LoadingScreen";
+import type { ACCoolingMode } from "@/components/three/ACFan";
+import type { ACPartId } from "@/components/three/ACFilters";
 
 interface SceneProps {
   progressRef: MutableRefObject<number>;
   isVisible: boolean;
+  powerOn: boolean;
+  coolingMode: ACCoolingMode;
+  louverAngle: ACLouverAngle;
+  manualExplode: boolean;
+  highlightedPart: ACPartId | null;
+  onHoverPart: (part: ACPartId | null) => void;
+  onSelectPart: (part: ACPartId) => void;
   deviceTier: "mobile" | "tablet" | "desktop";
   reducedMotion?: boolean;
   onAnimationComplete?: () => void;
@@ -73,12 +84,23 @@ function WebGLFallbackVisual() {
 export default function Scene({
   progressRef,
   isVisible,
+  powerOn,
+  coolingMode,
+  louverAngle,
+  manualExplode,
+  highlightedPart,
+  onHoverPart,
+  onSelectPart,
   deviceTier,
   reducedMotion = false,
   onAnimationComplete,
 }: SceneProps) {
   const [webGLSupported, setWebGLSupported] = useState(true);
   const [canvasReady, setCanvasReady] = useState(false);
+
+  const dragOffsetRef = useRef({ yaw: 0, pitch: 0 });
+  const isDraggingRef = useRef(false);
+  const lastPointerRef = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
     try {
@@ -100,9 +122,42 @@ export default function Scene({
   const isMobile = deviceTier === "mobile";
   const isTablet = deviceTier === "tablet";
 
+  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    isDraggingRef.current = true;
+    lastPointerRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!isDraggingRef.current) return;
+    const dx = e.clientX - lastPointerRef.current.x;
+    const dy = e.clientY - lastPointerRef.current.y;
+    lastPointerRef.current = { x: e.clientX, y: e.clientY };
+
+    dragOffsetRef.current.yaw = Math.min(
+      0.48,
+      Math.max(-0.48, dragOffsetRef.current.yaw - dx * 0.0022)
+    );
+    dragOffsetRef.current.pitch = Math.min(
+      0.22,
+      Math.max(-0.22, dragOffsetRef.current.pitch + dy * 0.0018)
+    );
+  };
+
+  const handlePointerUp = () => {
+    isDraggingRef.current = false;
+  };
+
   return (
     <WebGLErrorBoundary fallback={<WebGLFallbackVisual />}>
-      <div className="relative h-full w-full">
+      <div
+        className="relative h-full w-full select-none cursor-grab active:cursor-grabbing"
+        style={{ touchAction: "pan-y" }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerLeave={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+      >
         {!canvasReady && <LoadingScreen progress={35} />}
 
         <Canvas
@@ -121,15 +176,16 @@ export default function Scene({
           onCreated={() => setCanvasReady(true)}
         >
           <Suspense fallback={null}>
-            <ambientLight intensity={0.7} color="#ffffff" />
+            <ambientLight intensity={0.72} color="#f8fafc" />
             <directionalLight
               position={[4, 6, 5]}
-              intensity={1.35}
+              intensity={1.4}
+              color="#f8fafc"
               castShadow={deviceTier === "desktop"}
               shadow-mapSize={[1024, 1024]}
             />
-            <pointLight position={[-5, 2, 4]} intensity={0.7} color="#0ea5e9" />
-            <pointLight position={[5, -2, 3]} intensity={0.45} color="#bae6fd" />
+            <pointLight position={[-5, 2, 4]} intensity={0.78} color="#0ea5e9" />
+            <pointLight position={[5, -2, 3]} intensity={0.5} color="#bae6fd" />
 
             {!isMobile && (
               <Environment resolution={128}>
@@ -139,18 +195,18 @@ export default function Scene({
                     intensity={2.4}
                     position={[0, 4, -3]}
                     scale={[10, 4, 1]}
-                    color="#ffffff"
+                    color="#f8fafc"
                   />
                   <Lightformer
                     form="ring"
-                    intensity={1.4}
+                    intensity={1.5}
                     position={[-5, 1, 2]}
                     scale={4}
                     color="#38bdf8"
                   />
                   <Lightformer
                     form="rect"
-                    intensity={1.1}
+                    intensity={1.15}
                     position={[5, -2, 3]}
                     scale={[6, 3, 1]}
                     color="#e0f2fe"
@@ -161,6 +217,7 @@ export default function Scene({
 
             <CameraRig
               progressRef={progressRef}
+              dragOffsetRef={dragOffsetRef}
               isMobile={isMobile}
               isTablet={isTablet}
               reducedMotion={reducedMotion}
@@ -168,6 +225,13 @@ export default function Scene({
 
             <ACModel
               progressRef={progressRef}
+              powerOn={powerOn}
+              coolingMode={coolingMode}
+              louverAngle={louverAngle}
+              manualExplode={manualExplode}
+              highlightedPart={highlightedPart}
+              onHoverPart={onHoverPart}
+              onSelectPart={onSelectPart}
               deviceTier={deviceTier}
               reducedMotion={reducedMotion}
               onAnimationComplete={onAnimationComplete}
@@ -175,6 +239,10 @@ export default function Scene({
 
             <Airflow
               progressRef={progressRef}
+              powerOn={powerOn}
+              coolingMode={coolingMode}
+              louverAngle={louverAngle}
+              manualExplode={manualExplode}
               deviceTier={deviceTier}
               reducedMotion={reducedMotion}
             />

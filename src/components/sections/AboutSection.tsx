@@ -18,6 +18,7 @@ const showroomFacts = [
 export default function AboutSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const imageParallaxRef = useRef<HTMLDivElement>(null);
 
   useGsapContext(
     (_ctx, { prefersReducedMotion }) => {
@@ -35,6 +36,23 @@ export default function AboutSection() {
           once: true,
         },
       });
+
+      if (imageParallaxRef.current) {
+        gsap.fromTo(
+          imageParallaxRef.current,
+          { yPercent: -5 },
+          {
+            yPercent: 5,
+            ease: "none",
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: true,
+            },
+          }
+        );
+      }
     },
     { scope: sectionRef }
   );
@@ -56,13 +74,15 @@ export default function AboutSection() {
         >
           <div className="lg:col-span-6 min-w-0">
             <div className="relative aspect-[4/3] w-full overflow-hidden rounded-card border border-rule bg-paper-2">
-              <Image
-                src="/images/showroom/showroom-hero.jpg"
-                alt="Gautam Aircondition architectural showroom display concept"
-                fill
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover"
-              />
+              <div ref={imageParallaxRef} className="absolute -inset-3">
+                <Image
+                  src="/images/showroom/showroom-hero.jpg"
+                  alt="Gautam Aircondition architectural showroom display concept"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover"
+                />
+              </div>
             </div>
           </div>
 

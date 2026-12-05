@@ -6,105 +6,98 @@ import * as THREE from "three";
 
 interface CameraRigProps {
   progressRef: MutableRefObject<number>;
+  dragOffsetRef: MutableRefObject<{ yaw: number; pitch: number }>;
   isMobile?: boolean;
   isTablet?: boolean;
   reducedMotion?: boolean;
 }
 
 /**
- * Scroll-choreographed 5-stage camera movement with subtle desktop pointer parallax.
+ * Scroll-choreographed 7-milestone camera choreography (0% -> 100%)
+ * layered cleanly with pointer drag inspection and subtle desktop parallax.
  */
 export default function CameraRig({
   progressRef,
+  dragOffsetRef,
   isMobile = false,
   isTablet = false,
   reducedMotion = false,
 }: CameraRigProps) {
   const { camera } = useThree();
-  const lookTarget = useMemo(() => new THREE.Vector3(0, -0.08, 0), []);
-  const desiredPos = useMemo(() => new THREE.Vector3(0, 0.18, 6.2), []);
-  const desiredLook = useMemo(() => new THREE.Vector3(0, -0.18, 0), []);
+  const lookTarget = useMemo(() => new THREE.Vector3(0, -0.06, 0), []);
+  const desiredPos = useMemo(() => new THREE.Vector3(0, 0.14, 4.45), []);
+  const desiredLook = useMemo(() => new THREE.Vector3(0, -0.1, 0), []);
 
   useFrame((state, delta) => {
     const p = reducedMotion
-      ? 0.56
+      ? 0.52
       : Math.min(Math.max(progressRef.current, 0), 1);
 
     const baseZ = isMobile ? 4.65 : isTablet ? 4.5 : 4.45;
 
-    if (p < 0.2) {
-      // Stage 1: Initial closed hero presentation
-      const t = p / 0.2;
+    if (p < 0.15) {
+      // 0% -> 15%: Initial dark architectural studio appearance & slow approach
+      const t = p / 0.15;
       desiredPos.set(
-        THREE.MathUtils.lerp(0, 0.2, t),
-        THREE.MathUtils.lerp(0.14, 0.06, t),
-        THREE.MathUtils.lerp(baseZ, baseZ - 0.28, t)
+        THREE.MathUtils.lerp(0, 0.24, t),
+        THREE.MathUtils.lerp(0.16, 0.08, t),
+        THREE.MathUtils.lerp(baseZ + 0.35, baseZ - 0.1, t)
       );
-      desiredLook.set(0, THREE.MathUtils.lerp(-0.1, -0.14, t), 0);
-    } else if (p < 0.44) {
-      // Stage 2: Move closer & angle slightly to inspect panel and wing opening
-      const t = (p - 0.2) / 0.24;
+      desiredLook.set(0, THREE.MathUtils.lerp(-0.04, -0.09, t), 0);
+    } else if (p < 0.32) {
+      // 15% -> 32%: Product reveal sweep & panel opening
+      const t = (p - 0.15) / 0.17;
       desiredPos.set(
-        THREE.MathUtils.lerp(0.2, -0.24, t),
-        THREE.MathUtils.lerp(0.06, -0.02, t),
-        THREE.MathUtils.lerp(baseZ - 0.28, baseZ - 0.48, t)
+        THREE.MathUtils.lerp(0.24, -0.34, t),
+        THREE.MathUtils.lerp(0.08, -0.02, t),
+        THREE.MathUtils.lerp(baseZ - 0.1, baseZ - 0.48, t)
       );
-      desiredLook.set(0, THREE.MathUtils.lerp(-0.14, -0.2, t), 0.12);
-    } else if (p < 0.7) {
-      // Stage 3: Middle scroll — frame louvers opening & cooling blue mist emergence
-      const t = (p - 0.44) / 0.26;
+      desiredLook.set(0, THREE.MathUtils.lerp(-0.09, -0.16, t), 0.1);
+    } else if (p < 0.52) {
+      // 32% -> 52%: Mechanical louver sweep & cooling activation
+      const t = (p - 0.32) / 0.2;
       desiredPos.set(
-        THREE.MathUtils.lerp(-0.24, 0.1, t),
-        THREE.MathUtils.lerp(-0.02, -0.1, t),
-        THREE.MathUtils.lerp(baseZ - 0.48, baseZ - 0.28, t)
+        THREE.MathUtils.lerp(-0.34, 0.14, t),
+        THREE.MathUtils.lerp(-0.02, -0.12, t),
+        THREE.MathUtils.lerp(baseZ - 0.48, baseZ - 0.32, t)
       );
-      desiredLook.set(0, THREE.MathUtils.lerp(-0.2, -0.28, t), 0.22);
-    } else if (p < 0.88) {
-      // Stage 4: Full opening cinematic framing
-      const t = (p - 0.7) / 0.18;
+      desiredLook.set(0, THREE.MathUtils.lerp(-0.16, -0.26, t), 0.18);
+    } else if (p < 0.74) {
+      // 52% -> 74%: Follow GLSL airflow ribbons & transition into sunlit room
+      const t = (p - 0.52) / 0.22;
       desiredPos.set(
-        THREE.MathUtils.lerp(0.1, 0.04, t),
-        THREE.MathUtils.lerp(-0.1, -0.18, t),
-        THREE.MathUtils.lerp(baseZ - 0.28, baseZ - 0.08, t)
+        THREE.MathUtils.lerp(0.14, -0.16, t),
+        THREE.MathUtils.lerp(-0.12, -0.24, t),
+        THREE.MathUtils.lerp(baseZ - 0.32, baseZ + 0.05, t)
       );
-      desiredLook.set(0, THREE.MathUtils.lerp(-0.28, -0.38, t), 0.26);
+      desiredLook.set(0, THREE.MathUtils.lerp(-0.26, -0.4, t), 0.22);
     } else {
-      // Stage 5: Follow descending cool airstream cleanly toward #about
-      const t = (p - 0.88) / 0.12;
+      // 74% -> 100%: Exploded engineering inspection angle (pulls slightly back for separated layers)
+      const t = (p - 0.74) / 0.26;
       desiredPos.set(
-        THREE.MathUtils.lerp(0.04, 0, t),
-        THREE.MathUtils.lerp(-0.18, -0.32, t),
-        THREE.MathUtils.lerp(baseZ - 0.08, baseZ + 0.15, t)
+        THREE.MathUtils.lerp(-0.16, 0.58, t),
+        THREE.MathUtils.lerp(-0.24, 0.12, t),
+        THREE.MathUtils.lerp(baseZ + 0.05, baseZ + 0.55, t)
       );
-      desiredLook.set(0, THREE.MathUtils.lerp(-0.38, -0.52, t), 0.2);
+      desiredLook.set(0, THREE.MathUtils.lerp(-0.4, -0.06, t), 0.12);
     }
+
+    // Apply clamped interactive drag orbital rotation + subtle pointer parallax
+    const { yaw, pitch } = dragOffsetRef.current;
+    desiredPos.x += yaw * 2.2;
+    desiredPos.y += pitch * 1.4;
 
     if (!isMobile && !reducedMotion) {
-      desiredPos.x += state.pointer.x * 0.2;
-      desiredPos.y += state.pointer.y * 0.1;
+      desiredPos.x += state.pointer.x * 0.16;
+      desiredPos.y += state.pointer.y * 0.08;
     }
 
-    const damping = reducedMotion ? 14 : 6.2;
+    const damping = reducedMotion ? 14 : 6.4;
     const dt = Math.min(delta, 0.05);
 
-    camera.position.x = THREE.MathUtils.damp(
-      camera.position.x,
-      desiredPos.x,
-      damping,
-      dt
-    );
-    camera.position.y = THREE.MathUtils.damp(
-      camera.position.y,
-      desiredPos.y,
-      damping,
-      dt
-    );
-    camera.position.z = THREE.MathUtils.damp(
-      camera.position.z,
-      desiredPos.z,
-      damping,
-      dt
-    );
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, desiredPos.x, damping, dt);
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, desiredPos.y, damping, dt);
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, desiredPos.z, damping, dt);
 
     lookTarget.x = THREE.MathUtils.damp(lookTarget.x, desiredLook.x, damping, dt);
     lookTarget.y = THREE.MathUtils.damp(lookTarget.y, desiredLook.y, damping, dt);

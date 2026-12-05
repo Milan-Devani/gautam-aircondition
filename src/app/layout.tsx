@@ -5,6 +5,9 @@ import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import FloatingWhatsAppButton from "@/components/ui/WhatsAppButton";
+import SmoothScrollProvider from "@/components/ui/SmoothScrollProvider";
+import ScrollProgressBar from "@/components/ui/ScrollProgressBar";
+import DesktopCursor from "@/components/ui/DesktopCursor";
 import { businessConfig } from "@/data/business";
 import { buildPageMetadata } from "@/lib/seo";
 
@@ -66,19 +69,23 @@ export default function RootLayout({
       className={`${syne.variable} ${onest.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-dvh flex flex-col bg-paper text-ink antialiased">
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[400] focus:rounded-control focus:bg-ink focus:px-5 focus:py-2.5 focus:text-sm focus:font-medium focus:text-plate"
-        >
-          Skip to main content
-        </a>
+        <SmoothScrollProvider>
+          <ScrollProgressBar />
+          <DesktopCursor />
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[400] focus:rounded-control focus:bg-ink focus:px-5 focus:py-2.5 focus:text-sm focus:font-medium focus:text-plate"
+          >
+            Skip to main content
+          </a>
 
-        <Navbar />
-        <div id="main-content" className="flex-1">
-          {children}
-        </div>
-        <Footer />
-        <FloatingWhatsAppButton />
+          <Navbar />
+          <div id="main-content" className="flex-1">
+            {children}
+          </div>
+          <Footer />
+          <FloatingWhatsAppButton />
+        </SmoothScrollProvider>
 
         {gaMeasurementId && (
           <>

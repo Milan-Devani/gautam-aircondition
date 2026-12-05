@@ -18,7 +18,11 @@ export default function FloatingWhatsAppButton() {
     }
 
     const onScroll = () => {
-      setVisible(window.scrollY > window.innerHeight * 0.75);
+      const hero = document.getElementById("home");
+      const heroThreshold = hero
+        ? Math.max(0, hero.offsetTop + hero.offsetHeight - window.innerHeight - 80)
+        : window.innerHeight * 0.75;
+      setVisible(window.scrollY > heroThreshold);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });

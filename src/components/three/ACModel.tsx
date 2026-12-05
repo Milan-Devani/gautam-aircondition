@@ -5,11 +5,20 @@ import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import { gsap } from "gsap";
 import * as THREE from "three";
-import ACFan from "@/components/three/ACFan";
+import ACFan, { type ACCoolingMode } from "@/components/three/ACFan";
 import ACPanels, { type ACPanelControls } from "@/components/three/ACPanels";
+import ACFilters, { type ACPartId } from "@/components/three/ACFilters";
+import type { ACLouverAngle } from "@/components/three/Airflow";
 
 interface ACModelProps {
   progressRef: MutableRefObject<number>;
+  powerOn: boolean;
+  coolingMode: ACCoolingMode;
+  louverAngle: ACLouverAngle;
+  manualExplode: boolean;
+  highlightedPart: ACPartId | null;
+  onHoverPart: (part: ACPartId | null) => void;
+  onSelectPart: (part: ACPartId) => void;
   deviceTier?: "mobile" | "tablet" | "desktop";
   reducedMotion?: boolean;
   onAnimationComplete?: () => void;
@@ -20,17 +29,31 @@ const SLAT_COUNT = 7;
 
 export default function ACModel({
   progressRef,
+  powerOn,
+  coolingMode,
+  louverAngle,
+  manualExplode,
+  highlightedPart,
+  onHoverPart,
+  onSelectPart,
   deviceTier = "desktop",
   reducedMotion = false,
   onAnimationComplete,
 }: ACModelProps) {
   const groupRef = useRef<THREE.Group>(null!);
+  const chassisGroupRef = useRef<THREE.Group | null>(null);
+  const coilGroupRef = useRef<THREE.Group | null>(null);
+  const filtersGroupRef = useRef<THREE.Group | null>(null);
+  const fanExplodeGroupRef = useRef<THREE.Group | null>(null);
+
   const coilFinsRef = useRef<THREE.InstancedMesh>(null!);
   const topSlatsRef = useRef<THREE.InstancedMesh>(null!);
   const outletLightRef = useRef<THREE.PointLight>(null!);
 
   const panelControlsRef = useRef<ACPanelControls>({
+    coverExplodeGroup: null,
     frontPanelPivot: null,
+    louversExplodeGroup: null,
     mainWingPivot: null,
     upperWingPivot: null,
     lowerWingPivot: null,
@@ -39,7 +62,9 @@ export default function ACModel({
   });
 
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
-  const smoothedProgressRef = useRef(reducedMotion ? 0.56 : 0);
+  const smoothedProgressRef = useRef(reducedMotion ? 0.52 : 0);
+  const smoothedPowerRef = useRef(powerOn ? 1 : 0);
+  const smoothedExplodeRef = useRef(0);
   const hasCompletedRef = useRef(false);
 
   const modelScale =
@@ -54,6 +79,8 @@ export default function ACModel({
         color: "#93c5fd",
         metalness: 0.82,
         roughness: 0.24,
+        emissive: "#0284c7",
+        emissiveIntensity: 0,
       }),
       slatGeo: new THREE.BoxGeometry(3.1, 0.014, 0.02),
       slatMat: new THREE.MeshStandardMaterial({
@@ -63,6 +90,10 @@ export default function ACModel({
       }),
     };
   }, []);
+
+  useEffect(() => {
+    finMat.emissiveIntensity = highlightedPart === "coil" ? 0.55 : 0;
+  }, [highlightedPart, finMat]);
 
   useEffect(() => {
     return () => {
@@ -101,22 +132,9 @@ export default function ACModel({
 
   useEffect(() => {
     const group = groupRef.current;
-    const {
-      frontPanelPivot,
-      mainWingPivot,
-      upperWingPivot,
-      lowerWingPivot,
-      ledMaterial,
-    } = panelControlsRef.current;
+    const { frontPanelPivot, ledMaterial } = panelControlsRef.current;
 
-    if (
-      !group ||
-      !frontPanelPivot ||
-      !mainWingPivot ||
-      !upperWingPivot ||
-      !lowerWingPivot ||
-      !ledMaterial
-    ) {
+    if (!group || !frontPanelPivot || !ledMaterial) {
       return;
     }
 
@@ -124,11 +142,6 @@ export default function ACModel({
     group.scale.setScalar(modelScale);
     group.position.set(0, modelOffsetY, 0);
     group.rotation.set(0.05, -0.18, 0);
-    frontPanelPivot.rotation.set(0, 0, 0);
-    mainWingPivot.rotation.set(0, 0, 0);
-    upperWingPivot.rotation.set(0, 0, 0);
-    lowerWingPivot.rotation.set(0.14, 0, 0);
-    ledMaterial.emissiveIntensity = 0.6;
 
     const scaleProxy = { s: modelScale };
 
@@ -138,13 +151,13 @@ export default function ACModel({
         defaults: { ease: "power2.inOut" },
       });
 
-      // Stage 1 (0.00 - 0.20): Closed AC unit settles square with soft presence
+      // 0% - 15%: Initial appearance -> slow product rotation & subtle approach
       timeline.to(
         group.rotation,
         {
-          x: 0.07,
-          y: -0.05,
-          duration: 0.2,
+          x: 0.08,
+          y: 0.14,
+          duration: 0.18,
           ease: "power2.out",
         },
         0
@@ -153,7 +166,7 @@ export default function ACModel({
         scaleProxy,
         {
           s: modelScale * 1.03,
-          duration: 0.2,
+          duration: 0.18,
           ease: "power2.out",
           onUpdate: () => {
             group.scale.setScalar(scaleProxy.s);
@@ -162,146 +175,47 @@ export default function ACModel({
         0
       );
 
-      // Stage 2 (0.20 - 0.44): Front panel lifts & primary louver unseals
-      timeline.to(
-        frontPanelPivot.rotation,
-        {
-          x: -Math.PI * 0.34,
-          duration: 0.24,
-          ease: "power3.inOut",
-        },
-        0.2
-      );
-      timeline.to(
-        mainWingPivot.rotation,
-        {
-          x: -0.64,
-          duration: 0.24,
-          ease: "power3.inOut",
-        },
-        0.2
-      );
-      timeline.to(
-        upperWingPivot.rotation,
-        {
-          x: -0.26,
-          duration: 0.22,
-          ease: "power2.out",
-        },
-        0.24
-      );
-      timeline.to(
-        ledMaterial,
-        {
-          emissiveIntensity: 1.9,
-          duration: 0.22,
-        },
-        0.2
-      );
+      // 15% - 45%: Product reveal & mechanical open rotation
       timeline.to(
         group.rotation,
         {
-          x: 0.11,
-          y: 0.08,
-          duration: 0.24,
+          x: 0.12,
+          y: -0.06,
+          duration: 0.3,
         },
-        0.2
+        0.18
       );
 
-      // Stage 3 (0.44 - 0.70): Individual horizontal wings sweep open; blower starts
-      timeline.to(
-        mainWingPivot.rotation,
-        {
-          x: -0.84,
-          duration: 0.26,
-          ease: "power2.out",
-        },
-        0.44
-      );
-      timeline.to(
-        upperWingPivot.rotation,
-        {
-          x: -0.58,
-          duration: 0.26,
-          ease: "power2.out",
-        },
-        0.44
-      );
-      timeline.to(
-        lowerWingPivot.rotation,
-        {
-          x: -0.44,
-          duration: 0.26,
-          ease: "power2.out",
-        },
-        0.46
-      );
-      timeline.to(
-        ledMaterial,
-        {
-          emissiveIntensity: 2.35,
-          duration: 0.24,
-        },
-        0.44
-      );
-
-      // Stage 4 (0.70 - 0.88): Full aperture & wide-throw stance
-      timeline.to(
-        mainWingPivot.rotation,
-        {
-          x: -0.94,
-          duration: 0.18,
-          ease: "power2.out",
-        },
-        0.7
-      );
-      timeline.to(
-        upperWingPivot.rotation,
-        {
-          x: -0.68,
-          duration: 0.18,
-          ease: "power2.out",
-        },
-        0.7
-      );
-      timeline.to(
-        lowerWingPivot.rotation,
-        {
-          x: -0.56,
-          duration: 0.18,
-          ease: "power2.out",
-        },
-        0.7
-      );
+      // 45% - 75%: Cooling & Airflow active presentation
       timeline.to(
         group.rotation,
         {
-          x: 0.13,
-          y: 0.01,
-          duration: 0.18,
+          x: 0.1,
+          y: 0.04,
+          duration: 0.27,
         },
-        0.7
+        0.48
       );
 
-      // Stage 5 (0.88 - 1.00): Unit holds steady above descending airflow into next section
+      // 75% - 100%: Architectural 3/4 exploded inspection angle
+      timeline.to(
+        group.rotation,
+        {
+          x: 0.18,
+          y: -0.34,
+          duration: 0.25,
+          ease: "power2.out",
+        },
+        0.75
+      );
       timeline.to(
         group.position,
         {
-          y: modelOffsetY + 0.04,
-          duration: 0.12,
+          y: modelOffsetY - 0.04,
+          duration: 0.25,
           ease: "power2.out",
         },
-        0.88
-      );
-      timeline.to(
-        group.rotation,
-        {
-          x: 0.09,
-          y: 0,
-          duration: 0.12,
-          ease: "power2.out",
-        },
-        0.88
+        0.75
       );
 
       timelineRef.current = timeline;
@@ -316,10 +230,31 @@ export default function ACModel({
   useFrame((state, delta) => {
     const timeline = timelineRef.current;
     const group = groupRef.current;
-    if (!timeline || !group) return;
+    const {
+      coverExplodeGroup,
+      frontPanelPivot,
+      louversExplodeGroup,
+      mainWingPivot,
+      upperWingPivot,
+      lowerWingPivot,
+      verticalVanesGroup,
+      ledMaterial,
+    } = panelControlsRef.current;
+
+    if (
+      !timeline ||
+      !group ||
+      !frontPanelPivot ||
+      !mainWingPivot ||
+      !upperWingPivot ||
+      !lowerWingPivot ||
+      !ledMaterial
+    ) {
+      return;
+    }
 
     const target = reducedMotion
-      ? 0.56
+      ? 0.52
       : Math.min(Math.max(progressRef.current, 0), 1);
 
     const dt = Math.min(delta, 0.05);
@@ -330,6 +265,57 @@ export default function ACModel({
     const p = smoothedProgressRef.current;
     timeline.progress(p);
 
+    // Smooth power response & mechanical wing articulation
+    const powerTarget = powerOn ? 1 : 0;
+    smoothedPowerRef.current = reducedMotion
+      ? powerTarget
+      : THREE.MathUtils.damp(smoothedPowerRef.current, powerTarget, 8, dt);
+    const pw = smoothedPowerRef.current;
+
+    const scrollPanelOpen = Math.min(1, Math.max(0, (p - 0.14) / 0.22));
+    const scrollLouversOpen = Math.min(1, Math.max(0, (p - 0.28) / 0.22));
+
+    const modeOpenBoost = coolingMode === "turbo" ? 1.12 : coolingMode === "quiet" ? 0.72 : 1.0;
+    const angleBias =
+      louverAngle === "high" ? 0.24 : louverAngle === "direct" ? -0.18 : 0;
+
+    frontPanelPivot.rotation.x = -Math.PI * 0.34 * scrollPanelOpen * pw;
+    mainWingPivot.rotation.x = (-0.88 * modeOpenBoost + angleBias) * scrollLouversOpen * pw;
+    upperWingPivot.rotation.x = (-0.62 * modeOpenBoost + angleBias * 0.7) * scrollLouversOpen * pw;
+    lowerWingPivot.rotation.x =
+      0.14 * (1 - scrollLouversOpen * pw) + (-0.52 * modeOpenBoost + angleBias * 0.5) * scrollLouversOpen * pw;
+
+    // LED indicator activation
+    ledMaterial.emissiveIntensity =
+      (0.25 + scrollPanelOpen * 1.9 * (coolingMode === "turbo" ? 1.25 : 1)) * pw;
+
+    // 75% - 100% Exploded View Separation (also responsive to manualExplode toggle)
+    const scrollExplode = Math.min(1, Math.max(0, (p - 0.72) / 0.22));
+    const explodeTarget = manualExplode ? 1 : scrollExplode;
+    smoothedExplodeRef.current = reducedMotion
+      ? explodeTarget
+      : THREE.MathUtils.damp(smoothedExplodeRef.current, explodeTarget, 7.5, dt);
+    const ex = smoothedExplodeRef.current;
+
+    if (coverExplodeGroup) {
+      coverExplodeGroup.position.set(0, ex * 0.26, ex * 0.88);
+    }
+    if (filtersGroupRef.current) {
+      filtersGroupRef.current.position.set(0, 0.16 + ex * 0.16, 0.305 + ex * 0.56);
+    }
+    if (coilGroupRef.current) {
+      coilGroupRef.current.position.set(0, 0.15 + ex * 0.12, 0.27 + ex * 0.26);
+    }
+    if (fanExplodeGroupRef.current) {
+      fanExplodeGroupRef.current.position.set(0, -0.2 - ex * 0.14, 0.14 + ex * 0.08);
+    }
+    if (louversExplodeGroup) {
+      louversExplodeGroup.position.set(0, -ex * 0.34, ex * 0.44);
+    }
+    if (chassisGroupRef.current) {
+      chassisGroupRef.current.position.set(0, 0, -ex * 0.34);
+    }
+
     if (p >= 0.96) {
       if (!hasCompletedRef.current) {
         hasCompletedRef.current = true;
@@ -339,94 +325,111 @@ export default function ACModel({
       hasCompletedRef.current = false;
     }
 
-    const swingFactor = Math.min(1, Math.max(0, (p - 0.36) / 0.35));
+    const activeSwing = scrollLouversOpen * pw;
     const t = state.clock.getElapsedTime();
 
     if (outletLightRef.current) {
-      outletLightRef.current.intensity = 0.22 + swingFactor * 0.65;
+      outletLightRef.current.intensity = (0.18 + activeSwing * 0.7) * (1 - ex * 0.4);
     }
 
     if (!reducedMotion) {
       group.position.z = Math.sin(t * 0.9) * 0.025;
 
-      const verticalRack = panelControlsRef.current.verticalVanesGroup;
-      if (verticalRack && swingFactor > 0.02) {
-        const sweep = Math.sin(t * 1.15) * 0.24 * swingFactor;
-        for (let i = 0; i < verticalRack.children.length; i++) {
-          const child = verticalRack.children[i];
-          child.rotation.y = sweep + Math.sin(t * 0.8 + i * 0.18) * 0.03 * swingFactor;
+      if (verticalVanesGroup && activeSwing > 0.02) {
+        const sweep =
+          louverAngle === "auto"
+            ? Math.sin(t * 1.15) * 0.26 * activeSwing
+            : louverAngle === "high"
+            ? 0.18 * activeSwing
+            : -0.18 * activeSwing;
+        for (let i = 0; i < verticalVanesGroup.children.length; i++) {
+          verticalVanesGroup.children[i].rotation.y =
+            sweep + Math.sin(t * 0.8 + i * 0.18) * 0.025 * activeSwing;
         }
       }
     }
   });
 
   return (
-    <group
-      ref={groupRef}
-      position={[0, modelOffsetY, 0]}
-      scale={modelScale}
-    >
-      {/* Main Back Chassis Shell */}
-      <RoundedBox
-        args={[3.42, 0.94, 0.56]}
-        radius={0.08}
-        smoothness={5}
-        position={[0, 0.02, 0.02]}
-        castShadow
-        receiveShadow
+    <group ref={groupRef} position={[0, modelOffsetY, 0]} scale={modelScale}>
+      {/* Rear Chassis + Wall Plate + Plenums */}
+      <group
+        ref={(el) => {
+          chassisGroupRef.current = el;
+        }}
       >
-        <meshStandardMaterial color="#f1f5f9" roughness={0.26} metalness={0.07} />
-      </RoundedBox>
+        <RoundedBox
+          args={[3.42, 0.94, 0.56]}
+          radius={0.08}
+          smoothness={5}
+          position={[0, 0.02, 0.02]}
+          castShadow
+          receiveShadow
+        >
+          <meshStandardMaterial color="#f1f5f9" roughness={0.26} metalness={0.07} />
+        </RoundedBox>
 
-      {/* Rear Wall Mounting Plate */}
-      <mesh position={[0, 0.02, -0.26]} receiveShadow>
-        <boxGeometry args={[3.12, 0.78, 0.04]} />
-        <meshStandardMaterial color="#cbd5e1" roughness={0.5} metalness={0.35} />
-      </mesh>
+        <mesh position={[0, 0.02, -0.26]} receiveShadow>
+          <boxGeometry args={[3.12, 0.78, 0.04]} />
+          <meshStandardMaterial color="#cbd5e1" roughness={0.5} metalness={0.35} />
+        </mesh>
 
-      {/* Brushed Aluminum Side End Caps */}
-      <RoundedBox
-        args={[0.05, 0.88, 0.54]}
-        radius={0.02}
-        smoothness={3}
-        position={[-1.7, 0.02, 0.02]}
-      >
-        <meshStandardMaterial color="#e2e8f0" roughness={0.3} metalness={0.45} />
-      </RoundedBox>
-      <RoundedBox
-        args={[0.05, 0.88, 0.54]}
-        radius={0.02}
-        smoothness={3}
-        position={[1.7, 0.02, 0.02]}
-      >
-        <meshStandardMaterial color="#e2e8f0" roughness={0.3} metalness={0.45} />
-      </RoundedBox>
+        <RoundedBox
+          args={[0.05, 0.88, 0.54]}
+          radius={0.02}
+          smoothness={3}
+          position={[-1.7, 0.02, 0.02]}
+        >
+          <meshStandardMaterial color="#e2e8f0" roughness={0.3} metalness={0.45} />
+        </RoundedBox>
+        <RoundedBox
+          args={[0.05, 0.88, 0.54]}
+          radius={0.02}
+          smoothness={3}
+          position={[1.7, 0.02, 0.02]}
+        >
+          <meshStandardMaterial color="#e2e8f0" roughness={0.3} metalness={0.45} />
+        </RoundedBox>
 
-      {/* Top Air Intake Slats (Instanced) */}
-      <instancedMesh
-        ref={topSlatsRef}
-        args={[slatGeo, slatMat, SLAT_COUNT]}
-        position={[0, 0.495, 0.02]}
-      />
-
-      {/* Dark Recessed Evaporator & Air Outlet Plenum */}
-      <mesh position={[0, 0.14, 0.25]}>
-        <boxGeometry args={[3.04, 0.46, 0.14]} />
-        <meshStandardMaterial color="#071b35" roughness={0.85} metalness={0.2} />
-      </mesh>
-      <mesh position={[0, -0.22, 0.2]}>
-        <boxGeometry args={[2.98, 0.24, 0.24]} />
-        <meshStandardMaterial color="#051326" roughness={0.9} metalness={0.15} />
-      </mesh>
-
-      {/* Evaporator Heat-Exchanger Cooling Fins (Instanced) */}
-      <group position={[0, 0.15, 0.27]}>
         <instancedMesh
-          ref={coilFinsRef}
-          args={[finGeo, finMat, FIN_COUNT]}
+          ref={topSlatsRef}
+          args={[slatGeo, slatMat, SLAT_COUNT]}
+          position={[0, 0.495, 0.02]}
         />
 
-        {/* Copper & chilled manifold tubes */}
+        {/* Dark Recessed Evaporator & Air Outlet Plenum */}
+        <mesh position={[0, 0.14, 0.25]}>
+          <boxGeometry args={[3.04, 0.46, 0.14]} />
+          <meshStandardMaterial color="#071b35" roughness={0.85} metalness={0.2} />
+        </mesh>
+        <mesh position={[0, -0.22, 0.2]}>
+          <boxGeometry args={[2.98, 0.24, 0.24]} />
+          <meshStandardMaterial color="#051326" roughness={0.9} metalness={0.15} />
+        </mesh>
+      </group>
+
+      {/* Evaporator Heat-Exchanger Coil (interactive & explodeable) */}
+      <group
+        ref={(el) => {
+          coilGroupRef.current = el;
+        }}
+        position={[0, 0.15, 0.27]}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          document.body.style.cursor = "pointer";
+          onHoverPart("coil");
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = "auto";
+          onHoverPart(null);
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelectPart("coil");
+        }}
+      >
+        <instancedMesh ref={coilFinsRef} args={[finGeo, finMat, FIN_COUNT]} />
+
         <mesh position={[0, 0.11, 0.035]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.016, 0.016, 2.8, 10]} />
           <meshStandardMaterial color="#d97706" metalness={0.85} roughness={0.22} />
@@ -440,25 +443,47 @@ export default function ACModel({
           <meshStandardMaterial
             color="#38bdf8"
             emissive="#0284c7"
-            emissiveIntensity={0.25}
+            emissiveIntensity={0.28}
             metalness={0.65}
             roughness={0.25}
           />
         </mesh>
       </group>
 
+      {/* Dual Washable Mesh Filters */}
+      <ACFilters
+        filtersGroupRef={filtersGroupRef}
+        isHighlighted={highlightedPart === "filters"}
+        onHoverPart={onHoverPart}
+        onSelectPart={onSelectPart}
+      />
+
       {/* Internal Cross-Flow Blower Rotor */}
-      <ACFan progressRef={progressRef} reducedMotion={reducedMotion} />
+      <ACFan
+        fanExplodeGroupRef={fanExplodeGroupRef}
+        progressRef={progressRef}
+        powerOn={powerOn}
+        coolingMode={coolingMode}
+        isHighlighted={highlightedPart === "blower"}
+        onHoverPart={onHoverPart}
+        onSelectPart={onSelectPart}
+        reducedMotion={reducedMotion}
+      />
 
-      {/* Front Panel + 3 Articulated Horizontal Louver Wings + Vertical Vanes */}
-      <ACPanels controlsRef={panelControlsRef} />
+      {/* Front Panel + Tri-Wing Louvers + Vertical Vanes */}
+      <ACPanels
+        controlsRef={panelControlsRef}
+        highlightedPart={highlightedPart}
+        onHoverPart={onHoverPart}
+        onSelectPart={onSelectPart}
+      />
 
-      {/* Cool internal illumination recessed cleanly inside evaporator plenum */}
+      {/* Cool internal illumination recessed inside plenum */}
       <pointLight
         ref={outletLightRef}
         position={[0, 0.08, 0.16]}
         color="#38bdf8"
-        intensity={0.22}
+        intensity={0.18}
         distance={2.2}
         decay={2}
       />
