@@ -5,28 +5,28 @@ import ContactSection from "@/components/sections/ContactSection";
 import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 
 export const metadata = buildPageMetadata({
-  title: "Current Offers | Gautam Aircondition",
+  title: "Showroom Offers & Quotations | Gautam Aircondition",
   description:
-    "Check current promotions from Gautam Aircondition or send an enquiry to confirm whether an offer is available.",
+    "Ask Gautam Aircondition about current showroom promotions, purchase quotes, and multi-unit cooling packages.",
   path: "/offers",
 });
 
 export default function OffersPage() {
   const breadcrumbs = [
     { name: "Home", path: "/" },
-    { name: "Special Offers", path: "/offers" },
+    { name: "Offers", path: "/offers" },
   ];
 
   return (
-    <main className="pt-28 bg-white">
+    <main className="pt-28 bg-paper">
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <Breadcrumbs items={[{ label: "Special Offers" }]} />
-        <h1 className="sr-only">Gautam Aircondition Special Offers</h1>
+      <div className="container-shell">
+        <Breadcrumbs items={[{ label: "Offers" }]} />
+        <h1 className="sr-only">Gautam Aircondition Showroom Offers</h1>
       </div>
 
-      <OffersSection />
+      <OffersSection showWhenEmpty={true} />
       <ContactSection defaultInterest="Current Offers" />
     </main>
   );

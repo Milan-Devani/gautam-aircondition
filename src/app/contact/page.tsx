@@ -27,11 +27,11 @@ export default function ContactPage({
   ];
 
   return (
-    <main className="pt-28 bg-white">
+    <main className="pt-28 bg-paper">
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
       <JsonLd data={buildLocalBusinessJsonLd(verifiedReviews)} />
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="container-shell">
         <Breadcrumbs items={[{ label: "Contact Us" }]} />
         <h1 className="sr-only">Contact Gautam Aircondition</h1>
       </div>

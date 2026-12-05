@@ -1,7 +1,6 @@
 import { cn } from "@/lib/utils";
 
 interface SectionHeadingProps {
-  eyebrow?: string;
   title: string;
   description?: string;
   align?: "left" | "center";
@@ -10,10 +9,9 @@ interface SectionHeadingProps {
 }
 
 export default function SectionHeading({
-  eyebrow,
   title,
   description,
-  align = "center",
+  align = "left",
   theme = "light",
   className,
 }: SectionHeadingProps) {
@@ -23,27 +21,14 @@ export default function SectionHeading({
   return (
     <div
       className={cn(
-        isCenter ? "mx-auto max-w-3xl text-center" : "max-w-2xl text-left",
+        isCenter ? "mx-auto max-w-2xl text-center" : "max-w-2xl text-left",
         className
       )}
     >
-      {eyebrow && (
-        <span
-          className={cn(
-            "mb-4 inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.18em]",
-            isDark
-              ? "bg-white/10 text-electric-blue border border-white/15"
-              : "bg-ice-blue text-deep-navy border border-electric-blue/25"
-          )}
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-electric-blue" />
-          {eyebrow}
-        </span>
-      )}
       <h2
         className={cn(
-          "text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl lg:text-5xl leading-[1.12]",
-          isDark ? "text-white" : "text-deep-navy"
+          "text-3xl font-medium tracking-[-0.025em] sm:text-4xl lg:text-[48px] leading-[1.08]",
+          isDark ? "text-plate" : "text-ink"
         )}
       >
         {title}
@@ -51,10 +36,9 @@ export default function SectionHeading({
       {description && (
         <p
           className={cn(
-            isCenter
-              ? "mx-auto mt-4 max-w-[65ch] text-base leading-relaxed sm:text-lg"
-              : "mt-4 max-w-[65ch] text-base leading-relaxed sm:text-lg",
-            isDark ? "text-ice-blue/80" : "text-slate-600"
+            "mt-4 max-w-[60ch] text-base leading-relaxed sm:text-lg",
+            isCenter && "mx-auto",
+            isDark ? "text-paper-3" : "text-ink-2"
           )}
         >
           {description}

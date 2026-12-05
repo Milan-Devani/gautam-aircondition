@@ -61,10 +61,10 @@ export default function ProductCategoryPage({
   ];
 
   return (
-    <main className="pt-28 bg-white">
+    <main className="pt-28 bg-paper">
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="container-shell">
         <Breadcrumbs
           items={[
             { label: "Products", href: "/products" },

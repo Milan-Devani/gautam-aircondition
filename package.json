@@ -3,10 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build:styles": "tailwindcss -i src/app/tailwind.input.css -o src/app/tailwind.generated.css",
-    "predev": "npm run build:styles",
     "dev": "next dev",
-    "prebuild": "npm run build:styles",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"

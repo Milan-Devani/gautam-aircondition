@@ -6,7 +6,6 @@ import * as THREE from "three";
 
 interface AirflowProps {
   intensity: number;
-  originY?: number;
   deviceTier?: "mobile" | "tablet" | "desktop";
   reducedMotion?: boolean;
 }
@@ -36,8 +35,8 @@ function createSoftMistTexture(): THREE.CanvasTexture | null {
     size / 2,
     size / 2
   );
-  gradient.addColorStop(0, "rgba(223, 245, 255, 1)");
-  gradient.addColorStop(0.4, "rgba(56, 189, 248, 0.55)");
+  gradient.addColorStop(0, "rgba(14, 116, 178, 0.92)");
+  gradient.addColorStop(0.45, "rgba(56, 189, 248, 0.55)");
   gradient.addColorStop(1, "rgba(56, 189, 248, 0)");
 
   ctx.fillStyle = gradient;
@@ -50,11 +49,10 @@ function createSoftMistTexture(): THREE.CanvasTexture | null {
 
 /**
  * Volumetric-looking cool air stream ribbons and responsive soft mist particles
- * emerging from the split AC outlet during Stages 4 & 5.
+ * rendered cleanly over the sunlit architectural showroom backdrop.
  */
 export default function Airflow({
   intensity,
-  originY = 0,
   deviceTier = "desktop",
   reducedMotion = false,
 }: AirflowProps) {
@@ -62,7 +60,7 @@ export default function Airflow({
   const ribbonRefs = useRef<(THREE.Mesh | null)[]>([]);
 
   const particleCount =
-    deviceTier === "mobile" ? 90 : deviceTier === "tablet" ? 160 : 260;
+    deviceTier === "mobile" ? 90 : deviceTier === "tablet" ? 160 : 240;
 
   const mistTexture = useMemo(() => createSoftMistTexture(), []);
 
@@ -77,11 +75,11 @@ export default function Airflow({
     const col = new Float32Array(particleCount * 3);
     const seedList: StreamSeed[] = [];
 
-    const iceColor = new THREE.Color("#dff5ff");
-    const electricColor = new THREE.Color("#38bdf8");
+    const deepCool = new THREE.Color("#0284c7");
+    const skyCool = new THREE.Color("#38bdf8");
 
     for (let i = 0; i < particleCount; i++) {
-      const xBase = ((i / particleCount) - 0.5) * 2.55;
+      const xBase = (i / particleCount - 0.5) * 2.55;
       const phase = Math.random();
       const speed = 0.28 + Math.random() * 0.24;
       const spreadX = (Math.random() - 0.5) * 0.45;
@@ -93,7 +91,7 @@ export default function Airflow({
       pos[i * 3 + 1] = -0.25;
       pos[i * 3 + 2] = 0.34;
 
-      const mixed = iceColor.clone().lerp(electricColor, Math.random() * 0.75);
+      const mixed = deepCool.clone().lerp(skyCool, Math.random() * 0.75);
       col[i * 3] = mixed.r;
       col[i * 3 + 1] = mixed.g;
       col[i * 3 + 2] = mixed.b;
@@ -102,14 +100,17 @@ export default function Airflow({
     return { positions: pos, colors: col, seeds: seedList };
   }, [particleCount]);
 
-  // Smooth aerodynamic ribbon tubes flowing downward and outward from outlet
   const ribbonGeometries = useMemo(() => {
     const lanes = [-1.05, -0.52, 0, 0.52, 1.05];
     return lanes.map((xStart, idx) => {
       const curve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(xStart, -0.24, 0.33),
         new THREE.Vector3(xStart * 1.04, -0.42, 0.72),
-        new THREE.Vector3(xStart * 1.12 + (idx % 2 === 0 ? 0.08 : -0.08), -0.82, 1.25),
+        new THREE.Vector3(
+          xStart * 1.12 + (idx % 2 === 0 ? 0.08 : -0.08),
+          -0.82,
+          1.25
+        ),
         new THREE.Vector3(xStart * 1.2, -1.35, 1.85),
       ]);
       return new THREE.TubeGeometry(curve, 36, 0.022, 8, false);
@@ -153,7 +154,7 @@ export default function Airflow({
       const pulse = reducedMotion
         ? 0.75
         : 0.55 + 0.45 * Math.sin(time * 2.2 - idx * 0.7);
-      mat.opacity = clamped * 0.24 * pulse;
+      mat.opacity = clamped * 0.34 * pulse;
       mesh.position.y = reducedMotion
         ? 0
         : Math.sin(time * 1.4 + idx) * 0.03;
@@ -163,8 +164,7 @@ export default function Airflow({
   if (intensity <= 0.02) return null;
 
   return (
-    <group position={[0, originY, 0]}>
-      {/* Cool air particle mist */}
+    <group>
       <points ref={pointsRef}>
         <bufferGeometry>
           <bufferAttribute
@@ -181,18 +181,17 @@ export default function Airflow({
           />
         </bufferGeometry>
         <pointsMaterial
-          size={deviceTier === "mobile" ? 0.11 : 0.14}
+          size={deviceTier === "mobile" ? 0.12 : 0.14}
           map={mistTexture ?? undefined}
           vertexColors
           transparent
-          opacity={Math.min(0.85, intensity * 0.85)}
+          opacity={Math.min(0.8, intensity * 0.8)}
           depthWrite={false}
-          blending={THREE.AdditiveBlending}
+          blending={THREE.NormalBlending}
           sizeAttenuation
         />
       </points>
 
-      {/* Aerodynamic cool airflow ribbons */}
       {ribbonGeometries.map((geometry, idx) => (
         <mesh
           key={idx}
@@ -202,11 +201,11 @@ export default function Airflow({
           }}
         >
           <meshBasicMaterial
-            color={idx % 2 === 0 ? "#38bdf8" : "#dff5ff"}
+            color={idx % 2 === 0 ? "#0284c7" : "#38bdf8"}
             transparent
-            opacity={intensity * 0.2}
+            opacity={intensity * 0.28}
             depthWrite={false}
-            blending={THREE.AdditiveBlending}
+            blending={THREE.NormalBlending}
           />
         </mesh>
       ))}

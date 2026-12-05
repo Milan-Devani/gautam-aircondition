@@ -6,9 +6,9 @@ import { productCategories } from "@/data/products";
 import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 
 export const metadata = buildPageMetadata({
-  title: "AC Product Categories | Gautam Aircondition",
+  title: "AC Categories — Split, Window, Inverter, Commercial, Cassette & Tower | Gautam Aircondition",
   description:
-    "Browse air-conditioning categories and contact Gautam Aircondition to confirm current models, specifications, pricing, and availability.",
+    "Browse Split AC, Window AC, Inverter AC, Commercial AC, Cassette AC, and Tower AC solutions at Gautam Aircondition.",
   path: "/products",
 });
 
@@ -28,12 +28,12 @@ export default function ProductsPage({
   ];
 
   return (
-    <main className="pt-28 bg-white">
+    <main className="pt-28 bg-paper">
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="container-shell">
         <Breadcrumbs items={[{ label: "Products" }]} />
-        <h1 className="sr-only">Gautam Aircondition Product Catalog</h1>
+        <h1 className="sr-only">Gautam Aircondition Product Categories</h1>
       </div>
 
       <ProductsSection initialCategory={initialCategory} showAllLink={false} />

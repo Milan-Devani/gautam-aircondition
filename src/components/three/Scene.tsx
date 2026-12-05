@@ -56,15 +56,14 @@ function CanvasProgressOverlay() {
 
 function WebGLFallbackVisual() {
   return (
-    <div className="relative h-full w-full overflow-hidden">
+    <div className="relative h-full w-full overflow-hidden rounded-panel bg-paper-2">
       <Image
-        src="/images/showroom/hero-og.jpg"
-        alt="Gautam Aircondition 3D Cooling Showcase"
+        src="/images/ac/split-ac.jpg"
+        alt="Gautam Aircondition wall-mounted split AC showcase"
         fill
         priority
-        className="object-cover opacity-80"
+        className="object-cover"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-deep-navy/70 via-deep-navy/40 to-deep-navy/85" />
     </div>
   );
 }
@@ -96,8 +95,6 @@ export default function Scene({
   }
 
   const isMobile = deviceTier === "mobile";
-  const isTablet = deviceTier === "tablet";
-  const modelOffsetY = isMobile ? 0.4 : isTablet ? 0.46 : 0.13;
   const airflowIntensity = reducedMotion
     ? 0.45
     : Math.min(1, Math.max(0, (scrollProgress - 0.45) / 0.35));
@@ -110,7 +107,10 @@ export default function Scene({
         <Canvas
           shadows={!isMobile}
           dpr={isMobile ? [1, 1.5] : [1, 2]}
-          camera={{ position: [0, 0.18, isMobile ? 7.4 : isTablet ? 6.8 : 6.2], fov: isMobile ? 42 : 34 }}
+          camera={{
+            position: [0, 0.18, isMobile ? 6.6 : 5.15],
+            fov: isMobile ? 42 : 34,
+          }}
           gl={{
             antialias: !isMobile,
             alpha: true,
@@ -119,39 +119,38 @@ export default function Scene({
           onCreated={() => setCanvasReady(true)}
         >
           <Suspense fallback={null}>
-            <ambientLight intensity={0.45} color="#ffffff" />
+            <ambientLight intensity={0.65} color="#ffffff" />
             <directionalLight
               position={[4, 6, 5]}
               intensity={1.35}
               castShadow={!isMobile}
               shadow-mapSize={[1024, 1024]}
             />
-            <pointLight position={[-5, 2, 4]} intensity={0.85} color="#38bdf8" />
-            <pointLight position={[5, -3, 3]} intensity={0.5} color="#dff5ff" />
+            <pointLight position={[-5, 2, 4]} intensity={0.7} color="#0ea5e9" />
+            <pointLight position={[5, -2, 3]} intensity={0.45} color="#bae6fd" />
 
-            {/* Procedural studio reflections with zero external HDR network fetches */}
             <Environment resolution={256}>
               <group rotation={[-Math.PI / 3, 0, 0]}>
                 <Lightformer
                   form="rect"
-                  intensity={2.2}
+                  intensity={2.4}
                   position={[0, 4, -3]}
                   scale={[10, 4, 1]}
                   color="#ffffff"
                 />
                 <Lightformer
                   form="ring"
-                  intensity={1.6}
+                  intensity={1.5}
                   position={[-5, 1, 2]}
                   scale={4}
                   color="#38bdf8"
                 />
                 <Lightformer
                   form="rect"
-                  intensity={1.2}
+                  intensity={1.1}
                   position={[5, -2, 3]}
                   scale={[6, 3, 1]}
-                  color="#dff5ff"
+                  color="#e0f2fe"
                 />
               </group>
             </Environment>
@@ -159,32 +158,29 @@ export default function Scene({
             <CameraRig
               scrollProgress={scrollProgress}
               isMobile={isMobile}
-              isTablet={isTablet}
               reducedMotion={reducedMotion}
             />
 
             <ACModel
               scrollProgress={scrollProgress}
-              deviceTier={deviceTier}
               reducedMotion={reducedMotion}
               onAnimationComplete={onAnimationComplete}
             />
 
             <Airflow
               intensity={airflowIntensity}
-              originY={modelOffsetY}
               deviceTier={deviceTier}
               reducedMotion={reducedMotion}
             />
 
             {!isMobile && (
               <ContactShadows
-                position={[0, -1.25, 0]}
-                opacity={0.32}
+                position={[0, -1.2, 0]}
+                opacity={0.22}
                 scale={8}
                 blur={2.4}
                 far={4}
-                color="#071b35"
+                color="#0c2b52"
               />
             )}
           </Suspense>

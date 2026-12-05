@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import {
-  ArrowRight,
   Compass,
   Droplets,
   Gauge,
@@ -28,36 +27,33 @@ const iconMap = {
 export default function ServiceCard({ service }: { service: ServiceItem }) {
   const Icon = iconMap[service.iconName];
   const whatsappUrl = buildWhatsAppUrl(
-    `Hello Gautam Aircondition, I would like to book/enquire about ${service.title}.`
+    `Hello Gautam Aircondition, I would like to book or enquire about ${service.title}.`
   );
 
   return (
-    <SpotlightCard interactive className="flex flex-col justify-between p-6 group">
+    <SpotlightCard interactive className="flex flex-col justify-between p-6">
       <div>
-        <div className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-ice-blue text-deep-navy transition-colors duration-150 group-hover:bg-electric-blue group-hover:text-deep-navy">
-          <Icon className="h-6 w-6" />
+        <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-control border border-rule bg-paper-2 text-ink-2">
+          <Icon className="h-4 w-4" strokeWidth={1.5} />
         </div>
-        <h3 className="text-xl font-bold text-deep-navy mb-2.5 group-hover:text-electric-blue transition-colors">
-          {service.title}
-        </h3>
-        <p className="text-sm text-slate-600 leading-relaxed mb-5">
+        <h3 className="text-xl font-medium text-ink mb-2">{service.title}</h3>
+        <p className="text-sm text-ink-2 leading-relaxed mb-5">
           {service.shortDescription}
         </p>
       </div>
 
-      <div className="flex items-center justify-between gap-3 pt-4 border-t border-soft-silver">
+      <div className="flex items-center justify-between gap-3 pt-4 border-t border-rule">
         <Link
           href={`/services#${service.slug}`}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-deep-navy hover:text-electric-blue transition-colors"
+          className="text-sm font-medium text-ink hover:text-accent transition-colors duration-150"
         >
-          <span>Learn More</span>
-          <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+          View details
         </Link>
         <a
           href={whatsappUrl || `/contact?service=${encodeURIComponent(service.title)}`}
           target={whatsappUrl ? "_blank" : undefined}
           rel={whatsappUrl ? "noopener noreferrer" : undefined}
-          className="rounded-full bg-ice-blue/70 px-3.5 py-1.5 text-xs font-semibold text-deep-navy hover:bg-electric-blue transition-colors"
+          className="rounded-control border border-rule bg-paper-2 px-3.5 py-1.5 text-xs font-medium text-ink hover:border-accent hover:text-accent transition-colors duration-150"
         >
           Enquire
         </a>

@@ -17,12 +17,12 @@ export default function SpotlightCard({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-3xl border border-soft-silver bg-white/90",
-        interactive && "card-hover",
+        "surface-card p-6",
+        interactive && "surface-card-interactive",
         className
       )}
     >
-      <div className="relative z-10 h-full">{children}</div>
+      {children}
     </div>
   );
 }

@@ -1,0 +1,28 @@
+export const HL: {
+  Cam: (azDeg: number, k: number, S: number) => unknown;
+  fit: (C: unknown, pts: number[][], cx: number, cy: number) => void;
+  proj: (C: unknown) => (x: number, y: number, z: number) => [number, number];
+  facing: (C: unknown) => (q: { nu: number; nv: number }) => boolean;
+  rrect: (u0: number, v0: number, u1: number, v1: number, r: number, n?: number) => Array<{ u: number; v: number; nu: number; nv: number }>;
+  ringAt: (P: (x: number, y: number, z: number) => [number, number], ring: unknown[], z: number) => Array<[number, number]>;
+  run: (ring: unknown[], keep: (q: { nu: number; nv: number }) => boolean) => unknown[];
+  hull: (pts: Array<[number, number]>) => Array<[number, number]>;
+  fillet: (pts: Array<[number, number]>, radii: number[], n?: number) => Array<[number, number]>;
+  poly: (pts: Array<[number, number]>) => string;
+  open: (pts: Array<[number, number]>) => string;
+  seg: (a: [number, number], b: [number, number]) => string;
+  clamp: (v: number, a: number, b: number) => number;
+  rad: (deg: number) => number;
+  tween: (v: number, dur?: number) => { from: number; to: number; t0: number; dur: number };
+  tset: (tw: unknown, to: number, now: number, delay: number) => void;
+  tval: (tw: unknown, now: number) => number;
+  tdone: (tw: unknown, now: number) => boolean;
+  disposer: () => { add: (fn: () => void) => void; dispose: () => void };
+  mk: (tag: string, attrs: Record<string, string | number>, parent?: Element) => SVGElement;
+  place: (el: SVGElement, q: [number, number]) => void;
+  pointer: (stage: Element, on: { move: (p: [number, number]) => void; leave: () => void }) => () => void;
+  reflect: (svg: SVGElement, parent: Element, P: unknown, front: unknown, ring: unknown, z0: number, depth: number) => void;
+  register: (stage: Element, tick: (dt: number, now: number) => boolean) => { wake: () => void; unregister: () => void };
+  tour: (stage: Element, stops: Array<[number, number] | null>) => { stop: () => void };
+  inject: (root: Document | ShadowRoot) => void;
+};

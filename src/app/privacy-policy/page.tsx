@@ -17,54 +17,56 @@ export default function PrivacyPolicyPage() {
   ];
 
   return (
-    <main className="pt-28 pb-24 bg-white">
+    <main className="pt-28 pb-24 bg-paper">
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
 
-      <article className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-        <Breadcrumbs items={[{ label: "Privacy Policy" }]} />
-        <h1 className="text-4xl font-extrabold text-deep-navy mb-6">
-          Privacy Policy
-        </h1>
-        <div className="space-y-6 text-base text-slate-600 leading-relaxed">
-          <p>
-            {businessConfig.name} respects your privacy and handles customer information submitted through our website responsibly.
-          </p>
-          <section>
-            <h2 className="text-xl font-bold text-deep-navy mb-2">
-              1. Information We Collect
-            </h2>
+      <article className="container-shell">
+        <div className="max-w-3xl">
+          <Breadcrumbs items={[{ label: "Privacy Policy" }]} />
+          <h1 className="font-display text-4xl font-semibold tracking-tight text-ink mb-6">
+            Privacy Policy
+          </h1>
+          <div className="space-y-6 text-base text-ink-2 leading-relaxed border-t border-rule pt-8">
             <p>
-              When you submit a product or service enquiry form, we collect your name, phone number, email address, selected product or service interest, and message solely to respond to your request.
+              {businessConfig.name} respects your privacy and handles customer information submitted through our website responsibly.
             </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-deep-navy mb-2">
-              2. How We Use Information
-            </h2>
-            <p>
-              Your contact information is used only to provide product quotations, schedule showroom consultations, coordinate installation or servicing visits, and answer customer support requests. We do not sell or rent personal contact details to third parties.
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-deep-navy mb-2">
-              3. Analytics &amp; Cookies
-            </h2>
-            <p>
-              If analytics scripts are enabled by the site owner, aggregated traffic metrics may be collected to improve site performance and customer experience.
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-deep-navy mb-2">
-              4. Contact Regarding Privacy
-            </h2>
-            <p>
-              For requests to update or remove enquiry details, please contact {businessConfig.name} through our{" "}
-              <a href="/contact" className="text-electric-blue font-semibold hover:underline">
-                contact page
-              </a>
-              .
-            </p>
-          </section>
+            <section>
+              <h2 className="font-display text-xl font-medium text-ink mb-2">
+                1. Information We Collect
+              </h2>
+              <p>
+                When you submit a product or service enquiry form, we collect your name, phone number, email address, selected product or service interest, and message solely to respond to your request.
+              </p>
+            </section>
+            <section>
+              <h2 className="font-display text-xl font-medium text-ink mb-2">
+                2. How We Use Information
+              </h2>
+              <p>
+                Your contact information is used only to provide product quotations, schedule showroom consultations, coordinate installation or servicing visits, and answer customer support requests. We do not sell or rent personal contact details to third parties.
+              </p>
+            </section>
+            <section>
+              <h2 className="font-display text-xl font-medium text-ink mb-2">
+                3. Analytics &amp; Cookies
+              </h2>
+              <p>
+                If analytics scripts are enabled by the site owner, aggregated traffic metrics may be collected to improve site performance and customer experience.
+              </p>
+            </section>
+            <section>
+              <h2 className="font-display text-xl font-medium text-ink mb-2">
+                4. Contact Regarding Privacy
+              </h2>
+              <p>
+                For requests to update or remove enquiry details, please contact {businessConfig.name} through our{" "}
+                <a href="/contact" className="text-accent font-medium underline underline-offset-4 hover:text-accent-hi">
+                  contact page
+                </a>
+                .
+              </p>
+            </section>
+          </div>
         </div>
       </article>
     </main>

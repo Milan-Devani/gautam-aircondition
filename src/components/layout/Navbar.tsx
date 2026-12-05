@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, ArrowUpRight, Snowflake } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -31,14 +31,13 @@ export default function Navbar() {
 
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 36);
+      setScrolled(window.scrollY > 24);
     };
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // ScrollSpy for active homepage section indicator
   useEffect(() => {
     if (!isHome) return;
 
@@ -73,8 +72,6 @@ export default function Navbar() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const useLightText = isHome && !scrolled;
-
   const isItemActive = (item: NavItem) => {
     if (isHome) return activeSection === item.id;
     return pathname === `/${item.id}` || pathname.startsWith(`/${item.id}/`);
@@ -83,48 +80,60 @@ export default function Navbar() {
   return (
     <header
       className={cn(
-        "site-header fixed top-0 inset-x-0 z-50 py-3 sm:py-4",
-        useLightText
-          ? "bg-transparent"
-          : "glass-surface shadow-sm"
+        "fixed top-0 inset-x-0 z-50 transition-colors duration-150",
+        scrolled
+          ? "bg-paper border-b border-rule"
+          : "bg-transparent border-b border-transparent"
       )}
     >
       <nav
         aria-label="Main navigation"
-        className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8"
+        className="container-shell flex h-16 sm:h-[72px] items-center justify-between gap-4"
       >
-        {/* Brand Wordmark */}
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 focus-visible:rounded-lg"
+          aria-label="Gautam Aircondition home"
           onClick={() => setIsOpen(false)}
+          className="inline-flex items-center gap-3 whitespace-nowrap shrink-0"
         >
-          <span
-            className={cn(
-              "inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors duration-150",
-              useLightText
-                ? "bg-white/12 text-electric-blue border border-white/20"
-                : "bg-deep-navy text-electric-blue"
-            )}
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 28 28"
+            fill="none"
+            aria-hidden="true"
+            className="shrink-0"
           >
-            <Snowflake className="h-5 w-5" />
-          </span>
-          <span className="flex flex-col leading-none">
-            <span
-              className={cn(
-                "text-base sm:text-lg font-extrabold tracking-tight transition-colors",
-                useLightText ? "text-white" : "text-deep-navy"
-              )}
-            >
-              Gautam
-            </span>
-            <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-electric-blue">
-              Aircondition
-            </span>
+            <rect
+              x="2"
+              y="5"
+              width="24"
+              height="14"
+              rx="4"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              className="text-ink"
+            />
+            <path
+              d="M6 15H22"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              className="text-accent"
+            />
+            <path
+              d="M8 22.5C10.5 21 13.5 21 16 22.5C18.5 24 21 24 22.5 22.5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              className="text-accent"
+            />
+          </svg>
+          <span className="font-display text-base sm:text-lg font-semibold tracking-tight text-ink">
+            Gautam Aircondition
           </span>
         </Link>
 
-        {/* Desktop Links */}
         <div className="hidden lg:flex items-center gap-1">
           {navItems.map((item) => {
             const active = isItemActive(item);
@@ -134,14 +143,10 @@ export default function Navbar() {
                 href={item.href}
                 aria-current={active ? "location" : undefined}
                 className={cn(
-                  "relative rounded-full px-3.5 py-2 text-sm font-medium transition-colors duration-150",
-                  useLightText
-                    ? active
-                      ? "text-white bg-white/14"
-                      : "text-ice-blue/85 hover:text-white hover:bg-white/10"
-                    : active
-                    ? "text-deep-navy bg-ice-blue/80 font-semibold"
-                    : "text-slate-700 hover:text-deep-navy hover:bg-soft-silver/70"
+                  "whitespace-nowrap rounded-control px-3 py-2 text-sm font-medium transition-colors duration-150",
+                  active
+                    ? "bg-accent-soft text-ink"
+                    : "text-ink-2 hover:bg-paper-2 hover:text-ink"
                 )}
               >
                 {item.label}
@@ -150,51 +155,42 @@ export default function Navbar() {
           })}
         </div>
 
-        {/* Desktop CTA + Mobile Toggle */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 shrink-0">
           <Link
             href="/contact"
-            className={cn(
-              "button-feedback hidden sm:inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold",
-              useLightText
-                ? "bg-electric-blue text-deep-navy hover:bg-[#5acbf9] shadow-glow-blue"
-                : "bg-deep-navy text-white hover:bg-[#0d2d57]"
-            )}
+            className="btn-primary hidden sm:inline-flex min-h-[40px] px-4 text-sm"
           >
-            <span>Get Quote</span>
-            <ArrowUpRight className="h-4 w-4" />
+            Get quote
           </Link>
 
           <button
             type="button"
-            className={cn(
-              "button-feedback inline-flex lg:hidden items-center justify-center rounded-xl p-2.5",
-              useLightText
-                ? "text-white bg-white/10 hover:bg-white/20"
-                : "text-deep-navy bg-soft-silver/70 hover:bg-ice-blue"
-            )}
+            className="inline-flex lg:hidden h-11 w-11 items-center justify-center rounded-control border border-rule bg-plate text-ink transition-colors duration-150 hover:bg-paper-2"
             onClick={() => setIsOpen((prev) => !prev)}
             aria-expanded={isOpen}
             aria-controls="mobile-nav-drawer"
             aria-label={isOpen ? "Close menu" : "Open menu"}
           >
-            {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {isOpen ? (
+              <X className="h-5 w-5" strokeWidth={1.5} />
+            ) : (
+              <Menu className="h-5 w-5" strokeWidth={1.5} />
+            )}
           </button>
         </div>
       </nav>
 
-      {/* Mobile Drawer */}
       <div
         id="mobile-nav-drawer"
         aria-hidden={!isOpen}
         className={cn(
-          "absolute inset-x-0 top-full z-50 origin-top-right px-4 pt-2 transition-[opacity,transform,visibility] duration-200 ease-[var(--ease-drawer)] lg:hidden",
+          "lg:hidden border-b border-rule bg-plate px-4 pb-5 pt-2 transition-[opacity,transform,visibility] duration-200 ease-out",
           isOpen
-            ? "visible translate-y-0 scale-100 opacity-100"
-            : "invisible -translate-y-1 scale-[0.98] opacity-0 pointer-events-none"
+            ? "visible translate-y-0 opacity-100"
+            : "invisible -translate-y-1 opacity-0 pointer-events-none hidden"
         )}
       >
-        <div className="ml-auto w-full max-w-[22rem] space-y-1.5 rounded-3xl glass-surface p-3 shadow-glass">
+        <div className="container-shell flex flex-col gap-1 px-0">
           {navItems.map((item) => {
             const active = isItemActive(item);
             return (
@@ -204,25 +200,23 @@ export default function Navbar() {
                 onClick={() => setIsOpen(false)}
                 aria-current={active ? "location" : undefined}
                 className={cn(
-                  "flex items-center justify-between rounded-2xl px-4 py-3 text-base font-medium transition-colors duration-150",
+                  "rounded-control px-4 py-3 text-base font-medium transition-colors duration-150",
                   active
-                    ? "bg-ice-blue text-deep-navy font-semibold"
-                    : "text-slate-700 hover:bg-soft-silver/70 hover:text-deep-navy"
+                    ? "bg-accent-soft text-ink"
+                    : "text-ink-2 hover:bg-paper-2 hover:text-ink"
                 )}
               >
-                <span>{item.label}</span>
-                {active && <span className="h-2 w-2 rounded-full bg-electric-blue" />}
+                {item.label}
               </Link>
             );
           })}
-          <div className="pt-3 border-t border-soft-silver">
+          <div className="mt-2 border-t border-rule pt-3">
             <Link
               href="/contact"
               onClick={() => setIsOpen(false)}
-              className="button-feedback flex w-full items-center justify-center gap-2 rounded-full bg-deep-navy px-5 py-3 text-sm font-semibold text-white hover:bg-[#0d2d57]"
+              className="btn-primary w-full"
             >
-              <span>Request Showroom Quote</span>
-              <ArrowUpRight className="h-4 w-4" />
+              Request showroom quote
             </Link>
           </div>
         </div>

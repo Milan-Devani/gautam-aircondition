@@ -30,7 +30,7 @@ interface FormState {
   email: string;
   interest: string;
   message: string;
-  companyWebsite: string; // Honeypot field for spam protection
+  companyWebsite: string;
 }
 
 const initialFormState: FormState = {
@@ -41,6 +41,13 @@ const initialFormState: FormState = {
   message: "",
   companyWebsite: "",
 };
+
+const showroomEnquiryFallbackTopics = [
+  "Product Availability",
+  "Current Offers",
+  "Service Availability",
+  "Room Sizing Consultation",
+];
 
 export default function ContactSection({
   defaultInterest = "",
@@ -82,7 +89,7 @@ export default function ContactSection({
     }
 
     if (!form.interest) {
-      setErrorMessage("Please choose a product category or service.");
+      setErrorMessage("Please choose a product category or enquiry topic.");
       return;
     }
 
@@ -103,12 +110,13 @@ export default function ContactSection({
 
       if (!response.ok) {
         setErrorMessage(
-          data?.error || "Unable to submit your enquiry right now. Please try again."
+          data?.error ||
+            "Unable to submit your enquiry right now. Please try again."
         );
       } else {
         setSuccessMessage(
           data?.message ||
-            "Thank you! Your enquiry has been received by Gautam Aircondition."
+            "Your enquiry has been received by Gautam Aircondition."
         );
         setForm(initialFormState);
       }
@@ -119,33 +127,40 @@ export default function ContactSection({
     }
   };
 
+  const hasAnyVerifiedDirectContact =
+    hasVerifiedAddress() ||
+    hasVerifiedPhone() ||
+    Boolean(businessConfig.contact.email) ||
+    businessConfig.hours.length > 0 ||
+    hasVerifiedWhatsApp();
+
   return (
     <section
       id="contact"
-      className="relative py-24 lg:py-32 bg-gradient-to-b from-white via-ice-blue/40 to-white"
+      className="border-t border-rule bg-paper py-20 lg:py-28"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading
-          eyebrow="Get In Touch"
-          title="Let's Make Your Space More Comfortable."
-          description="Send an enquiry to confirm current product availability, pricing, or business details."
-          className="mb-14"
-        />
+      <div className="container-shell">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+          {/* Showroom Directory Column */}
+          <div className="lg:col-span-5">
+            <SectionHeading
+              align="left"
+              title="Ask the showroom directly."
+              description="Share your room size, AC category, or service question and our team will follow up with exact availability and pricing."
+            />
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Showroom Information Panel */}
-          <div className="lg:col-span-5 space-y-5">
-            <div className="rounded-3xl border border-soft-silver bg-white p-7 shadow-sm space-y-6">
-              <div className="flex items-start gap-4">
-                <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-ice-blue text-deep-navy">
-                  <MapPin className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-deep-navy">
-                    Showroom Address
-                  </h3>
-                  {hasVerifiedAddress() ? (
-                    <p className="mt-1 text-sm text-slate-600 leading-relaxed">
+            <div className="mt-8 divide-y divide-rule border-y border-rule">
+              {hasVerifiedAddress() && (
+                <div className="flex items-start gap-3.5 py-4">
+                  <MapPin
+                    className="h-4 w-4 shrink-0 mt-1 text-accent"
+                    strokeWidth={1.5}
+                  />
+                  <div>
+                    <h3 className="text-sm font-medium text-ink">
+                      Showroom address
+                    </h3>
+                    <p className="mt-1 text-sm text-ink-2 leading-relaxed">
                       {businessConfig.contact.streetAddress}
                       <br />
                       {businessConfig.contact.city}
@@ -156,122 +171,118 @@ export default function ContactSection({
                         ? ` ${businessConfig.contact.postalCode}`
                         : ""}
                     </p>
-                  ) : (
-                    <p className="mt-1 text-sm text-slate-500">
-                      Showroom location details are not available yet.
-                    </p>
-                  )}
-                  {businessConfig.googleMapsUrl && (
-                    <a
-                      href={businessConfig.googleMapsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-electric-blue hover:underline"
-                    >
-                      <span>Open in Google Maps</span>
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  )}
+                    {businessConfig.googleMapsUrl && (
+                      <a
+                        href={businessConfig.googleMapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
+                      >
+                        <span>Open in Google Maps</span>
+                        <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      </a>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
 
-              <div className="flex items-start gap-4">
-                <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-ice-blue text-deep-navy">
-                  <Phone className="h-5 w-5" />
+              {(hasVerifiedPhone() || hasVerifiedWhatsApp()) && (
+                <div className="flex items-start gap-3.5 py-4">
+                  <Phone
+                    className="h-4 w-4 shrink-0 mt-1 text-accent"
+                    strokeWidth={1.5}
+                  />
+                  <div>
+                    <h3 className="text-sm font-medium text-ink">
+                      Phone and WhatsApp
+                    </h3>
+                    {hasVerifiedPhone() && (
+                      <a
+                        href={businessConfig.contact.phoneHref}
+                        className="mt-1 block text-sm text-ink-2 hover:text-accent transition-colors duration-150"
+                      >
+                        {businessConfig.contact.phoneDisplay}
+                      </a>
+                    )}
+                    {hasVerifiedWhatsApp() && whatsappDirectUrl && (
+                      <a
+                        href={whatsappDirectUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <span>Chat on WhatsApp</span>
+                      </a>
+                    )}
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-base font-bold text-deep-navy">
-                    Phone &amp; WhatsApp
-                  </h3>
-                  {hasVerifiedPhone() ? (
-                    <a
-                      href={businessConfig.contact.phoneHref}
-                      className="mt-1 block text-sm font-medium text-slate-700 hover:text-electric-blue transition-colors"
-                    >
-                      {businessConfig.contact.phoneDisplay}
-                    </a>
-                  ) : (
-                    <p className="mt-1 text-sm text-slate-500">
-                      Phone number is not available yet.
-                    </p>
-                  )}
+              )}
 
-                  {hasVerifiedWhatsApp() && whatsappDirectUrl && (
-                    <a
-                      href={whatsappDirectUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-2.5 inline-flex items-center gap-2 rounded-full bg-[#25D366]/15 px-4 py-1.5 text-xs font-semibold text-[#128C7E] hover:bg-[#25D366] hover:text-white transition-colors"
-                    >
-                      <MessageCircle className="h-3.5 w-3.5" />
-                      <span>Chat on WhatsApp</span>
-                    </a>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-start gap-4">
-                <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-ice-blue text-deep-navy">
-                  <Mail className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-deep-navy">Email</h3>
-                  {businessConfig.contact.email ? (
+              {businessConfig.contact.email && (
+                <div className="flex items-start gap-3.5 py-4">
+                  <Mail
+                    className="h-4 w-4 shrink-0 mt-1 text-accent"
+                    strokeWidth={1.5}
+                  />
+                  <div>
+                    <h3 className="text-sm font-medium text-ink">Email</h3>
                     <a
                       href={`mailto:${businessConfig.contact.email}`}
-                      className="mt-1 block text-sm text-slate-700 hover:text-electric-blue transition-colors"
+                      className="mt-1 block text-sm text-ink-2 hover:text-accent transition-colors duration-150"
                     >
                       {businessConfig.contact.email}
                     </a>
-                  ) : (
-                    <p className="mt-1 text-sm text-slate-500">
-                      Email address is not available yet.
-                    </p>
-                  )}
+                  </div>
                 </div>
-              </div>
+              )}
 
-              <div className="flex items-start gap-4">
-                <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-ice-blue text-deep-navy">
-                  <Clock className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-deep-navy">
-                    Business Hours
-                  </h3>
-                  {businessConfig.hours.length > 0 ? (
-                    <ul className="mt-1 space-y-1 text-sm text-slate-600">
+              {businessConfig.hours.length > 0 && (
+                <div className="flex items-start gap-3.5 py-4">
+                  <Clock
+                    className="h-4 w-4 shrink-0 mt-1 text-accent"
+                    strokeWidth={1.5}
+                  />
+                  <div>
+                    <h3 className="text-sm font-medium text-ink">
+                      Showroom hours
+                    </h3>
+                    <ul className="mt-1 space-y-1 text-sm text-ink-2">
                       {businessConfig.hours.map((entry) => (
                         <li key={entry.days}>
-                          <span className="font-medium text-deep-navy">
+                          <span className="font-medium text-ink">
                             {entry.days}:
                           </span>{" "}
                           {entry.hours}
                         </li>
                       ))}
                     </ul>
-                  ) : (
-                    <p className="mt-1 text-sm text-slate-500">
-                      Business hours have not been provided yet.
-                    </p>
-                  )}
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {!hasAnyVerifiedDirectContact && (
+                <div className="py-5 text-sm text-ink-2 space-y-2">
+                  <p className="font-medium text-ink">Direct showroom response</p>
+                  <p>
+                    Use the enquiry form to request stocked AC models, room-size recommendations, showroom pricing, or service availability.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Enquiry Form */}
+          {/* Enquiry Form Column */}
           <div className="lg:col-span-7">
-            <div className="rounded-[2rem] border border-soft-silver bg-white p-7 sm:p-10 shadow-glass">
-              <h3 className="text-2xl font-bold text-deep-navy mb-2">
-                Send an Enquiry
+            <div className="surface-card p-6 sm:p-8 lg:p-10">
+              <h3 className="text-2xl font-medium text-ink mb-2">
+                Send an enquiry
               </h3>
-              <p className="text-sm text-slate-600 mb-7">
-                Tell us about your room size, preferred AC category, or service request.
+              <p className="text-sm text-ink-2 mb-7">
+                Specify your preferred AC category, room requirements, or service request.
               </p>
 
               <form onSubmit={handleSubmit} noValidate className="space-y-5">
-                {/* Honeypot anti-spam field (hidden from genuine users) */}
                 <div className="sr-only" aria-hidden="true">
                   <label htmlFor="companyWebsite">Company Website</label>
                   <input
@@ -294,42 +305,44 @@ export default function ContactSection({
                   <div>
                     <label
                       htmlFor="contact-name"
-                      className="block text-sm font-semibold text-deep-navy mb-1.5"
+                      className="block text-sm font-medium text-ink mb-1.5"
                     >
-                      Full Name
+                      Full name
                     </label>
                     <input
                       id="contact-name"
                       name="name"
                       type="text"
                       required
-                      placeholder="Your full name"
+                      autoComplete="name"
+                      placeholder="Your name"
                       value={form.name}
                       onChange={(e) =>
                         setForm((prev) => ({ ...prev, name: e.target.value }))
                       }
-                      className="w-full rounded-xl border border-soft-silver bg-white px-4 py-3 text-sm text-dark-text transition-colors focus:border-electric-blue focus:outline-none focus:ring-2 focus:ring-electric-blue/25"
+                      className="input-control"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="contact-phone"
-                      className="block text-sm font-semibold text-deep-navy mb-1.5"
+                      className="block text-sm font-medium text-ink mb-1.5"
                     >
-                      Phone Number
+                      Phone number
                     </label>
                     <input
                       id="contact-phone"
                       name="phone"
                       type="tel"
                       required
-                      placeholder="Your phone number"
+                      autoComplete="tel"
+                      placeholder="Contact number"
                       value={form.phone}
                       onChange={(e) =>
                         setForm((prev) => ({ ...prev, phone: e.target.value }))
                       }
-                      className="w-full rounded-xl border border-soft-silver bg-white px-4 py-3 text-sm text-dark-text transition-colors focus:border-electric-blue focus:outline-none focus:ring-2 focus:ring-electric-blue/25"
+                      className="input-control"
                     />
                   </div>
                 </div>
@@ -338,30 +351,31 @@ export default function ContactSection({
                   <div>
                     <label
                       htmlFor="contact-email"
-                      className="block text-sm font-semibold text-deep-navy mb-1.5"
+                      className="block text-sm font-medium text-ink mb-1.5"
                     >
-                      Email Address
+                      Email address
                     </label>
                     <input
                       id="contact-email"
                       name="email"
                       type="email"
                       required
+                      autoComplete="email"
                       placeholder="you@example.com"
                       value={form.email}
                       onChange={(e) =>
                         setForm((prev) => ({ ...prev, email: e.target.value }))
                       }
-                      className="w-full rounded-xl border border-soft-silver bg-white px-4 py-3 text-sm text-dark-text transition-colors focus:border-electric-blue focus:outline-none focus:ring-2 focus:ring-electric-blue/25"
+                      className="input-control"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="contact-interest"
-                      className="block text-sm font-semibold text-deep-navy mb-1.5"
+                      className="block text-sm font-medium text-ink mb-1.5"
                     >
-                      Product or Service
+                      Product or topic
                     </label>
                     <select
                       id="contact-interest"
@@ -369,16 +383,28 @@ export default function ContactSection({
                       required
                       value={form.interest}
                       onChange={(e) =>
-                        setForm((prev) => ({ ...prev, interest: e.target.value }))
+                        setForm((prev) => ({
+                          ...prev,
+                          interest: e.target.value,
+                        }))
                       }
-                      className="w-full rounded-xl border border-soft-silver bg-white px-4 py-3 text-sm text-dark-text transition-colors focus:border-electric-blue focus:outline-none focus:ring-2 focus:ring-electric-blue/25"
+                      className="input-control"
                     >
-                      <option value="">Select product or service</option>
+                      <option value="">Select category or topic</option>
                       {defaultInterest &&
-                        !(productCategories as string[]).includes(defaultInterest) &&
+                        !(productCategories as string[]).includes(
+                          defaultInterest
+                        ) &&
                         !services.some((s) => s.title === defaultInterest) &&
-                        !offers.some((o) => o.enquiryTopic === defaultInterest) && (
-                          <option value={defaultInterest}>{defaultInterest}</option>
+                        !offers.some(
+                          (o) => o.enquiryTopic === defaultInterest
+                        ) &&
+                        !showroomEnquiryFallbackTopics.includes(
+                          defaultInterest
+                        ) && (
+                          <option value={defaultInterest}>
+                            {defaultInterest}
+                          </option>
                         )}
                       <optgroup label="AC Categories">
                         {productCategories.map((cat) => (
@@ -387,20 +413,31 @@ export default function ContactSection({
                           </option>
                         ))}
                       </optgroup>
-                      <optgroup label="AC Services">
-                        {services.map((svc) => (
-                          <option key={svc.id} value={svc.title}>
-                            {svc.title}
+                      <optgroup label="Showroom Enquiries">
+                        {showroomEnquiryFallbackTopics.map((topic) => (
+                          <option key={topic} value={topic}>
+                            {topic}
                           </option>
                         ))}
                       </optgroup>
-                      <optgroup label="Showroom Offers & Packages">
-                        {offers.map((offer) => (
-                          <option key={offer.id} value={offer.enquiryTopic}>
-                            {offer.enquiryTopic}
-                          </option>
-                        ))}
-                      </optgroup>
+                      {services.length > 0 && (
+                        <optgroup label="AC Services">
+                          {services.map((svc) => (
+                            <option key={svc.id} value={svc.title}>
+                              {svc.title}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      {offers.length > 0 && (
+                        <optgroup label="Showroom Offers">
+                          {offers.map((offer) => (
+                            <option key={offer.id} value={offer.enquiryTopic}>
+                              {offer.enquiryTopic}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
                     </select>
                   </div>
                 </div>
@@ -408,7 +445,7 @@ export default function ContactSection({
                 <div>
                   <label
                     htmlFor="contact-message"
-                    className="block text-sm font-semibold text-deep-navy mb-1.5"
+                    className="block text-sm font-medium text-ink mb-1.5"
                   >
                     Message
                   </label>
@@ -417,21 +454,21 @@ export default function ContactSection({
                     name="message"
                     rows={4}
                     required
-                    placeholder="Share room dimensions, preferred brand, or service details..."
+                    placeholder="Share room dimensions, preferred category, or service details"
                     value={form.message}
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, message: e.target.value }))
                     }
-                    className="w-full rounded-xl border border-soft-silver bg-white px-4 py-3 text-sm text-dark-text transition-colors focus:border-electric-blue focus:outline-none focus:ring-2 focus:ring-electric-blue/25"
+                    className="input-control min-h-[120px] resize-y"
                   />
                 </div>
 
                 {errorMessage && (
                   <div
                     role="alert"
-                    className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                    className="flex items-start gap-2.5 rounded-control border border-danger bg-danger-bg px-4 py-3 text-sm text-danger"
                   >
-                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.5} />
                     <span>{errorMessage}</span>
                   </div>
                 )}
@@ -439,9 +476,9 @@ export default function ContactSection({
                 {successMessage && (
                   <div
                     role="status"
-                    className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+                    className="flex items-start gap-2.5 rounded-control border border-success bg-success-bg px-4 py-3 text-sm text-success"
                   >
-                    <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.5} />
                     <span>{successMessage}</span>
                   </div>
                 )}
@@ -450,10 +487,10 @@ export default function ContactSection({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="button-feedback inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-deep-navy px-7 py-3.5 text-sm font-semibold text-white hover:bg-[#0d2d57] disabled:opacity-60"
+                    className="btn-primary flex-1"
                   >
-                    <Send className="h-4 w-4" />
-                    <span>{submitting ? "Sending Enquiry..." : "Submit Enquiry"}</span>
+                    <Send className="h-4 w-4" strokeWidth={1.5} />
+                    <span>{submitting ? "Sending..." : "Submit enquiry"}</span>
                   </button>
 
                   {whatsappDirectUrl && (
@@ -461,9 +498,9 @@ export default function ContactSection({
                       href={whatsappDirectUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-2 rounded-full border border-deep-navy/20 bg-ice-blue/50 px-6 py-3.5 text-sm font-semibold text-deep-navy hover:bg-electric-blue transition-colors"
+                      className="btn-secondary"
                     >
-                      <MessageCircle className="h-4 w-4" />
+                      <MessageCircle className="h-4 w-4" strokeWidth={1.5} />
                       <span>Send via WhatsApp</span>
                     </a>
                   )}

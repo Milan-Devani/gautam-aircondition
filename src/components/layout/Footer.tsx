@@ -1,15 +1,5 @@
 import Link from "next/link";
-import {
-  Facebook,
-  Instagram,
-  Linkedin,
-  Mail,
-  MapPin,
-  MessageCircle,
-  Phone,
-  Snowflake,
-  Twitter,
-} from "lucide-react";
+import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import {
   buildWhatsAppUrl,
   businessConfig,
@@ -22,85 +12,63 @@ import { services } from "@/data/services";
 export default function Footer() {
   const whatsappHref = buildWhatsAppUrl();
   const socialEntries = [
-    { key: "facebook", label: "Facebook", href: businessConfig.socialLinks.facebook, Icon: Facebook },
-    { key: "instagram", label: "Instagram", href: businessConfig.socialLinks.instagram, Icon: Instagram },
-    { key: "twitter", label: "Twitter / X", href: businessConfig.socialLinks.twitter, Icon: Twitter },
-    { key: "linkedin", label: "LinkedIn", href: businessConfig.socialLinks.linkedin, Icon: Linkedin },
+    { key: "facebook", label: "Facebook", href: businessConfig.socialLinks.facebook },
+    { key: "instagram", label: "Instagram", href: businessConfig.socialLinks.instagram },
+    { key: "twitter", label: "Twitter / X", href: businessConfig.socialLinks.twitter },
+    { key: "linkedin", label: "LinkedIn", href: businessConfig.socialLinks.linkedin },
   ].filter((item) => Boolean(item.href));
 
   return (
-    <footer className="relative bg-deep-navy text-white pt-20 pb-10 overflow-hidden">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 h-72 w-[720px] rounded-full bg-electric-blue/12 blur-3xl"
-      />
-
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-5 pb-14 border-b border-white/10">
-          {/* Brand Summary */}
-          <div className="lg:col-span-2 space-y-5">
-            <Link href="/" className="inline-flex items-center gap-3">
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-electric-blue border border-white/15">
-                <Snowflake className="h-6 w-6" />
-              </span>
-              <div>
-                <span className="block text-xl font-extrabold tracking-tight text-white">
-                  {businessConfig.name}
-                </span>
-                <span className="block text-[11px] font-semibold uppercase tracking-[0.2em] text-electric-blue">
-                  Premium Cooling Showroom
-                </span>
-              </div>
+    <footer className="bg-ink text-plate pt-16 pb-10">
+      <div className="container-shell">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12 pb-12 border-b border-ink-2">
+          <div className="lg:col-span-5 space-y-4">
+            <Link
+              href="/"
+              className="inline-block font-display text-2xl font-medium tracking-tight text-plate"
+            >
+              {businessConfig.name}
             </Link>
-
-            <p className="text-sm text-ice-blue/75 max-w-sm leading-relaxed">
-              An air-conditioning showroom and AC solutions provider. Contact Gautam Aircondition to confirm current products, services, and business details.
+            <p className="text-sm text-paper-3 max-w-sm leading-relaxed">
+              Residential and commercial air-conditioning showroom. Contact us directly to confirm stocked models, capacities, and installation schedules.
             </p>
-
             {socialEntries.length > 0 && (
-              <div className="flex items-center gap-3 pt-1">
-                {socialEntries.map(({ key, label, href, Icon }) => (
+              <div className="flex flex-wrap gap-4 pt-1 text-sm text-paper-3">
+                {socialEntries.map((item) => (
                   <a
-                    key={key}
-                    href={href}
+                    key={item.key}
+                    href={item.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={label}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-ice-blue hover:bg-electric-blue hover:text-deep-navy transition-colors"
+                    className="hover:text-plate transition-colors duration-150"
                   >
-                    <Icon className="h-4 w-4" />
+                    {item.label}
                   </a>
                 ))}
               </div>
             )}
           </div>
 
-          {/* Quick Links */}
-          <div>
-            <h3 className="text-sm font-bold uppercase tracking-[0.16em] text-electric-blue mb-4">
-              Quick Links
-            </h3>
-            <ul className="space-y-2.5 text-sm text-ice-blue/80">
-              <li><Link href="/" className="hover:text-white transition-colors">Home</Link></li>
-              <li><Link href="/about" className="hover:text-white transition-colors">About Us</Link></li>
-              <li><Link href="/services" className="hover:text-white transition-colors">Services</Link></li>
-              <li><Link href="/products" className="hover:text-white transition-colors">Products</Link></li>
-              <li><Link href="/offers" className="hover:text-white transition-colors">Special Offers</Link></li>
-              <li><Link href="/contact" className="hover:text-white transition-colors">Contact Us</Link></li>
+          <div className="lg:col-span-2">
+            <h3 className="text-sm font-medium text-paper-3 mb-4">Showroom</h3>
+            <ul className="space-y-2.5 text-sm text-plate">
+              <li><Link href="/" className="hover:text-accent transition-colors duration-150">Home</Link></li>
+              <li><Link href="/about" className="hover:text-accent transition-colors duration-150">About</Link></li>
+              <li><Link href="/services" className="hover:text-accent transition-colors duration-150">Services</Link></li>
+              <li><Link href="/products" className="hover:text-accent transition-colors duration-150">Products</Link></li>
+              <li><Link href="/offers" className="hover:text-accent transition-colors duration-150">Offers</Link></li>
+              <li><Link href="/contact" className="hover:text-accent transition-colors duration-150">Contact</Link></li>
             </ul>
           </div>
 
-          {/* Product Categories & Services */}
-          <div>
-            <h3 className="text-sm font-bold uppercase tracking-[0.16em] text-electric-blue mb-4">
-              AC Categories
-            </h3>
-            <ul className="space-y-2.5 text-sm text-ice-blue/80 mb-6">
+          <div className="lg:col-span-2">
+            <h3 className="text-sm font-medium text-paper-3 mb-4">AC categories</h3>
+            <ul className="space-y-2.5 text-sm text-plate">
               {productCategories.map((category) => (
                 <li key={category}>
                   <Link
                     href={`/products/category/${getCategorySlug(category)}`}
-                    className="hover:text-white transition-colors"
+                    className="hover:text-accent transition-colors duration-150"
                   >
                     {category}
                   </Link>
@@ -109,85 +77,87 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Services & Contact */}
-          <div>
-            <h3 className="text-sm font-bold uppercase tracking-[0.16em] text-electric-blue mb-4">
-              Services &amp; Showroom
-            </h3>
-            <ul className="space-y-2 text-xs text-ice-blue/75 mb-5">
-              {services.slice(0, 5).map((service) => (
-                <li key={service.id}>
-                  <Link
-                    href={`/services#${service.slug}`}
-                    className="hover:text-white transition-colors"
-                  >
-                    {service.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+          <div className="lg:col-span-3 space-y-3 text-sm text-paper-3">
+            <h3 className="text-sm font-medium text-paper-3 mb-4">Contact</h3>
 
-            <div className="space-y-2.5 text-xs text-ice-blue/80 border-t border-white/10 pt-4">
-              <div className="flex items-start gap-2">
-                <MapPin className="h-4 w-4 text-electric-blue shrink-0 mt-0.5" />
+            {services.length > 0 && (
+              <ul className="space-y-2 pb-3 border-b border-ink-2">
+                {services.slice(0, 4).map((service) => (
+                  <li key={service.id}>
+                    <Link
+                      href={`/services#${service.slug}`}
+                      className="text-plate hover:text-accent transition-colors duration-150"
+                    >
+                      {service.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {hasVerifiedAddress() && (
+              <div className="flex items-start gap-2.5">
+                <MapPin className="h-4 w-4 shrink-0 mt-0.5 text-accent" strokeWidth={1.5} />
                 <span>
-                  {hasVerifiedAddress()
-                    ? `${businessConfig.contact.streetAddress}, ${businessConfig.contact.city}`
-                    : "Showroom location details are not available yet."}
+                  {businessConfig.contact.streetAddress}, {businessConfig.contact.city}
                 </span>
               </div>
-              {hasVerifiedPhone() && (
-                <div className="flex items-center gap-2">
-                  <Phone className="h-4 w-4 text-electric-blue shrink-0" />
-                  <a
-                    href={businessConfig.contact.phoneHref}
-                    className="hover:text-white transition-colors"
-                  >
-                    {businessConfig.contact.phoneDisplay}
-                  </a>
-                </div>
-              )}
-              {businessConfig.contact.email && (
-                <div className="flex items-center gap-2">
-                  <Mail className="h-4 w-4 text-electric-blue shrink-0" />
-                  <a
-                    href={`mailto:${businessConfig.contact.email}`}
-                    className="hover:text-white transition-colors"
-                  >
-                    {businessConfig.contact.email}
-                  </a>
-                </div>
-              )}
-              {whatsappHref && (
-                <div className="pt-1">
-                  <a
-                    href={whatsappHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-electric-blue/15 px-3 py-1.5 text-xs font-semibold text-electric-blue hover:bg-electric-blue hover:text-deep-navy transition-colors"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    <span>WhatsApp Showroom</span>
-                  </a>
-                </div>
-              )}
-            </div>
+            )}
+
+            {hasVerifiedPhone() && (
+              <div className="flex items-center gap-2.5">
+                <Phone className="h-4 w-4 shrink-0 text-accent" strokeWidth={1.5} />
+                <a
+                  href={businessConfig.contact.phoneHref}
+                  className="text-plate hover:text-accent transition-colors duration-150"
+                >
+                  {businessConfig.contact.phoneDisplay}
+                </a>
+              </div>
+            )}
+
+            {businessConfig.contact.email && (
+              <div className="flex items-center gap-2.5">
+                <Mail className="h-4 w-4 shrink-0 text-accent" strokeWidth={1.5} />
+                <a
+                  href={`mailto:${businessConfig.contact.email}`}
+                  className="text-plate hover:text-accent transition-colors duration-150"
+                >
+                  {businessConfig.contact.email}
+                </a>
+              </div>
+            )}
+
+            {whatsappHref ? (
+              <div className="pt-1">
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-control border border-ink-2 px-3.5 py-2 text-xs font-medium text-plate hover:border-accent hover:text-accent transition-colors duration-150"
+                >
+                  <MessageCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                  <span>WhatsApp showroom</span>
+                </a>
+              </div>
+            ) : (
+              <p className="text-paper-3 leading-relaxed">
+                Send an online enquiry for showroom pricing, model availability, and service scheduling.
+              </p>
+            )}
           </div>
         </div>
 
-        {/* Legal & Bottom Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ice-blue/65">
-          <p>
-            © {new Date().getFullYear()} {businessConfig.name}. All rights reserved.
-          </p>
-          <div className="flex items-center gap-6">
-            <Link href="/privacy-policy" className="hover:text-white transition-colors">
-              Privacy Policy
+        <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-paper-3">
+          <p>© {new Date().getFullYear()} {businessConfig.name}</p>
+          <div className="flex flex-wrap items-center gap-6">
+            <Link href="/privacy-policy" className="hover:text-plate transition-colors duration-150">
+              Privacy policy
             </Link>
-            <Link href="/terms" className="hover:text-white transition-colors">
-              Terms &amp; Conditions
+            <Link href="/terms" className="hover:text-plate transition-colors duration-150">
+              Terms and conditions
             </Link>
-            <Link href="/sitemap.xml" className="hover:text-white transition-colors">
+            <Link href="/sitemap.xml" className="hover:text-plate transition-colors duration-150">
               Sitemap
             </Link>
           </div>

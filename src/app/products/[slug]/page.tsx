@@ -75,11 +75,11 @@ export default function ProductDetailPage({
   ];
 
   return (
-    <main className="pt-28 pb-24 bg-white">
+    <main className="pt-28 pb-24 bg-paper">
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
       <JsonLd data={buildProductJsonLd(product)} />
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="container-shell">
         <Breadcrumbs
           items={[
             { label: "Products", href: "/products" },
@@ -90,7 +90,7 @@ export default function ProductDetailPage({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           {/* Product Visual */}
           <div className="lg:col-span-6">
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[2rem] border border-soft-silver bg-gradient-to-br from-ice-blue/70 via-white to-soft-silver/70 shadow-glass">
+            <div className="surface-card relative aspect-[4/3] w-full overflow-hidden rounded-panel">
               <Image
                 src={product.image}
                 alt={`${product.brand} ${product.modelName} - ${product.category}`}
@@ -99,7 +99,7 @@ export default function ProductDetailPage({
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 className="object-cover"
               />
-              <span className="absolute top-4 left-4 rounded-full bg-deep-navy/90 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-white">
+              <span className="absolute top-4 left-4 rounded-md bg-ink px-3 py-1 text-xs font-medium text-plate">
                 {product.category}
               </span>
             </div>
@@ -108,48 +108,57 @@ export default function ProductDetailPage({
           {/* Product Details */}
           <div className="lg:col-span-6 space-y-6">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-electric-blue mb-2">
+              <p className="text-sm font-medium text-accent mb-2">
                 {product.brand}
               </p>
-              <h1 className="text-3xl font-extrabold tracking-tight text-deep-navy sm:text-4xl lg:text-5xl">
+              <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl lg:text-5xl">
                 {product.modelName}
               </h1>
-              <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
+              <p className="mt-4 text-base sm:text-lg text-ink-2 leading-relaxed">
                 {product.tagline}
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-3xl border border-soft-silver bg-ice-blue/25 p-5">
+            <div className="surface-card grid grid-cols-1 sm:grid-cols-2 gap-4 bg-paper-2 p-5">
               <div className="flex items-start gap-3">
-                <Snowflake className="h-5 w-5 text-electric-blue shrink-0 mt-0.5" />
+                <Snowflake
+                  className="h-5 w-5 text-accent shrink-0 mt-0.5"
+                  strokeWidth={1.5}
+                />
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Cooling Capacity
+                  <p className="text-xs font-medium text-muted">
+                    Cooling capacity
                   </p>
-                  <p className="text-sm font-bold text-deep-navy mt-0.5">
+                  <p className="text-sm font-semibold text-ink mt-0.5">
                     {product.coolingCapacityLabel}
                   </p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <Zap className="h-5 w-5 text-electric-blue shrink-0 mt-0.5" />
+                <Zap
+                  className="h-5 w-5 text-accent shrink-0 mt-0.5"
+                  strokeWidth={1.5}
+                />
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <p className="text-xs font-medium text-muted">
                     Technology
                   </p>
-                  <p className="text-sm font-bold text-deep-navy mt-0.5">
+                  <p className="text-sm font-semibold text-ink mt-0.5">
                     {product.inverterInfo}
                   </p>
                 </div>
               </div>
               <div className="flex items-start gap-3 sm:col-span-2">
-                <ShieldCheck className="h-5 w-5 text-electric-blue shrink-0 mt-0.5" />
+                <ShieldCheck
+                  className="h-5 w-5 text-accent shrink-0 mt-0.5"
+                  strokeWidth={1.5}
+                />
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Energy Rating &amp; Pricing
+                  <p className="text-xs font-medium text-muted">
+                    Energy rating &amp; pricing
                   </p>
-                  <p className="text-sm font-bold text-deep-navy mt-0.5">
-                    {product.energyRatingLabel} — {product.priceDisplay}
+                  <p className="text-sm font-semibold text-ink mt-0.5">
+                    {product.energyRatingLabel}, {product.priceDisplay}
                   </p>
                 </div>
               </div>
@@ -157,16 +166,19 @@ export default function ProductDetailPage({
 
             {/* Key Highlights */}
             <div>
-              <h2 className="text-lg font-bold text-deep-navy mb-3">
-                Key Highlights
+              <h2 className="font-display text-lg font-medium text-ink mb-3">
+                Key highlights
               </h2>
               <ul className="space-y-2.5">
                 {product.highlights.map((item) => (
                   <li
                     key={item}
-                    className="flex items-start gap-2.5 text-sm text-slate-700"
+                    className="flex items-start gap-2.5 text-sm text-ink-2"
                   >
-                    <CheckCircle2 className="h-4 w-4 text-electric-blue shrink-0 mt-0.5" />
+                    <CheckCircle2
+                      className="h-4 w-4 text-accent shrink-0 mt-0.5"
+                      strokeWidth={1.5}
+                    />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -174,18 +186,18 @@ export default function ProductDetailPage({
             </div>
 
             {/* Specification Summary Table */}
-            <div className="rounded-2xl border border-soft-silver overflow-hidden">
-              <div className="bg-soft-silver/45 px-5 py-3 text-xs font-bold uppercase tracking-[0.16em] text-deep-navy">
-                Overview Specifications
+            <div className="surface-card overflow-hidden">
+              <div className="bg-paper-2 border-b border-rule px-5 py-3 text-sm font-medium text-ink">
+                Overview specifications
               </div>
-              <dl className="divide-y divide-soft-silver">
+              <dl className="divide-y divide-rule">
                 {product.specifications.map((spec) => (
                   <div
                     key={spec.label}
                     className="grid grid-cols-1 sm:grid-cols-3 gap-1 px-5 py-3 text-sm"
                   >
-                    <dt className="font-semibold text-slate-600">{spec.label}</dt>
-                    <dd className="sm:col-span-2 text-deep-navy font-medium">
+                    <dt className="font-medium text-muted">{spec.label}</dt>
+                    <dd className="sm:col-span-2 text-ink font-medium">
                       {spec.value}
                     </dd>
                   </div>
@@ -195,31 +207,31 @@ export default function ProductDetailPage({
 
             {/* CTAs */}
             <div className="flex flex-wrap gap-3.5 pt-2">
+              <Link
+                href={`/contact?topic=${encodeURIComponent(`${product.brand} ${product.modelName}`)}`}
+                className="btn-primary"
+              >
+                <span>Request showroom quote</span>
+              </Link>
+
               {whatsappHref && (
                 <a
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-3.5 text-sm font-semibold text-white hover:opacity-95 transition-opacity"
+                  className="btn-secondary"
                 >
-                  <MessageCircle className="h-4 w-4" />
-                  <span>WhatsApp Enquiry</span>
+                  <MessageCircle className="h-4 w-4 text-accent" strokeWidth={1.5} />
+                  <span>WhatsApp enquiry</span>
                 </a>
               )}
-
-              <Link
-                href={`/contact?topic=${encodeURIComponent(`${product.brand} ${product.modelName}`)}`}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-deep-navy px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#0d2d57] transition-colors"
-              >
-                <span>Request Showroom Quote</span>
-              </Link>
 
               {hasVerifiedPhone() && (
                 <a
                   href={businessConfig.contact.phoneHref}
-                  className="inline-flex items-center justify-center gap-2 rounded-full border border-deep-navy/20 bg-white px-6 py-3.5 text-sm font-semibold text-deep-navy hover:bg-ice-blue/40 transition-colors"
+                  className="btn-secondary"
                 >
-                  <Phone className="h-4 w-4 text-electric-blue" />
+                  <Phone className="h-4 w-4 text-accent" strokeWidth={1.5} />
                   <span>{businessConfig.contact.phoneDisplay}</span>
                 </a>
               )}
@@ -228,9 +240,9 @@ export default function ProductDetailPage({
             <div className="pt-2">
               <Link
                 href="/products"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-deep-navy transition-colors"
+                className="inline-flex items-center gap-2 text-sm font-medium text-ink-2 hover:text-ink transition-colors"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
                 <span>Back to all AC categories</span>
               </Link>
             </div>
@@ -238,9 +250,9 @@ export default function ProductDetailPage({
         </div>
 
         {/* Related Products */}
-        <section className="mt-24 pt-16 border-t border-soft-silver">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-deep-navy mb-8">
-            Explore Other Cooling Solutions
+        <section className="mt-20 pt-14 border-t border-rule">
+          <h2 className="font-display text-2xl sm:text-3xl font-medium text-ink mb-8">
+            Explore other cooling solutions
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
             {relatedProducts.map((item) => (

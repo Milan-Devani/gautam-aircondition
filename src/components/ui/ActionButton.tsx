@@ -27,21 +27,12 @@ export default function ActionButton({
   ariaLabel,
   external = false,
 }: ActionButtonProps) {
-  const variantStyles = {
-    primary:
-      "bg-electric-blue text-deep-navy font-semibold hover:bg-[#52c8fa] shadow-glow-blue",
-    secondary:
-      "bg-white/12 text-white border border-white/25 backdrop-blur-md hover:bg-white/20",
-    outline:
-      "border border-deep-navy/20 bg-white text-deep-navy hover:border-electric-blue hover:bg-ice-blue/40",
-    dark: "bg-deep-navy text-white hover:bg-[#0c2b52] shadow-glass",
-  }[variant];
+  const variantClass =
+    variant === "secondary" || variant === "outline"
+      ? "btn-secondary"
+      : "btn-primary";
 
-  const sharedClasses = cn(
-    "button-feedback inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm md:text-base font-medium disabled:opacity-50 disabled:pointer-events-none",
-    variantStyles,
-    className
-  );
+  const sharedClasses = cn(variantClass, className);
 
   if (href) {
     if (external) {
@@ -59,11 +50,7 @@ export default function ActionButton({
     }
 
     return (
-      <Link
-        href={href}
-        aria-label={ariaLabel}
-        className={sharedClasses}
-      >
+      <Link href={href} aria-label={ariaLabel} className={sharedClasses}>
         {children}
       </Link>
     );

@@ -9,19 +9,17 @@ export default function FloatingWhatsAppButton() {
     "Hello Gautam Aircondition, I am interested in your AC products and services. Please share more details."
   );
 
-  const isWhatsAppConfigured = hasVerifiedWhatsApp();
-
-  if (isWhatsAppConfigured && whatsappHref) {
+  if (hasVerifiedWhatsApp() && whatsappHref) {
     return (
       <a
         href={whatsappHref}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Chat with Gautam Aircondition on WhatsApp"
-        className="button-feedback fixed bottom-5 right-5 z-40 inline-flex items-center gap-2.5 rounded-full bg-[#25D366] px-4 py-3 text-sm font-semibold text-white shadow-lg hover:shadow-xl focus-visible:ring-2 focus-visible:ring-electric-blue"
+        aria-label="Message Gautam Aircondition on WhatsApp"
+        className="fixed bottom-5 right-5 z-40 inline-flex min-h-[46px] items-center gap-2 rounded-control border border-rule bg-ink px-4 py-2.5 text-sm font-medium text-plate shadow-elevated transition-colors duration-150 hover:bg-accent hover:text-accent-ink"
       >
-        <MessageCircle className="h-5 w-5" />
-        <span className="hidden sm:inline">WhatsApp Enquiry</span>
+        <MessageCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+        <span className="hidden sm:inline">WhatsApp enquiry</span>
       </a>
     );
   }
@@ -29,11 +27,11 @@ export default function FloatingWhatsAppButton() {
   return (
     <Link
       href="/contact"
-      aria-label="Enquire with Gautam Aircondition"
-      className="button-feedback fixed bottom-5 right-5 z-40 inline-flex items-center gap-2.5 rounded-full bg-deep-navy px-4 py-3 text-sm font-semibold text-white shadow-glass border border-electric-blue/30 hover:bg-[#0d2d57]"
+      aria-label="Send an enquiry to Gautam Aircondition"
+      className="fixed bottom-5 right-5 z-40 inline-flex min-h-[46px] items-center gap-2 rounded-control border border-rule bg-ink px-4 py-2.5 text-sm font-medium text-plate shadow-elevated transition-colors duration-150 hover:bg-accent hover:text-accent-ink"
     >
-      <MessageCircle className="h-5 w-5 text-electric-blue" />
-      <span className="hidden sm:inline">Quick Enquiry</span>
+      <MessageCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+      <span className="hidden sm:inline">Enquire now</span>
     </Link>
   );
 }

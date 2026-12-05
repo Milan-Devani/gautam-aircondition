@@ -7,32 +7,26 @@ interface LoadingScreenProps {
 
 export default function LoadingScreen({
   progress = 0,
-  label = "Preparing 3D AC Experience",
+  label = "Loading 3D air conditioner view",
 }: LoadingScreenProps) {
-  const pct = Math.min(100, Math.max(0, Math.round(progress)));
+  const pct = Math.min(100, Math.max(12, Math.round(progress)));
 
   return (
     <div
-      className="pointer-events-none absolute left-1/2 top-[32%] z-20 flex w-[min(90vw,20rem)] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-200 ease-[var(--ease-out)]"
+      className="absolute inset-0 z-20 flex items-center justify-center bg-paper-2 p-6"
       role="status"
       aria-live="polite"
       aria-label={label}
     >
-      <div className="glass-dark w-full rounded-2xl px-6 py-4 text-center shadow-glow-blue">
-        <div className="mx-auto mb-3 h-7 w-7 rounded-full border-2 border-electric-blue/30 border-t-electric-blue animate-spin" />
-        <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-electric-blue">
-          Gautam Aircondition
-        </p>
-        <p className="mb-3 text-xs font-medium text-ice-blue/90">{label}</p>
-        <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+      <div className="surface-card w-full max-w-xs p-6 text-left">
+        <p className="text-sm font-medium text-ink">{label}</p>
+        <div className="mt-4 h-1 w-full overflow-hidden rounded-full bg-paper-3">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-ice-blue to-electric-blue transition-[width] duration-200 ease-[var(--ease-out)]"
-            style={{ width: `${Math.max(12, pct)}%` }}
+            className="h-full origin-left bg-accent transition-transform duration-300 ease-out"
+            style={{ transform: `scaleX(${pct / 100})` }}
           />
         </div>
-        {pct > 0 && (
-          <p className="mt-2 text-xs text-ice-blue/70 tabular-nums">{pct}%</p>
-        )}
+        <p className="mt-2 font-mono text-xs text-muted tabular-nums">{pct}%</p>
       </div>
     </div>
   );

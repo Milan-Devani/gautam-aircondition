@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Manrope } from "next/font/google";
+import { Syne, Onest, JetBrains_Mono } from "next/font/google";
 import Script from "next/script";
-import "./tailwind.generated.css";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -9,27 +8,36 @@ import FloatingWhatsAppButton from "@/components/ui/WhatsAppButton";
 import { businessConfig } from "@/data/business";
 import { buildPageMetadata } from "@/lib/seo";
 
-const inter = Inter({
+const syne = Syne({
   subsets: ["latin"],
-  variable: "--font-inter",
+  weight: ["500", "600", "700"],
+  variable: "--font-syne",
   display: "swap",
 });
 
-const manrope = Manrope({
+const onest = Onest({
   subsets: ["latin"],
-  variable: "--font-manrope",
+  weight: ["400", "500"],
+  variable: "--font-onest",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-mono",
   display: "swap",
 });
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#071B35",
+  themeColor: "#F5F8FA",
 };
 
 export const metadata: Metadata = {
   ...buildPageMetadata({
-    title: "Gautam Aircondition | Premium AC Showroom & Cooling Solutions",
+    title: "Gautam Aircondition | Residential & Commercial AC Showroom",
     description: businessConfig.description,
     path: "/",
   }),
@@ -53,11 +61,14 @@ export default function RootLayout({
   const { gaMeasurementId, gtmId } = businessConfig.analytics;
 
   return (
-    <html lang="en" className={`${inter.variable} ${manrope.variable}`}>
-      <body className="min-h-screen flex flex-col bg-white text-dark-text antialiased">
+    <html
+      lang="en"
+      className={`${syne.variable} ${onest.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="min-h-dvh flex flex-col bg-paper text-ink antialiased">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-full focus:bg-deep-navy focus:px-5 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[400] focus:rounded-control focus:bg-ink focus:px-5 focus:py-2.5 focus:text-sm focus:font-medium focus:text-plate"
         >
           Skip to main content
         </a>
@@ -69,7 +80,6 @@ export default function RootLayout({
         <Footer />
         <FloatingWhatsAppButton />
 
-        {/* Optional Analytics — rendered only when verified env IDs are configured */}
         {gaMeasurementId && (
           <>
             <Script
