@@ -112,7 +112,8 @@ export default function ProductDetailPage({
                 fill
                 priority
                 sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover"
+                quality={95}
+                className="object-contain p-6 sm:p-8"
               />
               <span className="absolute top-4 left-4 rounded-md bg-ink px-3 py-1 text-xs font-medium text-plate">
                 {product.category}
@@ -126,7 +127,7 @@ export default function ProductDetailPage({
               <p className="text-sm font-medium text-accent mb-2">
                 {product.brand}
               </p>
-              <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl lg:text-5xl">
+              <h1 className="section-title">
                 {product.modelName}
               </h1>
               <p className="mt-4 text-base sm:text-lg text-ink-2 leading-relaxed">
@@ -134,7 +135,7 @@ export default function ProductDetailPage({
               </p>
             </div>
 
-            <div className="surface-card grid grid-cols-1 sm:grid-cols-2 gap-4 bg-paper-2 p-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 rounded-panel border border-rule bg-paper-2 p-5 sm:p-7">
               <div className="flex items-start gap-3">
                 <Snowflake
                   className="h-5 w-5 text-accent shrink-0 mt-0.5"

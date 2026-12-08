@@ -39,8 +39,8 @@ export default function ServicesSection() {
           <div className="lg:col-span-4">
             <SectionHeading
               align="left"
-              title="AC Sales, Installation, Repairing & AMC."
-              description="Our 30 trained technicians deliver complete cooling solutions across Ankleshwar, Bharuch, and the Gujarat industrial belt."
+              title="Care for every stage of your AC."
+              description="Get help choosing, installing, repairing, or maintaining your AC in Ankleshwar, Bharuch, and the Gujarat industrial belt."
             />
             <div className="mt-6">
               <ActionButton
@@ -63,7 +63,7 @@ export default function ServicesSection() {
 
           <div className="lg:col-span-8">
             {services.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="divide-y divide-rule border-y border-rule">
                 {services.map((service) => (
                   <ServiceCard key={service.id} service={service} />
                 ))}

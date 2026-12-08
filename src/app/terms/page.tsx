@@ -21,9 +21,9 @@ export default function TermsPage() {
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
 
       <article className="container-shell">
-        <div className="max-w-3xl">
+        <div className="legal-copy">
           <Breadcrumbs items={[{ label: "Terms & Conditions" }]} />
-          <h1 className="font-display text-4xl font-semibold tracking-tight text-ink mb-6">
+          <h1 className="route-title mb-6">
             Terms &amp; Conditions
           </h1>
           <div className="space-y-6 text-base text-ink-2 leading-relaxed border-t border-rule pt-8">

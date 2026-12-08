@@ -27,7 +27,7 @@ export default function SectionHeading({
     >
       <h2
         className={cn(
-          "text-3xl font-medium tracking-[-0.025em] sm:text-4xl lg:text-[48px] leading-[1.08]",
+          "section-title",
           isDark ? "text-plate" : "text-ink"
         )}
       >

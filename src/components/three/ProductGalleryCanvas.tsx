@@ -1,266 +1,201 @@
-"use client";
+﻿"use client";
 
-import {
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-  type PointerEvent,
-} from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { RoundedBox, Environment, Lightformer } from "@react-three/drei";
-import * as THREE from "three";
-import LoadingScreen from "@/components/ui/LoadingScreen";
+import { Component, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Environment, Lightformer } from "@react-three/drei";
+import { RotateCcw, RotateCw } from "lucide-react";
+import { ACESFilmicToneMapping } from "three";
+import { CassetteUnit, PackageUnit, SplitUnit } from "./GalleryModels";
 
-export type GalleryModelType = "split" | "cassette" | "tower";
+export type GalleryModelType = "split" | "cassette" | "package";
 
-interface ShowcaseMeshProps {
-  modelType: GalleryModelType;
-  dragYawRef: React.MutableRefObject<number>;
-  dragPitchRef: React.MutableRefObject<number>;
-  reducedMotion: boolean;
+const models = {
+  split: { Component: SplitUnit, yaw: 0.34, pitch: -0.08, scale: 0.96, shadow: [2.1, 0.47] },
+  cassette: { Component: CassetteUnit, yaw: -0.47, pitch: -0.58, scale: 0.98, shadow: [1.8, 1.1] },
+  package: { Component: PackageUnit, yaw: -0.46, pitch: -0.1, scale: 1.03, shadow: [1.15, 0.78] },
+} as const;
+
+class PreviewBoundary extends Component<{ children: ReactNode; onUnavailable: () => void }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.onUnavailable(); }
+  render() { return this.state.failed ? null : this.props.children; }
 }
 
-function ShowcaseACMesh({
-  modelType,
-  dragYawRef,
-  dragPitchRef,
-  reducedMotion,
-}: ShowcaseMeshProps) {
-  const rootRef = useRef<THREE.Group>(null!);
+function StudioView({
+  modelType, yaw, pitch, onReady, onUnavailable,
+}: {
+  modelType: GalleryModelType;
+  yaw: number;
+  pitch: number;
+  onReady: () => void;
+  onUnavailable: () => void;
+}) {
+  const { Component: Unit, scale, shadow } = models[modelType];
+  const { gl, size, camera, invalidate } = useThree();
+  const rendered = useRef(false);
 
-  useFrame((state, delta) => {
-    if (!rootRef.current) return;
-    const dt = Math.min(delta, 0.05);
-    const t = state.clock.getElapsedTime();
-    const idleYaw = reducedMotion ? 0.28 : Math.sin(t * 0.45) * 0.25 + 0.22;
-    const targetYaw = idleYaw + dragYawRef.current;
-    const targetPitch = (modelType === "cassette" ? -0.52 : 0.08) + dragPitchRef.current;
+  useEffect(() => {
+    camera.zoom = Math.min(size.width / 4.25, size.height / 3.84);
+    camera.updateProjectionMatrix();
+    invalidate();
+  }, [camera, invalidate, size.width, size.height]);
 
-    rootRef.current.rotation.y = THREE.MathUtils.damp(
-      rootRef.current.rotation.y,
-      targetYaw,
-      5.5,
-      dt
-    );
-    rootRef.current.rotation.x = THREE.MathUtils.damp(
-      rootRef.current.rotation.x,
-      targetPitch,
-      5.5,
-      dt
-    );
+  useEffect(() => {
+    gl.domElement.addEventListener("webglcontextlost", onUnavailable);
+    return () => gl.domElement.removeEventListener("webglcontextlost", onUnavailable);
+  }, [gl, onUnavailable]);
+
+  useFrame(() => {
+    if (rendered.current) return;
+    rendered.current = true;
+    onReady();
   });
 
-  if (modelType === "cassette") {
-    return (
-      <group ref={rootRef} scale={0.96} position={[0, 0.05, 0]}>
-        {/* Flush Architectural 4-Way Ceiling Cassette Panel */}
-        <RoundedBox args={[2.5, 0.16, 2.5]} radius={0.05} smoothness={4}>
-          <meshStandardMaterial color="#f8fafc" roughness={0.28} metalness={0.08} />
-        </RoundedBox>
-
-        {/* Central Return Air Intake Grille */}
-        <mesh position={[0, -0.085, 0]}>
-          <boxGeometry args={[1.32, 0.02, 1.32]} />
-          <meshStandardMaterial color="#e2e8f0" roughness={0.4} metalness={0.2} />
-        </mesh>
-        {[-0.45, -0.22, 0, 0.22, 0.45].map((z) => (
-          <mesh key={z} position={[0, -0.095, z]}>
-            <boxGeometry args={[1.2, 0.012, 0.04]} />
-            <meshStandardMaterial color="#64748b" roughness={0.5} metalness={0.3} />
-          </mesh>
-        ))}
-
-        {/* 4 Perimeter Coanda Discharge Louvers */}
-        {[
-          { pos: [0, -0.085, 0.96] as [number, number, number], rot: [0.22, 0, 0] as [number, number, number] },
-          { pos: [0, -0.085, -0.96] as [number, number, number], rot: [-0.22, 0, 0] as [number, number, number] },
-          { pos: [0.96, -0.085, 0] as [number, number, number], rot: [0, 0, -0.22] as [number, number, number], swap: true },
-          { pos: [-0.96, -0.085, 0] as [number, number, number], rot: [0, 0, 0.22] as [number, number, number], swap: true },
-        ].map((slot, idx) => (
-          <mesh key={idx} position={slot.pos} rotation={slot.rot}>
-            <boxGeometry args={slot.swap ? [0.16, 0.02, 1.56] : [1.56, 0.02, 0.16]} />
-            <meshStandardMaterial color="#0284c7" roughness={0.35} metalness={0.25} />
-          </mesh>
-        ))}
-      </group>
-    );
-  }
-
-  if (modelType === "tower") {
-    return (
-      <group ref={rootRef} scale={0.86} position={[0, -0.06, 0]}>
-        {/* Freestanding Vertical Architectural Cabinet */}
-        <RoundedBox args={[0.92, 2.7, 0.62]} radius={0.06} smoothness={4}>
-          <meshStandardMaterial color="#f1f5f9" roughness={0.26} metalness={0.12} />
-        </RoundedBox>
-
-        {/* Sculpted Upper Air Outlet Column */}
-        <mesh position={[0, 0.56, 0.305]}>
-          <boxGeometry args={[0.58, 1.08, 0.04]} />
-          <meshStandardMaterial color="#071b35" roughness={0.85} metalness={0.2} />
-        </mesh>
-
-        {/* Vertical Louver Blades */}
-        {[-0.18, -0.06, 0.06, 0.18].map((x) => (
-          <mesh key={x} position={[x, 0.56, 0.33]}>
-            <boxGeometry args={[0.024, 1.0, 0.03]} />
-            <meshStandardMaterial color="#cbd5e1" roughness={0.32} metalness={0.55} />
-          </mesh>
-        ))}
-
-        {/* OLED Status Ring Trim */}
-        <mesh position={[0, -0.15, 0.315]}>
-          <boxGeometry args={[0.38, 0.024, 0.01]} />
-          <meshStandardMaterial
-            color="#38bdf8"
-            emissive="#0284c7"
-            emissiveIntensity={0.85}
-            roughness={0.2}
-          />
-        </mesh>
-
-        {/* Lower Plinth Intake Base */}
-        <RoundedBox args={[0.98, 0.14, 0.72]} radius={0.03} smoothness={3} position={[0, -1.3, 0.02]}>
-          <meshStandardMaterial color="#1e293b" roughness={0.45} metalness={0.35} />
-        </RoundedBox>
-      </group>
-    );
-  }
-
   return (
-    <group ref={rootRef} scale={0.88} position={[0, 0.04, 0]}>
-      {/* Wall-Mounted Architectural Split AC */}
-      <RoundedBox args={[3.2, 0.9, 0.54]} radius={0.08} smoothness={4}>
-        <meshStandardMaterial color="#f8fafc" roughness={0.24} metalness={0.08} />
-      </RoundedBox>
-      <mesh position={[0, -0.22, 0.25]} rotation={[-0.35, 0, 0]}>
-        <boxGeometry args={[2.86, 0.16, 0.022]} />
-        <meshStandardMaterial color="#e2e8f0" roughness={0.34} metalness={0.18} />
-      </mesh>
-      <mesh position={[1.18, -0.06, 0.28]}>
-        <boxGeometry args={[0.18, 0.02, 0.01]} />
-        <meshStandardMaterial
-          color="#38bdf8"
-          emissive="#0284c7"
-          emissiveIntensity={0.9}
-          roughness={0.2}
+    <>
+      <Environment resolution={128}>
+        <Lightformer form="rect" color="#fff7ee" intensity={2.4} position={[-3.5, 5, 4]} target={[0, 0, 0]} scale={[5, 7, 1]} />
+        <Lightformer form="rect" color="#f1f6ff" intensity={1.7} position={[4, 2, 1]} target={[0, 0, 0]} scale={[3, 5, 1]} />
+        <Lightformer form="rect" color="#ffffff" intensity={2.2} position={[0, 4, -4]} target={[0, 0, 0]} scale={[5, 3, 1]} />
+      </Environment>
+      <hemisphereLight args={["#ffffff", "#b7bdc3", 1.1]} />
+      <directionalLight position={[-3, 5, 6]} intensity={1.25} color="#fff9f1" />
+      <group rotation={[pitch, yaw, 0]} scale={scale}>
+        <Unit />
+      </group>
+      <mesh position={[0, -1.45, -0.08]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[shadow[0] * 2, shadow[1] * 2]} />
+        <shaderMaterial
+          transparent
+          depthWrite={false}
+          vertexShader={`
+            varying vec2 shadowUv;
+            void main() {
+              shadowUv = uv * 2.0 - 1.0;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `}
+          fragmentShader={`
+            varying vec2 shadowUv;
+            void main() {
+              float fade = 1.0 - smoothstep(0.02, 1.0, length(shadowUv));
+              gl_FragColor = vec4(0.21, 0.24, 0.28, (fade * fade) * 0.26);
+            }
+          `}
         />
       </mesh>
-    </group>
+    </>
   );
 }
 
-/**
- * Lazy IntersectionObserver-gated 3D viewer showcasing Split, Cassette, and Tower AC forms.
- */
-export default function ProductGalleryCanvas({
-  modelType,
-  reducedMotion,
-  isMobile,
-}: {
-  modelType: GalleryModelType;
-  reducedMotion: boolean;
-  isMobile: boolean;
-}) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [isVisible, setIsVisible] = useState(false);
-  const [webGLSupported, setWebGLSupported] = useState(true);
-  const dragYawRef = useRef(0);
-  const dragPitchRef = useRef(0);
-  const isDraggingRef = useRef(false);
-  const lastPosRef = useRef({ x: 0, y: 0 });
+export default function ProductGalleryCanvas(
+  { modelType, fallback, label }: { modelType: GalleryModelType; fallback: ReactNode; label: string }
+) {
+  const container = useRef<HTMLDivElement>(null);
+  const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
+  const [inRange, setInRange] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [rotation, setRotation] = useState({ yaw: 0, pitch: 0 });
+  const { yaw, pitch } = models[modelType];
+  const unavailable = useRef(() => setFailed(true)).current;
+  const markReady = useRef(() => setReady(true)).current;
+  const interactive = ready && !failed;
 
   useEffect(() => {
-    try {
-      const c = document.createElement("canvas");
-      const gl = c.getContext("webgl2") || c.getContext("webgl");
-      setWebGLSupported(Boolean(gl));
-    } catch {
-      setWebGLSupported(false);
-    }
-  }, []);
+    setRotation({ yaw: 0, pitch: 0 });
+  }, [modelType]);
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setIsVisible(true);
+    const element = container.current;
+    if (!element || typeof IntersectionObserver === "undefined") {
+      setInRange(true);
       return;
     }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]) setIsVisible(entries[0].isIntersecting);
-      },
-      { rootMargin: "160px 0px" }
-    );
-    observer.observe(el);
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setInRange(true);
+      observer.disconnect();
+    }, { rootMargin: "160px" });
+    observer.observe(element);
     return () => observer.disconnect();
   }, []);
 
-  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    isDraggingRef.current = true;
-    lastPosRef.current = { x: e.clientX, y: e.clientY };
-  };
+  function beginDrag(event: PointerEvent<HTMLDivElement>) {
+    if (!interactive || !event.isPrimary || event.button !== 0) return;
+    pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
 
-  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current) return;
-    const dx = e.clientX - lastPosRef.current.x;
-    const dy = e.clientY - lastPosRef.current.y;
-    lastPosRef.current = { x: e.clientX, y: e.clientY };
-    dragYawRef.current = Math.max(-0.9, Math.min(0.9, dragYawRef.current + dx * 0.006));
-    dragPitchRef.current = Math.max(-0.35, Math.min(0.35, dragPitchRef.current + dy * 0.004));
-  };
+  function moveDrag(event: PointerEvent<HTMLDivElement>) {
+    const start = pointer.current;
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    pointer.current = { id: start.id, x: event.clientX, y: event.clientY };
+    setRotation((current) => ({
+      yaw: current.yaw + dx * 0.009,
+      pitch: Math.max(-0.62, Math.min(0.75, current.pitch + dy * 0.007)),
+    }));
+  }
 
-  const stopDrag = () => {
-    isDraggingRef.current = false;
-  };
+  function stopDrag(event: PointerEvent<HTMLDivElement>) {
+    if (pointer.current?.id === event.pointerId) pointer.current = null;
+  }
 
-  if (!webGLSupported) {
-    return (
-      <div className="flex h-full w-full items-center justify-center bg-paper-2 text-sm text-muted">
-        3D format preview requires WebGL
-      </div>
-    );
+  function turn(amount: number) {
+    setRotation((current) => ({ ...current, yaw: current.yaw + amount }));
   }
 
   return (
-    <div
-      ref={containerRef}
-      style={{ touchAction: "pan-y" }}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={stopDrag}
-      onPointerLeave={stopDrag}
-      onPointerCancel={stopDrag}
-      className="relative h-full w-full cursor-grab active:cursor-grabbing select-none"
-    >
-      <Canvas
-        frameloop={isVisible ? "always" : "never"}
-        dpr={isMobile ? [1, 1.35] : [1, 1.75]}
-        camera={{ position: [0, 0.2, 4.4], fov: 36 }}
-        gl={{ antialias: !isMobile, alpha: true, powerPreference: "high-performance" }}
-      >
-        <Suspense fallback={null}>
-          <ambientLight intensity={0.78} color="#f8fafc" />
-          <directionalLight position={[4, 5, 5]} intensity={1.35} color="#f8fafc" />
-          <pointLight position={[-4, 1, 3]} intensity={0.65} color="#38bdf8" />
-          {!isMobile && (
-            <Environment resolution={128}>
-              <group rotation={[-Math.PI / 3, 0, 0]}>
-                <Lightformer form="rect" intensity={2.2} position={[0, 4, -3]} scale={[8, 4, 1]} color="#f8fafc" />
-              </group>
-            </Environment>
-          )}
-          <ShowcaseACMesh
-            modelType={modelType}
-            dragYawRef={dragYawRef}
-            dragPitchRef={dragPitchRef}
-            reducedMotion={reducedMotion}
-          />
-        </Suspense>
-      </Canvas>
-      {!isVisible && <LoadingScreen progress={40} label="3D system preview" />}
+    <div ref={container} data-gallery-mode={interactive ? "3d" : "photo"} className="absolute inset-0 bg-paper">
+      {!interactive && fallback}
+      {inRange && !failed && (
+        <div
+          className={`absolute inset-0 select-none ${interactive ? "cursor-grab active:cursor-grabbing" : "invisible"}`}
+          style={{ touchAction: "pan-y" }}
+          onPointerDown={beginDrag}
+          onPointerMove={moveDrag}
+          onPointerUp={stopDrag}
+          onPointerCancel={stopDrag}
+          onLostPointerCapture={stopDrag}
+          role="img"
+          aria-label={`3D model of ${label}`}
+        >
+          <PreviewBoundary onUnavailable={unavailable}>
+            <Canvas
+              orthographic
+              frameloop="demand"
+              dpr={[1, 1.5]}
+              camera={{ position: [0, 1.05, 8], near: 0.1, far: 30 }}
+              gl={{ antialias: true, alpha: true, toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1.14 }}
+            >
+              <StudioView
+                modelType={modelType}
+                yaw={yaw + rotation.yaw}
+                pitch={pitch + rotation.pitch}
+                onReady={markReady}
+                onUnavailable={unavailable}
+              />
+            </Canvas>
+          </PreviewBoundary>
+        </div>
+      )}
+      {interactive && (
+        <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 sm:inset-x-4">
+          <span className="text-xs text-muted">Drag to rotate</span>
+          <div role="group" aria-label="Rotate the AC model" className="flex items-center divide-x divide-rule rounded-control border border-rule bg-plate">
+            <button aria-label="Rotate left" type="button" onClick={() => turn(-Math.PI / 6)} className="grid h-11 w-11 place-items-center hover:bg-paper-2">
+              <RotateCcw aria-hidden="true" size={16} />
+            </button>
+            <button type="button" onClick={() => setRotation({ yaw: 0, pitch: 0 })} className="min-h-11 px-2.5 text-xs font-medium hover:bg-paper-2">Reset view</button>
+            <button aria-label="Rotate right" type="button" onClick={() => turn(Math.PI / 6)} className="grid h-11 w-11 place-items-center hover:bg-paper-2">
+              <RotateCw aria-hidden="true" size={16} />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

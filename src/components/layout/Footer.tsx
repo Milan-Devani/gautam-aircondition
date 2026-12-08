@@ -30,18 +30,33 @@ export default function Footer() {
   ].filter((item) => Boolean(item.href));
 
   return (
-    <footer className="relative z-20 bg-ink text-plate pt-16 pb-10">
+    <footer className="site-footer relative z-20 bg-ink text-plate pt-14 pb-10">
       <div className="container-shell">
+        <div className="mb-10 flex flex-col gap-5 border-b border-ink-2 pb-10 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="section-title text-plate">
+              Plan your cooling project.
+            </h2>
+            <p className="mt-3 max-w-lg text-paper-3">
+              Talk to our Ankleshwar or Bharuch team about the right system and
+              installation for your space.
+            </p>
+          </div>
+          <Link href="/contact" className="btn-primary self-start sm:self-end">
+            Contact us
+          </Link>
+        </div>
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12 pb-12 border-b border-ink-2">
           <div className="lg:col-span-4 space-y-4">
             <Link
               href="/"
-              className="inline-block font-display text-2xl font-medium tracking-tight text-plate"
+              translate="no"
+              className="inline-block font-display text-2xl font-semibold tracking-tight text-plate"
             >
               {businessConfig.name}
             </Link>
-            <p className="text-xs font-medium text-accent">
-              {businessConfig.tagline} · Est. {businessConfig.establishedYear}
+            <p className="text-sm font-medium text-accent">
+              Serving Gujarat since {businessConfig.establishedYear}
             </p>
             <p className="text-sm text-paper-3 max-w-sm leading-relaxed">
               Complete air conditioning solutions serving Ankleshwar, Bharuch,
@@ -56,7 +71,10 @@ export default function Footer() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-control border border-ink-2 px-3.5 py-2 text-xs font-medium text-plate hover:border-accent hover:text-accent transition-colors duration-150"
                 >
-                  <MessageCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                  <MessageCircle
+                    className="h-4 w-4 shrink-0"
+                    strokeWidth={1.5}
+                  />
                   <span>WhatsApp enquiry</span>
                 </a>
               </div>
@@ -115,10 +133,26 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/offers"
+                  href="/#brands"
                   className="hover:text-accent transition-colors duration-150"
                 >
-                  Offers
+                  Brands
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/#clients"
+                  className="hover:text-accent transition-colors duration-150"
+                >
+                  Clients
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/#why-choose-us"
+                  className="hover:text-accent transition-colors duration-150"
+                >
+                  Why Choose Us
                 </Link>
               </li>
               <li>
@@ -192,14 +226,20 @@ export default function Footer() {
                     href={branch.phoneHref}
                     className="inline-flex items-center gap-2 text-plate hover:text-accent transition-colors duration-150"
                   >
-                    <Phone className="h-3.5 w-3.5 text-accent" strokeWidth={1.5} />
+                    <Phone
+                      className="h-3.5 w-3.5 text-accent"
+                      strokeWidth={1.5}
+                    />
                     <span>{branch.phoneDisplay}</span>
                   </a>
                   <a
                     href={`mailto:${branch.email}`}
                     className="inline-flex items-center gap-2 text-paper-3 hover:text-accent transition-colors duration-150"
                   >
-                    <Mail className="h-3.5 w-3.5 text-accent" strokeWidth={1.5} />
+                    <Mail
+                      className="h-3.5 w-3.5 text-accent"
+                      strokeWidth={1.5}
+                    />
                     <span>{branch.email}</span>
                   </a>
                 </div>

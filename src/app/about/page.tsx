@@ -29,12 +29,10 @@ export default function AboutPage() {
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
       <JsonLd data={buildOrganizationJsonLd()} />
 
-      <div className="container-shell">
+      <div className="container-shell route-mast">
         <Breadcrumbs items={[{ label: "About Us" }]} />
-        <h1 className="sr-only">
-          About Gautam Air Condition — The Total Cooling Solution in Ankleshwar
-          and Bharuch
-        </h1>
+        <h1 className="route-title">The people behind your cooling</h1>
+        <p className="route-intro">Meet the team serving homes, businesses, and industrial sites across Ankleshwar and Bharuch.</p>
       </div>
 
       <AboutSection />

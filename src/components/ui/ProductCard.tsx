@@ -13,27 +13,25 @@ export default function ProductCard({ product }: { product: ProductItem }) {
   );
 
   return (
-    <SpotlightCard interactive className="flex flex-col justify-between p-5">
+    <SpotlightCard interactive className="flex flex-col justify-between p-4 sm:p-5">
       <div>
         <Link
           href={`/products/${product.slug}`}
-          className="relative block aspect-[4/3] w-full overflow-hidden rounded-control bg-paper-2 mb-5"
+          className="relative block aspect-[4/3] w-full overflow-hidden rounded-control bg-plate mb-5"
         >
           <Image
             src={product.image}
             alt={`${product.modelName} (${product.category}) — Gautam Air Condition Ankleshwar & Bharuch`}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className="object-cover"
+            quality={90}
+            className="object-contain p-3"
           />
-          <span className="absolute top-3 left-3 rounded-md bg-ink px-2.5 py-1 text-xs font-medium text-plate">
-            {product.category}
-          </span>
         </Link>
 
         <div className="mb-4">
-          <p className="text-sm font-medium text-accent mb-1">{product.brand}</p>
-          <h3 className="text-xl font-medium text-ink leading-snug mb-2">
+          <p className="text-sm text-muted mb-1">{product.category} / {product.brand}</p>
+          <h3 className="text-xl font-semibold text-ink leading-snug mb-2">
             <Link
               href={`/products/${product.slug}`}
               className="hover:text-accent transition-colors duration-150"
@@ -60,7 +58,7 @@ export default function ProductCard({ product }: { product: ProductItem }) {
 
       <div>
         <p className="text-xs font-medium text-muted mb-3">{product.priceDisplay}</p>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href={`/products/${product.slug}`}
             className="btn-primary flex-1 text-sm"

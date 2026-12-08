@@ -21,11 +21,10 @@ export default function OffersPage() {
     <main className="pt-28 bg-paper">
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
 
-      <div className="container-shell">
+      <div className="container-shell route-mast">
         <Breadcrumbs items={[{ label: "Offers" }]} />
-        <h1 className="sr-only">
-          Gautam Air Condition Project Quotations &amp; AMC Packages
-        </h1>
+        <h1 className="route-title">Project quotes & maintenance plans</h1>
+        <p className="route-intro">Ask about AC supply, installation, or ongoing care for a home, workplace, or industrial site.</p>
       </div>
 
       <OffersSection showWhenEmpty={true} />

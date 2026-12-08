@@ -18,9 +18,10 @@ const navItems: NavItem[] = [
   { id: "about", label: "About", href: "/#about" },
   { id: "services", label: "Services", href: "/#services" },
   { id: "products", label: "Products", href: "/#products" },
+  { id: "brands", label: "Brands", href: "/#brands" },
   { id: "clients", label: "Clients", href: "/#clients" },
   { id: "why-choose-us", label: "Why Choose Us", href: "/#why-choose-us" },
-  { id: "contact", label: "Contact", href: "/#contact" },
+  { id: "contact", label: "Contact Us", href: "/#contact" },
 ];
 
 export default function Navbar() {
@@ -64,10 +65,9 @@ export default function Navbar() {
   useEffect(() => {
     if (!isHome) return;
 
-    const sectionIds = navItems.map((item) => item.id);
-    const elements = sectionIds
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLElement => Boolean(el));
+    const elements = Array.from(
+      document.querySelectorAll<HTMLElement>(navItems.map((item) => `#${item.id}`).join(", "))
+    );
 
     if (elements.length === 0) return;
 
@@ -161,20 +161,21 @@ export default function Navbar() {
               className="text-current"
             />
           </svg>
-          <span className="font-display text-base sm:text-lg font-semibold tracking-tight">
+          <span translate="no" className="font-display text-base sm:text-lg font-semibold tracking-tight">
             {businessConfig.name}
           </span>
         </Link>
 
-        <div className="hidden lg:flex items-center gap-1">
+        <div className="hidden lg:flex items-center xl:gap-1">
           {navItems.map((item) => {
             const active = isItemActive(item);
             return (
               <Link
                 key={item.id}
                 href={item.href}
+                onClick={() => setActiveSection(item.id)}
                 aria-current={active ? "location" : undefined}
-                className="nav-section-link whitespace-nowrap px-3 py-2 text-sm font-medium"
+                className="nav-section-link whitespace-nowrap px-2 py-2 text-sm font-medium xl:px-3"
               >
                 {item.label}
               </Link>
@@ -185,9 +186,9 @@ export default function Navbar() {
         <div className="flex items-center gap-3 shrink-0">
           <Link
             href="/contact"
-            className="btn-primary hidden sm:inline-flex min-h-[40px] px-4 text-sm"
+            className="btn-primary hidden sm:inline-flex min-h-11 px-4 text-sm"
           >
-            Get quote
+            Contact us
           </Link>
 
           <button
@@ -224,7 +225,10 @@ export default function Navbar() {
               <Link
                 key={item.id}
                 href={item.href}
-                onClick={() => setIsOpen(false)}
+                onClick={() => {
+                  setActiveSection(item.id);
+                  setIsOpen(false);
+                }}
                 aria-current={active ? "location" : undefined}
                 className="nav-section-link self-start px-4 py-3 text-base font-medium"
               >
@@ -238,7 +242,7 @@ export default function Navbar() {
               onClick={() => setIsOpen(false)}
               className="btn-primary w-full"
             >
-              Request showroom quote
+              Contact us
             </Link>
           </div>
         </div>

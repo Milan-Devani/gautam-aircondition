@@ -29,7 +29,7 @@ export default function FaqSection() {
             <div className="divide-y divide-rule border-y border-rule">
               {sizingFaqs.map((item) => (
                 <details key={item.question} className="group py-5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left text-base sm:text-lg font-medium text-ink">
+                  <summary className="airflow-summary flex cursor-pointer list-none items-center justify-between gap-4 text-left text-base sm:text-lg font-medium text-ink">
                     <span>{item.question}</span>
                     <ChevronDown
                       className="h-4 w-4 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180"

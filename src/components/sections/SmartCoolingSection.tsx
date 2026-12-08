@@ -40,7 +40,7 @@ export default function SmartCoolingSection() {
   return (
     <section
       id="smart-cooling"
-      className="border-t border-ink-2 bg-ink text-plate py-20 lg:py-28"
+      className="border-t border-ink-2 bg-ink text-plate py-20 lg:py-28 [--color-accent:var(--color-on-dark)] [--color-accent-ink:var(--color-ink)]"
     >
       <div className="container-shell">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
@@ -48,8 +48,8 @@ export default function SmartCoolingSection() {
             <SectionHeading
               theme="dark"
               align="left"
-              title="Responsive cooling calibrated to your room."
-              description="Preview how target temperature and circulation posture adapt louver geometry before choosing a Split or Inverter system."
+              title="Try different cooling settings."
+              description="Adjust the temperature and airflow to see how an indoor unit responds."
             />
 
             <div className="mt-8 space-y-5 border-t border-ink-2 pt-6">
@@ -99,7 +99,7 @@ export default function SmartCoolingSection() {
 
           {/* Interactive Control & Response Panel */}
           <div className="lg:col-span-7">
-            <div className="rounded-panel border border-ink-2 bg-ink p-6 sm:p-8 lg:p-10">
+            <div className="airflow-surface rounded-panel border border-ink-2 bg-ink p-5 sm:p-8 lg:p-10">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 border-b border-ink-2 pb-7">
                 <div>
                   <div className="flex items-center gap-2 text-xs text-paper-3 mb-2">

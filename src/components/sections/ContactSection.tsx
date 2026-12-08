@@ -127,7 +127,7 @@ export default function ContactSection({
   return (
     <section
       id="contact"
-      className="border-t border-rule bg-paper-2 py-20 lg:py-28"
+      className="border-t border-rule bg-paper-2 py-16 lg:py-24"
     >
       <div className="container-shell">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
@@ -135,8 +135,8 @@ export default function ContactSection({
           <div className="lg:col-span-5">
             <SectionHeading
               align="left"
-              title="Contact Ankleshwar & Bharuch."
-              description="Reach out to our Ankleshwar or Bharuch branch for AC Sales, Installation, Repairing, AMC, and custom project quotes."
+              title="Talk to your local team."
+              description="Contact the Ankleshwar or Bharuch branch for sales, installation, repairs, or an annual maintenance quote."
             />
 
             <div className="mt-8 divide-y divide-rule border-y border-rule">
@@ -238,7 +238,7 @@ export default function ContactSection({
 
           {/* Enquiry Form Column */}
           <div className="lg:col-span-7">
-            <div className="surface-card p-6 sm:p-8 lg:p-10">
+            <div id="enquiry-form" className="airflow-surface rounded-panel border border-rule bg-plate p-5 sm:p-8 lg:p-10">
               <h3 className="text-2xl font-medium text-ink mb-2">
                 Send an enquiry
               </h3>
@@ -460,7 +460,7 @@ export default function ContactSection({
                     disabled={submitting}
                     className="btn-primary flex-1"
                   >
-                    <Send className="h-4 w-4" strokeWidth={1.5} />
+                  <Send aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
                     <span>{submitting ? "Sending..." : "Submit enquiry"}</span>
                   </button>
 

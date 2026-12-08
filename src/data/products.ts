@@ -73,7 +73,7 @@ export const products: ProductItem[] = [
       "Ideal for bungalows, offices and industry",
     ],
     priceDisplay: "Request project quote · Ankleshwar & Bharuch",
-    image: "/images/ac/commercial-ac.jpg",
+    image: "/images/ac/catalog/vrv-vrf-system.webp",
     isCatalogTemplate: false,
   },
   {
@@ -116,7 +116,7 @@ export const products: ProductItem[] = [
       "Available in a wide range of capacities",
     ],
     priceDisplay: "Request industrial quote · Ankleshwar & Bharuch",
-    image: "/images/ac/commercial-ac.jpg",
+    image: "/images/ac/catalog/air-cooled-chiller-unit.webp",
     isCatalogTemplate: false,
   },
   {
@@ -159,7 +159,7 @@ export const products: ProductItem[] = [
       "Includes professional installation, copper piping and AMC options",
     ],
     priceDisplay: "Request showroom quote · Ankleshwar & Bharuch",
-    image: "/images/ac/split-ac.jpg",
+    image: "/images/ac/catalog/split-ac.webp",
     isCatalogTemplate: false,
   },
   {
@@ -198,7 +198,7 @@ export const products: ProductItem[] = [
       "Slim ceiling design for offices, shops and homes",
     ],
     priceDisplay: "Request showroom quote · Ankleshwar & Bharuch",
-    image: "/images/ac/inverter-ac.jpg",
+    image: "/images/ac/catalog/1-way-cassette-ac.webp",
     isCatalogTemplate: false,
   },
   {
@@ -236,7 +236,7 @@ export const products: ProductItem[] = [
       "Available in 1.5 TR, 2.0 TR, 3.0 TR, and 4.0 TR",
     ],
     priceDisplay: "Request showroom quote · Ankleshwar & Bharuch",
-    image: "/images/ac/cassette-ac.jpg",
+    image: "/images/ac/catalog/4-way-cassette-ac.webp",
     isCatalogTemplate: false,
   },
   {
@@ -274,7 +274,7 @@ export const products: ProductItem[] = [
       "Available in 1.5 TR, 2.0 TR, 3.0 TR, and 4.0 TR",
     ],
     priceDisplay: "Request showroom quote · Ankleshwar & Bharuch",
-    image: "/images/ac/commercial-ac.jpg",
+    image: "/images/ac/catalog/ceiling-mounted-concealed-ac.webp",
     isCatalogTemplate: false,
   },
   {
@@ -313,7 +313,7 @@ export const products: ProductItem[] = [
       "Available across 5.5, 8.5, 8.75, 11, 17, and 22 TR",
     ],
     priceDisplay: "Request project quote · Ankleshwar & Bharuch",
-    image: "/images/ac/commercial-ac.jpg",
+    image: "/images/ac/catalog/ceiling-mounted-ductable-ac.webp",
     isCatalogTemplate: false,
   },
   {
@@ -351,7 +351,7 @@ export const products: ProductItem[] = [
       "Powerful and efficient temperature control from 5.5 TR to 22.0 TR",
     ],
     priceDisplay: "Request showroom quote · Ankleshwar & Bharuch",
-    image: "/images/ac/tower-ac.jpg",
+    image: "/images/ac/catalog/floor-mounted-package-ac.webp",
     isCatalogTemplate: false,
   },
 ];

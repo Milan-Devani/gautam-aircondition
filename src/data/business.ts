@@ -41,6 +41,7 @@ export interface SectorItem {
 export interface ClientItem {
   name: string;
   sector: string;
+  logoPath?: string;
 }
 
 export interface FaqItem {
@@ -209,29 +210,121 @@ export const businessConfig: BusinessConfig = {
       "Hospitality",
     ],
     items: [
-      { name: "MRF", sector: "Manufacturing" },
-      { name: "L&T (Larsen & Toubro)", sector: "Infrastructure" },
-      { name: "Godrej", sector: "Manufacturing" },
-      { name: "SRF", sector: "Chemicals" },
-      { name: "Yokohama ATG", sector: "Manufacturing" },
-      { name: "Aarti Industries", sector: "Chemicals" },
-      { name: "Rallis India Limited (A TATA Enterprise)", sector: "Agro" },
-      { name: "Alkyl Amines Chemicals Limited", sector: "Chemicals" },
-      { name: "Hikal", sector: "Pharma & Chemicals" },
-      { name: "Deepak Chem Tech", sector: "Chemicals" },
-      { name: "Gharda Chemicals", sector: "Chemicals & Agro" },
-      { name: "BCC (Bharat Crop Care)", sector: "Agro" },
-      { name: "Arrow Greentech Ltd.", sector: "Manufacturing" },
-      { name: "Unitop Group", sector: "Chemicals" },
-      { name: "Krishi India Corporation Limited", sector: "Agro" },
-      { name: "Bectochem Lödige", sector: "Process Technology" },
-      { name: "Fosroc", sector: "Infrastructure" },
-      { name: "Cohance Lifesciences", sector: "Pharma" },
-      { name: "Acutaas", sector: "Chemicals" },
-      { name: "Kalupur Bank", sector: "Banking" },
-      { name: "William John's Pizza", sector: "Hospitality" },
-      { name: "SBI (State Bank of India)", sector: "Banking" },
-      { name: "Avantor", sector: "Pharma & Life Sciences" },
+      {
+        name: "MRF",
+        sector: "Manufacturing",
+        logoPath: "/images/clients/mrf.webp",
+      },
+      {
+        name: "L&T (Larsen & Toubro)",
+        sector: "Infrastructure",
+        logoPath: "/images/clients/larsen-toubro.webp",
+      },
+      {
+        name: "Godrej",
+        sector: "Manufacturing",
+        logoPath: "/images/clients/godrej.webp",
+      },
+      {
+        name: "SRF",
+        sector: "Chemicals",
+        logoPath: "/images/clients/srf.webp",
+      },
+      {
+        name: "Yokohama ATG",
+        sector: "Manufacturing",
+        logoPath: "/images/clients/yokohama-atg.webp",
+      },
+      {
+        name: "Aarti Industries",
+        sector: "Chemicals",
+        logoPath: "/images/clients/aarti-industries.webp",
+      },
+      {
+        name: "Rallis India Limited (A TATA Enterprise)",
+        sector: "Agro",
+        logoPath: "/images/clients/rallis-india.webp",
+      },
+      {
+        name: "Alkyl Amines Chemicals Limited",
+        sector: "Chemicals",
+        logoPath: "/images/clients/alkyl-amines.webp",
+      },
+      {
+        name: "Hikal",
+        sector: "Pharma & Chemicals",
+        logoPath: "/images/clients/hikal.webp",
+      },
+      {
+        name: "Deepak Chem Tech",
+        sector: "Chemicals",
+        logoPath: "/images/clients/deepak-chem-tech.webp",
+      },
+      {
+        name: "Gharda Chemicals",
+        sector: "Chemicals & Agro",
+        logoPath: "/images/clients/gharda-chemicals.webp",
+      },
+      {
+        name: "BCC (Bharat Crop Care)",
+        sector: "Agro",
+        logoPath: "/images/clients/bharat-crop-care.webp",
+      },
+      {
+        name: "Arrow Greentech Ltd.",
+        sector: "Manufacturing",
+        logoPath: "/images/clients/arrow-greentech.webp",
+      },
+      {
+        name: "Unitop Group",
+        sector: "Chemicals",
+        logoPath: "/images/clients/unitop-group.webp",
+      },
+      {
+        name: "Krishi India Corporation Limited",
+        sector: "Agro",
+        logoPath: "/images/clients/krishi-india.webp",
+      },
+      {
+        name: "Bectochem Lödige",
+        sector: "Process Technology",
+        logoPath: "/images/clients/bectochem-lodige.webp",
+      },
+      {
+        name: "Fosroc",
+        sector: "Infrastructure",
+        logoPath: "/images/clients/fosroc.webp",
+      },
+      {
+        name: "Cohance Lifesciences",
+        sector: "Pharma",
+        logoPath: "/images/clients/cohance-lifesciences.webp",
+      },
+      {
+        name: "Acutaas",
+        sector: "Chemicals",
+        logoPath: "/images/clients/acutaas.webp",
+      },
+      {
+        name: "Kalupur Bank",
+        sector: "Banking",
+        logoPath: "/images/clients/kalupur-bank.webp",
+      },
+      {
+        name: "William John's Pizza",
+        sector: "Hospitality",
+        logoPath: "/images/clients/william-johns-pizza.webp",
+      },
+      {
+        name: "SBI (State Bank of India)",
+        sector: "Banking",
+        logoPath: "/images/clients/sbi.webp",
+      },
+      {
+        name: "Avantor",
+        sector: "Pharma & Life Sciences",
+        logoPath: "/images/clients/avantor.webp",
+      },
     ],
   },
   contact: {

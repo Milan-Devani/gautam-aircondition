@@ -85,19 +85,18 @@ export default function ProductCategoryPage({
         )}
       />
 
-      <div className="container-shell">
+      <div className="container-shell route-mast">
         <Breadcrumbs
           items={[
             { label: "Products", href: "/products" },
             { label: category },
           ]}
         />
-        <h1 className="sr-only">
-          {category} Sales &amp; Installation at Gautam Air Condition
-        </h1>
+        <h1 className="route-title">{category}</h1>
+        <p className="route-intro">Explore available systems and ask our team about sizing, installation, and pricing.</p>
       </div>
 
-      <ProductsSection initialCategory={category} showAllLink={true} />
+      <ProductsSection initialCategory={category} showIntro={false} useCatalogImages />
     </main>
   );
 }

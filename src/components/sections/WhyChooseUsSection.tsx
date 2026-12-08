@@ -19,22 +19,17 @@ export default function WhyChooseUsSection() {
           <div className="lg:col-span-6 min-w-0">
             <SectionHeading
               align="left"
-              title="Built for dependable cooling since 2018."
-              description="Move your pointer across the louver assembly on the left, or review the track record and service capabilities behind Gautam Air Condition."
+              title="Local support for the life of your AC."
+              description="From selecting a system to routine maintenance, work with a team that knows local homes and commercial spaces."
             />
 
             <dl className="mt-8 divide-y divide-rule border-y border-rule">
-              {whyChooseUsBenefits.map((benefit, idx) => (
+              {whyChooseUsBenefits.map((benefit) => (
                 <div
                   key={benefit.id}
                   className="grid grid-cols-1 sm:grid-cols-12 gap-2 py-3.5 text-sm"
                 >
-                  <dt className="sm:col-span-5 font-medium text-ink flex items-baseline gap-2.5">
-                    <span className="font-mono text-xs text-muted tabular-nums">
-                      0{idx + 1}
-                    </span>
-                    <span>{benefit.title}</span>
-                  </dt>
+                  <dt className="sm:col-span-5 font-semibold text-ink">{benefit.title}</dt>
                   <dd className="sm:col-span-7 text-ink-2">
                     {benefit.description}
                   </dd>

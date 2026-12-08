@@ -45,15 +45,13 @@ export default function ProductsPage({
         )}
       />
 
-      <div className="container-shell">
+      <div className="container-shell route-mast">
         <Breadcrumbs items={[{ label: "Products" }]} />
-        <h1 className="sr-only">
-          Gautam Air Condition Product Range — Split, Cassette, Ducted, Package,
-          VRV/VRF &amp; Chillers
-        </h1>
+        <h1 className="route-title">Air conditioning systems</h1>
+        <p className="route-intro">Browse systems for homes and commercial spaces, from wall-mounted units to central cooling.</p>
       </div>
 
-      <ProductsSection initialCategory={initialCategory} showAllLink={false} />
+      <ProductsSection initialCategory={initialCategory} showAllLink={false} showIntro={false} useCatalogImages />
       <BrandsSection />
     </main>
   );

@@ -72,15 +72,15 @@ export default function AboutSection() {
     <section
       id="about"
       ref={sectionRef}
-      className="border-t border-rule bg-paper-2 py-20 lg:py-28"
+      className="border-t border-rule bg-paper py-16 lg:py-24"
     >
       <div className="container-shell">
         <div
           ref={contentRef}
           className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center"
         >
-          <div className="lg:col-span-6 min-w-0">
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-card border border-rule bg-paper-2">
+          <figure className="lg:col-start-7 lg:col-span-6 lg:row-start-1 min-w-0">
+            <div className="relative aspect-[5/4] w-full overflow-hidden rounded-panel bg-paper-2">
               <div ref={imageParallaxRef} className="absolute -inset-3">
                 <Image
                   src="/images/showroom/cinematic-reception.webp"
@@ -91,12 +91,16 @@ export default function AboutSection() {
                 />
               </div>
             </div>
-          </div>
+            <figcaption className="mt-3 flex flex-wrap justify-between gap-2 border-b border-rule pb-3 text-sm text-muted">
+              <span>Gautam showroom visualization</span>
+              <span>Ankleshwar &amp; Bharuch</span>
+            </figcaption>
+          </figure>
 
-          <div className="lg:col-span-6 min-w-0">
+          <div className="row-start-1 lg:col-start-1 lg:col-span-6 min-w-0">
             <SectionHeading
               align="left"
-              title="The Total Cooling Solution since 2018."
+              title="Cooling built around your space."
               description={businessConfig.aboutSummary[0]}
             />
 
@@ -129,13 +133,13 @@ export default function AboutSection() {
         </div>
 
         {/* Key Company Metrics */}
-        <div className="mt-14 pt-12 border-t border-rule grid grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="mt-14 grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden rounded-panel border border-rule bg-rule">
           {businessConfig.stats.map((stat) => (
             <div
               key={stat.label}
-              className="surface-card p-6 flex flex-col justify-between"
+              className="bg-paper-2 p-4 sm:p-7"
             >
-              <p className="font-mono text-3xl sm:text-4xl font-medium tracking-tight text-accent tabular-nums">
+              <p className="font-display text-3xl sm:text-5xl font-semibold tracking-tight text-ink tabular-nums">
                 {stat.value}
               </p>
               <div className="mt-3">
@@ -163,11 +167,8 @@ export default function AboutSection() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {businessConfig.sectors.map((sector, idx) => (
-              <div key={sector.id} className="surface-card p-6">
-                <p className="font-mono text-xs text-muted tabular-nums mb-3">
-                  0{idx + 1}
-                </p>
+            {businessConfig.sectors.map((sector) => (
+              <div key={sector.id} className="border-t border-rule pt-5">
                 <h4 className="text-lg font-medium text-ink">{sector.title}</h4>
                 <p className="mt-2 text-sm text-ink-2 leading-relaxed">
                   {sector.description}
@@ -180,7 +181,7 @@ export default function AboutSection() {
         {/* Vision & Mission */}
         <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="surface-card p-7 bg-ink text-plate border-ink-2">
-            <p className="text-xs font-medium text-accent mb-2">Vision</p>
+            <p className="text-sm font-medium text-[var(--color-on-dark)] mb-2">Vision</p>
             <p className="text-sm sm:text-base text-paper-2 leading-relaxed">
               {businessConfig.vision}
             </p>

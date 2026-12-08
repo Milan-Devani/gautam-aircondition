@@ -1,6 +1,7 @@
 "use client";
 
 import { ExternalLink, Star } from "lucide-react";
+import Image from "next/image";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ActionButton from "@/components/ui/ActionButton";
 import { verifiedReviews } from "@/data/testimonials";
@@ -44,9 +45,23 @@ export default function TestimonialsSection() {
               key={client.name}
               className="surface-card p-4 sm:p-5 flex flex-col justify-between min-h-[104px]"
             >
-              <p className="text-sm font-medium text-ink leading-snug">
-                {client.name}
-              </p>
+              <div>
+                {client.logoPath && (
+                  <div className="relative mb-3 h-10 w-full max-w-[144px] sm:h-12">
+                    <Image
+                      src={client.logoPath}
+                      alt=""
+                      fill
+                      sizes="144px"
+                      className="object-contain object-left"
+                      unoptimized
+                    />
+                  </div>
+                )}
+                <p className="text-sm font-medium text-ink leading-snug break-words">
+                  {client.name}
+                </p>
+              </div>
               <p className="mt-2 text-xs text-muted">{client.sector}</p>
             </div>
           ))}

@@ -26,8 +26,8 @@ export default function OffersSection({
       <div className="container-shell">
         <SectionHeading
           align="left"
-          title="Project quotes & AMC packages."
-          description="Ask Gautam Air Condition in Ankleshwar or Bharuch about residential Split ACs, commercial installations, and industrial AMC pricing."
+          title="Find the right plan for your project."
+          description="Discuss residential Split ACs, commercial installations, and industrial maintenance with our local team."
           className="mb-10"
         />
 

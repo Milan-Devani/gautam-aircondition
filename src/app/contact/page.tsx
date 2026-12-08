@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import JsonLd from "@/components/ui/JsonLd";
 import ContactSection from "@/components/sections/ContactSection";
@@ -32,11 +33,11 @@ export default function ContactPage({
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
       <JsonLd data={buildLocalBusinessJsonLd(verifiedReviews)} />
 
-      <div className="container-shell">
+      <div className="container-shell route-mast">
         <Breadcrumbs items={[{ label: "Contact Us" }]} />
-        <h1 className="sr-only">
-          Contact Gautam Air Condition — Ankleshwar &amp; Bharuch Branches
-        </h1>
+        <h1 className="route-title">Get a quote</h1>
+        <p className="route-intro">Tell us what you need, or call the branch closest to you for advice and availability.</p>
+        <Link href="#enquiry-form" className="btn-primary mt-5">Go to enquiry form</Link>
       </div>
 
       <ContactSection defaultInterest={defaultInterest} />

@@ -49,12 +49,12 @@ export default function HomePage() {
       <AboutSection />
       <ServicesSection />
       <ProductsSection />
-      <SmartCoolingSection />
       <OffersSection />
-      <WhyChooseUsSection />
+      <SmartCoolingSection />
       <BrandsSection />
       <TestimonialsSection />
-      <FaqSection />
+      <WhyChooseUsSection />
+      {/* <FaqSection /> */}
       <ContactSection />
     </main>
   );

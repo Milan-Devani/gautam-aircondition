@@ -9,8 +9,6 @@ import { ArrowRight } from "lucide-react";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ProductCard from "@/components/ui/ProductCard";
 import ActionButton from "@/components/ui/ActionButton";
-import LoadingScreen from "@/components/ui/LoadingScreen";
-import type { GalleryModelType } from "@/components/three/ProductGalleryCanvas";
 import {
   getCategorySlug,
   productCategories,
@@ -18,52 +16,52 @@ import {
   type ProductCategory,
 } from "@/data/products";
 import { useGsapContext } from "@/hooks/useGsapContext";
-import { useWindowSize } from "@/hooks/useWindowSize";
-import { useReducedMotion } from "@/hooks/useReducedMotion";
-import { cn } from "@/lib/utils";
 
-const ProductGalleryCanvas = dynamic(
-  () => import("@/components/three/ProductGalleryCanvas"),
-  {
-    ssr: false,
-    loading: () => (
-      <LoadingScreen progress={30} label="Loading 3D product gallery" />
-    ),
-  }
-);
+const ProductGalleryCanvas = dynamic(() => import("@/components/three/ProductGalleryCanvas"), {
+  ssr: false,
+  loading: () => <div className="absolute inset-0 bg-paper" />,
+});
 
-const GALLERY_SYSTEMS: Array<{
-  id: GalleryModelType;
-  category: ProductCategory;
-  summary: string;
-  specNote: string;
-}> = [
+const GALLERY_SYSTEMS = [
   {
     id: "split",
+    productSlug: "split-ac",
     category: "Split AC",
+    image: "/images/ac/gallery/split-studio.webp",
+    imageAlt: "Wall-mounted split AC indoor unit",
     summary:
       "Quiet to run and free of large motors, ideal for bedrooms and study areas across Daikin, O General, Mitsubishi Heavy Duty, Panasonic, Cruise, Midea & Blue Star.",
     specNote: "1.0 TR to 3.0 TR · Homes, bedrooms & offices",
   },
   {
     id: "cassette",
+    productSlug: "4-way-cassette-ac",
     category: "Cassette AC",
+    image: "/images/ac/gallery/cassette-studio.webp",
+    imageAlt: "Four-way ceiling cassette AC with the bottom panel visible",
     summary:
       "1-Way wind-free micro-hole cooling and 4-Way ceiling distribution fitted neatly with the latest fan technology.",
     specNote: "1.5 TR to 4.0 TR · Showrooms, halls, offices & restaurants",
   },
   {
-    id: "tower",
+    id: "package",
+    productSlug: "floor-mounted-package-ac",
     category: "Package AC",
+    image: "/images/ac/gallery/package-studio.webp",
+    imageAlt: "Floor-mounted packaged air conditioner with a front grille",
     summary:
       "Floor Mounted Package AC units delivering fast, affordable installation and powerful temperature control for large spaces.",
     specNote: "5.5 TR to 22.0 TR · Commercial & industrial spaces",
   },
-];
+] as const;
+
+type GallerySystemId = (typeof GALLERY_SYSTEMS)[number]["id"];
 
 interface ProductsSectionProps {
   initialCategory?: string;
   showAllLink?: boolean;
+  showIntro?: boolean;
+  useCatalogImages?: boolean;
 }
 
 const categoryCatalogGuide: Record<
@@ -111,19 +109,33 @@ const categoryCatalogGuide: Record<
 export default function ProductsSection({
   initialCategory = "all",
   showAllLink = true,
+  showIntro = true,
+  useCatalogImages = false,
 }: ProductsSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
 
   const [selectedCategory, setSelectedCategory] =
     useState<string>(initialCategory);
-  const [gallerySystem, setGallerySystem] = useState<GalleryModelType>("split");
+  const [gallerySystem, setGallerySystem] = useState<GallerySystemId>("split");
+  const [showModel, setShowModel] = useState(false);
 
-  const { width } = useWindowSize();
-  const reducedMotion = useReducedMotion();
   const activeGalleryItem =
     GALLERY_SYSTEMS.find((item) => item.id === gallerySystem) ||
     GALLERY_SYSTEMS[0];
+  const galleryPhoto = (
+    <Image
+      src={useCatalogImages
+        ? products.find((product) => product.slug === activeGalleryItem.productSlug)?.image || activeGalleryItem.image
+        : activeGalleryItem.image}
+      alt={activeGalleryItem.imageAlt}
+      fill
+      className={useCatalogImages ? "object-contain bg-plate p-4" : "object-contain"}
+      sizes="(max-width: 1024px) 100vw, 60vw"
+      quality={95}
+      unoptimized={!useCatalogImages}
+    />
+  );
 
   const visibleCategories = useMemo(() => {
     if (selectedCategory === "all") return productCategories;
@@ -161,48 +173,44 @@ export default function ProductsSection({
     <section
       id="products"
       ref={sectionRef}
-      className="border-t border-rule bg-paper-2 py-20 lg:py-28"
+      className={`border-t border-rule bg-paper-2 ${showIntro ? "py-20 lg:py-28" : "py-10 lg:py-14"}`}
     >
       <div className="container-shell">
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-10">
-          <SectionHeading
-            align="left"
-            title="Complete AC Collection."
-            description="Explore Split, 1-Way & 4-Way Cassette, Concealed, Ductable, Floor Package, VRV / VRF, and Air Cooled Chiller systems supplied and installed across Ankleshwar and Bharuch."
-          />
+        {(showIntro || showAllLink) && (
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-10">
+            {showIntro && (
+              <SectionHeading
+                align="left"
+                title="Find your cooling system."
+                description="Compare split, cassette, and packaged ACs for single rooms, commercial buildings, and industrial spaces."
+              />
+            )}
 
-          {showAllLink && (
-            <ActionButton
-              href="/products"
-              variant="secondary"
-              className="self-start"
-            >
-              <span>Full catalog page</span>
-              <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-            </ActionButton>
-          )}
-        </div>
+            {showAllLink && (
+              <ActionButton href="/products" variant="secondary" className="self-start">
+                <span>View full catalogue</span>
+                <ArrowRight aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
+              </ActionButton>
+            )}
+          </div>
+        )}
 
-        {/* Interactive 3D System Gallery */}
-        <div className="mb-12 overflow-hidden rounded-panel border border-rule bg-plate">
+        <div className="airflow-surface mb-12 overflow-hidden rounded-panel border border-rule bg-plate">
           <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
-            <div className="lg:col-span-7 relative h-[280px] sm:h-[340px] w-full bg-paper border-b lg:border-b-0 lg:border-r border-rule">
-              <div className="absolute inset-0">
+            <div className="lg:col-span-7 relative aspect-[3/2] w-full bg-paper border-b lg:border-b-0 lg:border-r border-rule">
+              {showModel ? (
                 <ProductGalleryCanvas
                   modelType={gallerySystem}
-                  reducedMotion={reducedMotion}
-                  isMobile={width < 640}
+                  label={activeGalleryItem.category}
+                  fallback={galleryPhoto}
                 />
-              </div>
-              <span className="pointer-events-none absolute bottom-3 left-4 text-xs text-muted">
-                Drag to rotate 3D format
-              </span>
+              ) : galleryPhoto}
             </div>
 
             <div className="lg:col-span-5 p-6 sm:p-8 space-y-5">
               <div
                 role="group"
-                aria-label="3D AC form selector"
+                aria-label="Cooling system selector"
                 className="flex flex-wrap gap-2"
               >
                 {GALLERY_SYSTEMS.map((sys) => {
@@ -213,12 +221,7 @@ export default function ProductsSection({
                       type="button"
                       onClick={() => setGallerySystem(sys.id)}
                       aria-pressed={active}
-                      className={cn(
-                        "rounded-control px-3.5 py-2 text-xs font-medium",
-                        active
-                          ? "bg-ink text-plate"
-                          : "border border-rule bg-paper-2 text-ink-2 hover:text-ink"
-                      )}
+                      className="filter-button"
                     >
                       {sys.category}
                     </button>
@@ -227,15 +230,18 @@ export default function ProductsSection({
               </div>
 
               <div>
-                <h3 className="text-2xl font-medium text-ink">
+                <h2 className="text-2xl font-medium text-ink">
                   {activeGalleryItem.category}
-                </h3>
+                </h2>
                 <p className="mt-2 text-sm text-ink-2 leading-relaxed">
                   {activeGalleryItem.summary}
                 </p>
                 <p className="mt-3 text-xs text-muted">
                   Specifications: {activeGalleryItem.specNote}
                 </p>
+                {!showModel && (
+                  <p className="mt-2 text-xs text-muted">Illustrative image. Appearance varies by model.</p>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -256,23 +262,26 @@ export default function ProductsSection({
                 >
                   <span>Enquire</span>
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => setShowModel((current) => !current)}
+                  className="btn-secondary text-sm"
+                >
+                  {showModel ? "View photo" : "View in 3D"}
+                </button>
               </div>
             </div>
           </div>
         </div>
 
         {/* Category Filter Tabs */}
-        <div className="mb-8 flex flex-wrap items-center gap-2">
+        <h2 className="mb-4 text-2xl font-semibold text-ink">Browse the catalogue</h2>
+        <div role="group" aria-label="Filter the catalogue by AC type" className="mb-8 flex flex-wrap items-center gap-2">
           <button
             type="button"
             aria-pressed={selectedCategory === "all"}
             onClick={() => setSelectedCategory("all")}
-            className={cn(
-              "rounded-control px-4 py-2 text-sm font-medium transition-colors duration-150",
-              selectedCategory === "all"
-                ? "bg-ink text-plate"
-                : "border border-rule bg-plate text-ink-2 hover:text-ink"
-            )}
+            className="filter-button"
           >
             All systems
           </button>
@@ -282,12 +291,7 @@ export default function ProductsSection({
               type="button"
               aria-pressed={selectedCategory === category}
               onClick={() => setSelectedCategory(category)}
-              className={cn(
-                "rounded-control px-4 py-2 text-sm font-medium transition-colors duration-150",
-                selectedCategory === category
-                  ? "bg-accent text-accent-ink"
-                  : "border border-rule bg-plate text-ink-2 hover:text-ink"
-              )}
+              className="filter-button"
             >
               {category}
             </button>

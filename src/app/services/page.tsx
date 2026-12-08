@@ -35,11 +35,11 @@ export default function ServicesPage() {
       <section className="container-shell pb-16">
         <Breadcrumbs items={[{ label: "Services" }]} />
 
-        <div className="max-w-2xl mb-12">
-          <h1 className="text-4xl font-medium tracking-[-0.025em] text-ink sm:text-5xl leading-[1.08]">
-            AC Sales, Installation, Repairing &amp; AMC.
+        <div className="route-mast">
+          <h1 className="route-title">
+            AC services &amp; maintenance
           </h1>
-          <p className="mt-4 text-lg text-ink-2 leading-relaxed">
+          <p className="route-intro">
             Our 30 trained technicians deliver complete air conditioning support
             across Ankleshwar, Bharuch, and the Gujarat industrial belt — from
             home Split ACs to industrial VRV / VRF, AHU, and ducted systems.
@@ -47,7 +47,7 @@ export default function ServicesPage() {
         </div>
 
         {services.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-6">
             {services.map((service) => {
               const whatsappHref = buildWhatsAppUrl(
                 `Hello ${businessConfig.name}, I would like to book ${service.title}.`

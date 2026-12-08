@@ -4,9 +4,9 @@ import { ArrowLeft } from "lucide-react";
 export default function NotFound() {
   return (
     <main className="min-h-[75dvh] flex items-center justify-center bg-paper px-4 pt-28 pb-20">
-      <div className="surface-card max-w-lg w-full p-8 sm:p-10 text-left">
-        <p className="font-mono text-xs text-muted mb-3">404</p>
-        <h1 className="text-3xl font-medium text-ink sm:text-4xl mb-4">
+      <div className="legal-copy w-full">
+        <p className="text-sm text-muted mb-3">Error 404</p>
+        <h1 className="section-title mb-4">
           Page not found
         </h1>
         <p className="text-base text-ink-2 mb-8 leading-relaxed">
