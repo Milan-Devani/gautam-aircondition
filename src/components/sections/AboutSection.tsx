@@ -6,6 +6,7 @@ import { gsap } from "gsap";
 import { ArrowRight } from "lucide-react";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ActionButton from "@/components/ui/ActionButton";
+import AnimatedCounter from "@/components/ui/AnimatedCounter";
 import { useGsapContext } from "@/hooks/useGsapContext";
 import { businessConfig } from "@/data/business";
 
@@ -134,13 +135,13 @@ export default function AboutSection() {
 
         {/* Key Company Metrics */}
         <div className="mt-14 grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden rounded-panel border border-rule bg-rule">
-          {businessConfig.stats.map((stat) => (
+          {businessConfig.stats.map((stat, idx) => (
             <div
               key={stat.label}
               className="bg-paper-2 p-4 sm:p-7"
             >
               <p className="font-display text-3xl sm:text-5xl font-semibold tracking-tight text-ink tabular-nums">
-                {stat.value}
+                <AnimatedCounter value={stat.value} delay={idx * 0.08} />
               </p>
               <div className="mt-3">
                 <p className="text-base font-medium text-ink">

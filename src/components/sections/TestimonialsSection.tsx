@@ -4,6 +4,7 @@ import { ExternalLink, Star } from "lucide-react";
 import Image from "next/image";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ActionButton from "@/components/ui/ActionButton";
+import AnimatedCounter from "@/components/ui/AnimatedCounter";
 import { verifiedReviews } from "@/data/testimonials";
 import { businessConfig } from "@/data/business";
 
@@ -68,7 +69,7 @@ export default function TestimonialsSection() {
 
           <div className="surface-card p-4 sm:p-5 bg-ink text-plate border-ink-2 flex flex-col justify-between min-h-[104px]">
             <p className="font-mono text-2xl sm:text-3xl font-medium tracking-tight text-accent tabular-nums">
-              4000+
+              <AnimatedCounter value="4000+" />
             </p>
             <p className="mt-2 text-xs font-medium text-plate">Happy Clients</p>
           </div>

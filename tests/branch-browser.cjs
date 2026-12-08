@@ -41,15 +41,17 @@ const { chromium } = require(process.env.TEMP + '/gautam-redesign-browser/node_m
       await page.getByRole('dialog').waitFor({ state: 'hidden' });
       const manual = ['denied', 'coarse'].includes(scenario.id);
       if (manual) {
-        assert.equal(await page.locator('#enquiry-branch').inputValue(), '');
-        await page.locator('#enquiry-branch').selectOption('bharuch');
-      } else assert.equal(await page.locator('#enquiry-branch').inputValue(), scenario.id);
+        assert.match(await page.locator('#enquiry-branch').innerText(), /Select Ankleshwar/);
+        await page.locator('#enquiry-branch').click();
+        await page.getByRole('option', { name: 'Bharuch Branch', exact: true }).click();
+      } else assert.match((await page.locator('#enquiry-branch').innerText()).toLowerCase(), new RegExp(scenario.id));
       const expected = manual ? 'bharuch' : scenario.id;
       assert.match(await page.locator('#branch-destination').innerText(), new RegExp(expected === 'bharuch' ? 'gautamac.bh@gmail.com' : 'gautamac.ank@gmail.com'));
       await page.locator('#contact-name').fill('Browser Test');
       await page.locator('#contact-phone').fill('9999999999');
       await page.locator('#contact-email').fill('test@example.test');
-      await page.locator('#contact-interest').selectOption({ index: 1 });
+      await page.locator('#contact-interest').click();
+      await page.getByRole('option', { name: 'AC Sales', exact: true }).click();
       await page.locator('#contact-message').fill('Please advise about an AC installation.');
       await page.getByRole('button', { name: 'Submit enquiry', exact: true }).click();
       await page.getByRole('button', { name: 'WhatsApp message ready' }).waitFor();

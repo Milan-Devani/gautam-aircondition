@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import SectionHeading from "@/components/ui/SectionHeading";
 import EnquiryBranchPicker from "@/components/ui/EnquiryBranchPicker";
+import SelectField, { type SelectOption } from "@/components/ui/SelectField";
 import { getEnquiryBranch, type BranchSelection } from "@/lib/branch-routing";
 import {
   buildWhatsAppUrl,
@@ -82,6 +83,16 @@ export default function ContactSection({
     ].filter(Boolean).join("\n"),
     selectedBranch?.whatsappNumber
   );
+
+  const interestOptions: SelectOption[] = [
+    ...services.map((service) => ({ value: service.title, label: service.title, group: "AC services" })),
+    ...productCategories.map((category) => ({ value: category, label: category, group: "AC systems & categories" })),
+    ...showroomEnquiryFallbackTopics.map((topic) => ({ value: topic, label: topic, group: "Branch & project enquiries" })),
+    ...offers.map((offer) => ({ value: offer.enquiryTopic, label: offer.enquiryTopic, group: "Showroom offers" })),
+  ];
+  if (defaultInterest && !interestOptions.some((option) => option.value === defaultInterest)) {
+    interestOptions.unshift({ value: defaultInterest, label: defaultInterest });
+  }
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -390,68 +401,21 @@ export default function ContactSection({
                     >
                       Product or service
                     </label>
-                    <select
+                    <SelectField
                       id="contact-interest"
                       name="interest"
                       required
+                      disabled={submitting}
                       value={form.interest}
-                      onChange={(e) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          interest: e.target.value,
-                        }))
-                      }
-                      className="input-control"
-                    >
-                      <option value="">Select category or service</option>
-                      {defaultInterest &&
-                        !(productCategories as string[]).includes(
-                          defaultInterest
-                        ) &&
-                        !services.some((s) => s.title === defaultInterest) &&
-                        !offers.some(
-                          (o) => o.enquiryTopic === defaultInterest
-                        ) &&
-                        !showroomEnquiryFallbackTopics.includes(
-                          defaultInterest
-                        ) && (
-                          <option value={defaultInterest}>
-                            {defaultInterest}
-                          </option>
-                        )}
-                      {services.length > 0 && (
-                        <optgroup label="AC Services">
-                          {services.map((svc) => (
-                            <option key={svc.id} value={svc.title}>
-                              {svc.title}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                      <optgroup label="AC Systems & Categories">
-                        {productCategories.map((cat) => (
-                          <option key={cat} value={cat}>
-                            {cat}
-                          </option>
-                        ))}
-                      </optgroup>
-                      <optgroup label="Branch & Project Enquiries">
-                        {showroomEnquiryFallbackTopics.map((topic) => (
-                          <option key={topic} value={topic}>
-                            {topic}
-                          </option>
-                        ))}
-                      </optgroup>
-                      {offers.length > 0 && (
-                        <optgroup label="Showroom Offers">
-                          {offers.map((offer) => (
-                            <option key={offer.id} value={offer.enquiryTopic}>
-                              {offer.enquiryTopic}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                    </select>
+                      placeholder="Select category or service"
+                      options={interestOptions}
+                      onValueChange={(interest) => {
+                        setForm((prev) => ({ ...prev, interest }));
+                        setSuccessMessage(null);
+                        setErrorMessage(null);
+                        setEmailMessage(null);
+                      }}
+                    />
                   </div>
                 </div>
 

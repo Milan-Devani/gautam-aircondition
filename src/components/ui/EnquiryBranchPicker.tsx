@@ -5,6 +5,7 @@ import { LocateFixed, MapPin } from "lucide-react";
 import { businessConfig } from "@/data/business";
 import { getEnquiryBranch, hasBranchCoordinates, nearestEnquiryBranch, type BranchId, type BranchSelection, type EnquiryLocation } from "@/lib/branch-routing";
 import { useSmoothScroll } from "@/components/ui/SmoothScrollProvider";
+import SelectField from "@/components/ui/SelectField";
 
 const promptKey = "gautam-branch-prompt-seen";
 
@@ -14,7 +15,7 @@ export default function EnquiryBranchPicker({ value, onChange, disabled }: {
   disabled: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const select = useRef<HTMLSelectElement>(null);
+  const select = useRef<HTMLButtonElement>(null);
   const mounted = useRef(false);
   const busy = useRef(false);
   const cancelDialog = useRef<(() => void) | null>(null);
@@ -127,15 +128,14 @@ export default function EnquiryBranchPicker({ value, onChange, disabled }: {
           {locating ? "Choosing branch…" : "Find nearest branch"}
         </button>
       </div>
-      <select ref={select} id="enquiry-branch" required disabled={disabled || locating}
-        className="input-control" value={value?.branchId || ""} aria-describedby="branch-destination"
-        onChange={(event) => {
-          const selected = getEnquiryBranch(event.target.value);
+      <SelectField ref={select} id="enquiry-branch" name="branchId" required disabled={disabled || locating}
+        value={value?.branchId || ""} aria-describedby="branch-destination"
+        placeholder="Select Ankleshwar or Bharuch"
+        options={businessConfig.branches.map((item) => ({ value: item.id, label: item.name }))}
+        onValueChange={(branchId) => {
+          const selected = getEnquiryBranch(branchId);
           if (selected) { onChange({ branchId: selected.id as BranchId, routingMode: "manual" }); setNotice(""); }
-        }}>
-        <option value="" disabled>Select Ankleshwar or Bharuch</option>
-        {businessConfig.branches.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select>
+        }} />
       <div id="branch-destination" aria-live="polite" className="mt-3 space-y-1 text-sm text-ink-2 break-words">
         {notice && <p>{notice}</p>}
         {branch ? <>

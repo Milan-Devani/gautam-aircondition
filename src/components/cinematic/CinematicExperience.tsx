@@ -14,6 +14,7 @@ import type { ACCoolingMode } from "@/components/three/ACFan";
 import type { ACLouverAngle } from "@/components/three/Airflow";
 import type { ACPartId } from "@/components/three/ACFilters";
 import ShowroomStill from "./ShowroomPhotos";
+import SelectField from "@/components/ui/SelectField";
 import styles from "./CinematicExperience.module.css";
 
 const Scene = dynamic(() => import("@/components/three/Scene"), { ssr: false });
@@ -160,16 +161,18 @@ export default function CinematicExperience() {
               {hasControls && (
                 <div className={styles.controls} role="group" aria-label="Split AC controls">
                   <button type="button" onClick={() => setPowerOn((power) => !power)} aria-pressed={powerOn}>{powerOn ? "Power on" : "Standby"}</button>
-                  <label>Mode
-                    <select value={coolingMode} onChange={(e) => setCoolingMode(e.target.value as ACCoolingMode)}>
-                      {MODES.map((mode) => <option key={mode} value={mode}>{mode}</option>)}
-                    </select>
-                  </label>
-                  <label>Louver angle
-                    <select value={louverAngle} onChange={(e) => setLouverAngle(e.target.value as ACLouverAngle)}>
-                      {ANGLES.map((angle) => <option key={angle} value={angle}>{angle}</option>)}
-                    </select>
-                  </label>
+                  <div className={styles.controlField}>
+                    <label htmlFor="showroom-cooling-mode">Mode</label>
+                    <SelectField id="showroom-cooling-mode" compact value={coolingMode}
+                      onValueChange={(value) => setCoolingMode(value as ACCoolingMode)}
+                      options={MODES.map((mode) => ({ value: mode, label: mode.charAt(0).toUpperCase() + mode.slice(1) }))} />
+                  </div>
+                  <div className={styles.controlField}>
+                    <label htmlFor="showroom-louver-angle">Louver angle</label>
+                    <SelectField id="showroom-louver-angle" compact value={louverAngle}
+                      onValueChange={(value) => setLouverAngle(value as ACLouverAngle)}
+                      options={ANGLES.map((angle) => ({ value: angle, label: angle.charAt(0).toUpperCase() + angle.slice(1) }))} />
+                  </div>
                   <button type="button" onClick={togglePanel} aria-pressed={panelOpen}>Front panel</button>
                   <button type="button" onClick={toggleExplode} aria-pressed={manualExplode}>Explode</button>
                   <button type="button" onClick={() => setCameraRevision((revision) => revision + 1)}><RotateCcw size={15} aria-hidden="true" /> Reset camera</button>
