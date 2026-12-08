@@ -174,11 +174,11 @@ export default function ProductsSection({
     <section
       id="products"
       ref={sectionRef}
-      className={`border-t border-rule bg-paper-2 ${showIntro ? "py-20 lg:py-28" : "py-10 lg:py-14"}`}
+      className={`border-t border-rule bg-paper ${showIntro ? "py-20 lg:py-28" : "py-10 lg:py-14"}`}
     >
       <div className="container-shell">
         {(showIntro || showAllLink) && (
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-10">
+          <div className="section-lead mb-10">
             {showIntro && (
               <SectionHeading
                 align="left"
@@ -188,7 +188,7 @@ export default function ProductsSection({
             )}
 
             {showAllLink && (
-              <ActionButton href="/products" variant="secondary" className="self-start">
+              <ActionButton href="/products" variant="secondary">
                 <span>View full catalogue</span>
                 <ArrowRight aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
               </ActionButton>
@@ -196,9 +196,9 @@ export default function ProductsSection({
           </div>
         )}
 
-        <div className="airflow-surface mb-12 overflow-hidden rounded-panel border border-rule bg-plate">
+        <div className="product-showcase mb-12 overflow-hidden rounded-panel border border-rule bg-paper-2">
           <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
-            <div className="lg:col-span-7 relative aspect-[3/2] w-full bg-paper border-b lg:border-b-0 lg:border-r border-rule">
+            <div className="lg:col-span-7 relative aspect-[3/2] w-full overflow-hidden rounded-card bg-paper">
               {showModel ? (
                 <ProductGalleryCanvas
                   modelType={gallerySystem}
@@ -208,7 +208,7 @@ export default function ProductsSection({
               ) : galleryPhoto}
             </div>
 
-            <div className="lg:col-span-5 p-6 sm:p-8 space-y-5">
+            <div className="lg:col-span-5 p-5 sm:p-8 space-y-5">
               <div
                 role="group"
                 aria-label="Cooling system selector"
@@ -238,7 +238,7 @@ export default function ProductsSection({
                   {activeGalleryItem.summary}
                 </p>
                 <p className="mt-3 text-xs text-muted">
-                  Specifications: {activeGalleryItem.specNote}
+                  {activeGalleryItem.specNote}
                 </p>
                 {!showModel && (
                   <p className="mt-2 text-xs text-muted">Illustrative image. Appearance varies by model.</p>

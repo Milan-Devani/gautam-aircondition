@@ -17,7 +17,7 @@ export default function PrivacyPolicyPage() {
   ];
 
   return (
-    <main className="pt-28 pb-24 bg-paper">
+    <main className="site-content inner-page pt-28 pb-24 bg-paper">
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
 
       <article className="container-shell">

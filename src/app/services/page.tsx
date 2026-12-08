@@ -26,7 +26,7 @@ export default function ServicesPage() {
   ];
 
   return (
-    <main className="pt-28 bg-paper">
+    <main className="site-content inner-page pt-28 bg-paper">
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
       {services.map((service) => (
         <JsonLd key={service.id} data={buildServiceJsonLd(service)} />

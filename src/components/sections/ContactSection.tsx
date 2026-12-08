@@ -184,7 +184,7 @@ export default function ContactSection({
               description="Contact the Ankleshwar or Bharuch branch for sales, installation, repairs, or an annual maintenance quote."
             />
 
-            <div className="mt-8 divide-y divide-rule border-y border-rule">
+            <div className="mt-8 grid gap-3">
               {businessConfig.branches.map((branch) => {
                 const address = [branch.streetAddress, branch.city, branch.state, branch.postalCode].join(", ");
                 const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
@@ -194,8 +194,8 @@ export default function ContactSection({
                 );
 
                 return (
-                  <div key={branch.id} className="py-5 space-y-2.5">
-                    <h3 className="text-sm font-medium text-accent">
+                  <div key={branch.id} className="surface-card branch-card space-y-3">
+                    <h3 className="text-xl font-semibold text-ink">
                       {branch.name}
                     </h3>
 
@@ -263,7 +263,7 @@ export default function ContactSection({
                 );
               })}
 
-              <div className="flex items-start gap-3 py-4">
+              <div className="flex items-start gap-3 px-2 py-4">
                 <Globe
                   className="h-4 w-4 shrink-0 mt-1 text-accent"
                   strokeWidth={1.5}

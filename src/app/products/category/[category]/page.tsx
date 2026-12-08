@@ -75,7 +75,7 @@ export default function ProductCategoryPage({
   ];
 
   return (
-    <main className="pt-28 bg-paper">
+    <main className="site-content inner-page pt-28 bg-paper">
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
       <JsonLd
         data={buildProductListJsonLd(

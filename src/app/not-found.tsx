@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 
 export default function NotFound() {
   return (
-    <main className="min-h-[75dvh] flex items-center justify-center bg-paper px-4 pt-28 pb-20">
+    <main className="site-content inner-page min-h-[75dvh] flex items-center justify-center bg-paper px-4 pt-28 pb-20">
       <div className="legal-copy w-full">
         <p className="text-sm text-muted mb-3">Error 404</p>
         <h1 className="section-title mb-4">

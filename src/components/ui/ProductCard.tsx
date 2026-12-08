@@ -13,11 +13,11 @@ export default function ProductCard({ product }: { product: ProductItem }) {
   );
 
   return (
-    <SpotlightCard interactive className="flex flex-col justify-between p-4 sm:p-5">
+    <SpotlightCard interactive className="product-tile flex flex-col justify-between p-5 sm:p-6">
       <div>
         <Link
           href={`/products/${product.slug}`}
-          className="relative block aspect-[4/3] w-full overflow-hidden rounded-control bg-plate mb-5"
+          className="product-tile-image relative block aspect-[4/3] w-full overflow-hidden rounded-card bg-plate mb-5"
         >
           <Image
             src={product.image}
@@ -25,7 +25,7 @@ export default function ProductCard({ product }: { product: ProductItem }) {
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             quality={90}
-            className="object-contain p-3"
+            className="object-contain p-2"
           />
         </Link>
 
@@ -61,7 +61,7 @@ export default function ProductCard({ product }: { product: ProductItem }) {
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href={`/products/${product.slug}`}
-            className="btn-primary flex-1 text-sm"
+              className="btn-primary text-sm"
           >
             View details
           </Link>

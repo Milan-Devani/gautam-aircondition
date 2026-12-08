@@ -46,16 +46,18 @@ export default function HomePage() {
       <JsonLd data={buildFaqJsonLd()} />
 
       <HeroSection />
-      <AboutSection />
-      <ServicesSection />
-      <ProductsSection />
-      <OffersSection />
-      <SmartCoolingSection />
-      <BrandsSection />
-      <TestimonialsSection />
-      <WhyChooseUsSection />
-      {/* <FaqSection /> */}
-      <ContactSection />
+      <div className="site-content home-content">
+        <AboutSection />
+        <ServicesSection />
+        <ProductsSection />
+        <OffersSection />
+        <SmartCoolingSection />
+        <BrandsSection />
+        <TestimonialsSection />
+        <WhyChooseUsSection />
+        {/* <FaqSection /> */}
+        <ContactSection />
+      </div>
     </main>
   );
 }

@@ -64,7 +64,7 @@ const SelectField = forwardRef<HTMLButtonElement, SelectFieldProps>(function Sel
         <Select.Icon className="site-select-chevron"><ChevronDown size={18} aria-hidden="true" /></Select.Icon>
       </Select.Trigger>
       <Select.Portal>
-        <Select.Content className="site-select-content" position="popper" sideOffset={6}
+        <Select.Content className="site-select-content" data-site-style={compact ? undefined : "content"} position="popper" sideOffset={6}
           collisionPadding={12} align="start" data-lenis-prevent>
           <Select.ScrollUpButton className="site-select-scroll"><ChevronUp size={16} aria-hidden="true" /></Select.ScrollUpButton>
           <Select.Viewport className="site-select-viewport">

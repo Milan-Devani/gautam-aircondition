@@ -3,6 +3,7 @@ import { Syne, Onest, JetBrains_Mono } from "next/font/google";
 import Script from "next/script";
 import "sweetalert2/dist/sweetalert2.min.css";
 import "./globals.css";
+import "./site-design.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import FloatingWhatsAppButton from "@/components/ui/WhatsAppButton";

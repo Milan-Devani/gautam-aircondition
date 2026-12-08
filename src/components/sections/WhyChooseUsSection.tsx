@@ -12,7 +12,7 @@ export default function WhyChooseUsSection() {
     >
       <div className="container-shell">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-          <div className="lg:col-span-6 min-w-0">
+          <div className="lg:col-span-6 min-w-0 overflow-hidden rounded-panel border border-rule bg-paper-2">
             <HairlineACFigure />
           </div>
 

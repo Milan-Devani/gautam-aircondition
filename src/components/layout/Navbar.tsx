@@ -42,12 +42,14 @@ export default function Navbar() {
         return;
       }
       // Match the cinematic timeline's "bottom bottom" end point.
-      // Static fallbacks stay transparent until the showroom leaves view.
+      // Static fallbacks use the site's anchor offset at the About handoff.
       const distance = Math.max(1, showroom.offsetHeight - stage.offsetHeight);
       const progress = Math.max(0, -showroom.getBoundingClientRect().top / distance);
       // The dark storefront gives way to the light showroom interior.
       setOverDarkScene(showroom.dataset.static !== "true" && progress < 0.15);
-      const endHeight = showroom.dataset.static === "true" ? 72 : stage.offsetHeight;
+      const endHeight = showroom.dataset.static === "true"
+        ? Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 72
+        : stage.offsetHeight;
       setShowGlass(showroom.getBoundingClientRect().bottom <= endHeight + 1);
     };
     handleScroll();

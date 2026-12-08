@@ -32,17 +32,17 @@ export default function ServicesSection() {
   return (
     <section
       id="services"
-      className="border-t border-rule bg-paper py-20 lg:py-28"
+      className="border-t border-rule bg-paper-2 py-20 lg:py-28"
     >
       <div className="container-shell">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-          <div className="lg:col-span-4">
+        <div className="grid gap-10 lg:gap-12">
+          <div className="section-lead">
             <SectionHeading
               align="left"
               title="Care for every stage of your AC."
               description="Get help choosing, installing, repairing, or maintaining your AC in Ankleshwar, Bharuch, and the Gujarat industrial belt."
             />
-            <div className="mt-6">
+            <div>
               <ActionButton
                 href={
                   services.length > 0
@@ -61,9 +61,9 @@ export default function ServicesSection() {
             </div>
           </div>
 
-          <div className="lg:col-span-8">
+          <div>
             {services.length > 0 ? (
-              <div className="divide-y divide-rule border-y border-rule">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 {services.map((service) => (
                   <ServiceCard key={service.id} service={service} />
                 ))}

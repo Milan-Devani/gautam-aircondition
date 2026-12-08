@@ -18,7 +18,7 @@ export default function OffersPage() {
   ];
 
   return (
-    <main className="pt-28 bg-paper">
+    <main className="site-content inner-page pt-28 bg-paper">
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
 
       <div className="container-shell route-mast">

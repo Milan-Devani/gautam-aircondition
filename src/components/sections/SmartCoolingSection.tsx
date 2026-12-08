@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "framer-motion";
 import Link from "next/link";
 import { ArrowRight, Minus, Plus, Thermometer } from "lucide-react";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { cn } from "@/lib/utils";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 const MODES = [
   {
@@ -33,6 +35,10 @@ const MODES = [
 export default function SmartCoolingSection() {
   const [targetTemp, setTargetTemp] = useState(22);
   const [modeIndex, setModeIndex] = useState(1);
+  const reducedMotion = useReducedMotion();
+  const meterTransition = reducedMotion
+    ? { duration: 0 }
+    : { type: "spring" as const, stiffness: 290, damping: 34, mass: 1 };
 
   const activeMode = MODES[modeIndex];
   const coolingLoadRatio = Math.min(1, Math.max(0.18, (30 - targetTemp) / 14));
@@ -61,9 +67,11 @@ export default function SmartCoolingSection() {
                   </span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink-2">
-                  <div
-                    className="h-full origin-left bg-accent transition-transform duration-300 ease-out"
-                    style={{ transform: `scaleX(${activeMode.fanRatio})` }}
+                  <motion.div
+                    className="h-full origin-left bg-accent"
+                    initial={false}
+                    animate={{ scaleX: activeMode.fanRatio }}
+                    transition={meterTransition}
                   />
                 </div>
               </div>
@@ -76,9 +84,11 @@ export default function SmartCoolingSection() {
                   </span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink-2">
-                  <div
-                    className="h-full origin-left bg-accent transition-transform duration-300 ease-out"
-                    style={{ transform: `scaleX(${coolingLoadRatio})` }}
+                  <motion.div
+                    className="h-full origin-left bg-accent"
+                    initial={false}
+                    animate={{ scaleX: coolingLoadRatio }}
+                    transition={meterTransition}
                   />
                 </div>
               </div>

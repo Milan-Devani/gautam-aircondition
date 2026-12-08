@@ -67,11 +67,11 @@ export default function TestimonialsSection() {
             </div>
           ))}
 
-          <div className="surface-card p-4 sm:p-5 bg-ink text-plate border-ink-2 flex flex-col justify-between min-h-[104px]">
-            <p className="font-mono text-2xl sm:text-3xl font-medium tracking-tight text-accent tabular-nums">
+          <div className="client-count surface-card p-4 sm:p-5 flex flex-col justify-between min-h-[104px]">
+            <p className="stat-value text-3xl sm:text-4xl font-semibold tracking-tight text-accent tabular-nums">
               <AnimatedCounter value="4000+" />
             </p>
-            <p className="mt-2 text-xs font-medium text-plate">Happy Clients</p>
+            <p className="mt-2 text-sm font-medium text-ink">Happy clients</p>
           </div>
         </div>
 
