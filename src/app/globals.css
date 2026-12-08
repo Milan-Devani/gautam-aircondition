@@ -1,5 +1,25 @@
 /* Gautam Air Condition: warm ivory, ice blue, and navy. */
 
+.swal2-container { z-index: 500 !important; }
+.swal2-popup.branch-location-dialog {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 1px solid var(--color-rule);
+  border-radius: 18px;
+  font-family: var(--font-body);
+  box-shadow: 0 24px 80px rgb(16 36 58 / 22%);
+  animation: none !important;
+  transition: none !important;
+}
+.branch-location-dialog .swal2-title { font-family: var(--font-display); font-size: 1.65rem; }
+.branch-location-dialog .swal2-html-container { color: var(--color-ink-2); font-size: 1rem; line-height: 1.6; }
+.branch-location-dialog .swal2-styled { min-height: 44px; border-radius: 8px; }
+.branch-location-dialog .swal2-confirm { background: var(--color-accent); }
+.branch-location-dialog .swal2-deny { background: var(--color-ink); }
+.branch-location-dialog .swal2-cancel { background: var(--color-paper-3); color: var(--color-ink); }
+.branch-location-dialog .swal2-question { border-color: var(--color-rule); color: var(--color-accent); }
+.branch-location-dialog button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

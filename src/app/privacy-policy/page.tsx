@@ -37,6 +37,9 @@ export default function PrivacyPolicyPage() {
               <p>
                 When you submit a product or service enquiry form, we collect your name, phone number, email address, selected product or service interest, and message solely to respond to your request.
               </p>
+              <p className="mt-3">
+                If you choose location matching and grant browser permission, your location is used to select the nearest branch and verify that selection when you submit. Coordinates are not included in email or WhatsApp notifications or saved by the enquiry handler. You can select a branch manually without sharing your location.
+              </p>
             </section>
             <section>
               <h2 className="font-display text-xl font-medium text-ink mb-2">

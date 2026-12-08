@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -12,6 +12,8 @@ import {
   Send,
 } from "lucide-react";
 import SectionHeading from "@/components/ui/SectionHeading";
+import EnquiryBranchPicker from "@/components/ui/EnquiryBranchPicker";
+import { getEnquiryBranch, type BranchSelection } from "@/lib/branch-routing";
 import {
   buildWhatsAppUrl,
   businessConfig,
@@ -58,17 +60,41 @@ export default function ContactSection({
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [emailMessage, setEmailMessage] = useState<string | null>(null);
+  const [branchSelection, setBranchSelection] = useState<BranchSelection | null>(null);
+  const selectedBranch = getEnquiryBranch(branchSelection?.branchId);
+  const handleBranchChange = useCallback((selection: BranchSelection) => {
+    setBranchSelection(selection);
+    setSuccessMessage(null);
+    setErrorMessage(null);
+    setEmailMessage(null);
+  }, []);
 
   const whatsappDirectUrl = buildWhatsAppUrl(
-    form.interest
-      ? `Hello ${businessConfig.name}, I am interested in ${form.interest}.${form.message ? ` Details: ${form.message}` : ""}`
-      : `Hello ${businessConfig.name}, I would like to enquire about your AC products and services.`
+    [
+      `Hello ${businessConfig.name}, I would like to enquire about your AC products and services.`,
+      selectedBranch && `Branch: ${selectedBranch.name}`,
+      form.name.trim() && `Name: ${form.name.trim()}`,
+      form.phone.trim() && `Phone: ${form.phone.trim()}`,
+      form.email.trim() && `Email: ${form.email.trim()}`,
+      form.interest && `Interested in: ${form.interest}`,
+      form.message.trim() && `Message: ${form.message.trim()}`,
+    ].filter(Boolean).join("\n"),
+    selectedBranch?.whatsappNumber
   );
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submitting || successMessage) return;
     setErrorMessage(null);
     setSuccessMessage(null);
+    setEmailMessage(null);
+
+    if (!branchSelection) {
+      setErrorMessage("Please choose your enquiry branch or use Find nearest branch.");
+      document.getElementById("enquiry-branch")?.focus();
+      return;
+    }
 
     if (form.name.trim().length < 2) {
       setErrorMessage("Please enter your full name (at least 2 characters).");
@@ -95,30 +121,38 @@ export default function ContactSection({
       return;
     }
 
+    if (form.companyWebsite.trim()) return;
+    if (!selectedBranch || !whatsappDirectUrl) {
+      setErrorMessage("Please select a branch with a valid WhatsApp number.");
+      return;
+    }
+
+    // Open directly in the submit gesture so async email delivery cannot block it.
+    // The visitor must press Send in WhatsApp; opening a draft is not delivery.
+    window.open(whatsappDirectUrl, "_blank", "noopener,noreferrer");
+    setSuccessMessage(`Your message for ${selectedBranch.name} is ready. Press Send in WhatsApp to complete your enquiry. If WhatsApp did not open, use Open WhatsApp below.`);
+
     setSubmitting(true);
+    setEmailMessage("Preparing an email copy for your selected branch…");
     try {
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, ...branchSelection, whatsappMode: "manual" }),
+        signal: AbortSignal.timeout(20000),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        setErrorMessage(
-          data?.error ||
-            "Unable to submit your enquiry right now. Please try again."
-        );
+        setEmailMessage("The email copy could not be sent. You can still send your enquiry in WhatsApp.");
       } else {
-        setSuccessMessage(
-          data?.message ||
-            `Your enquiry has been received by ${businessConfig.name}.`
+        setEmailMessage(
+          data?.message || "Please finish sending your enquiry in WhatsApp."
         );
-        setForm(initialFormState);
       }
     } catch {
-      setErrorMessage("Network error while sending enquiry. Please try again.");
+      setEmailMessage("The email copy could not be confirmed. You can still send your enquiry in WhatsApp.");
     } finally {
       setSubmitting(false);
     }
@@ -247,7 +281,17 @@ export default function ContactSection({
                 Repairing, AMC), or location in Ankleshwar &amp; Bharuch.
               </p>
 
-              <form onSubmit={handleSubmit} noValidate className="space-y-5">
+              <form
+                onSubmit={handleSubmit}
+                onChange={() => {
+                  setSuccessMessage(null);
+                  setErrorMessage(null);
+                  setEmailMessage(null);
+                }}
+                noValidate
+                className="space-y-5"
+              >
+                <EnquiryBranchPicker value={branchSelection} onChange={handleBranchChange} disabled={submitting} />
                 <div className="sr-only" aria-hidden="true">
                   <label htmlFor="companyWebsite">Company Website</label>
                   <input
@@ -266,6 +310,7 @@ export default function ContactSection({
                   />
                 </div>
 
+                <fieldset disabled={submitting} className="space-y-5 min-w-0 border-0 p-0 m-0">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
                     <label
@@ -280,6 +325,7 @@ export default function ContactSection({
                       type="text"
                       required
                       autoComplete="name"
+                      maxLength={120}
                       placeholder="Your name"
                       value={form.name}
                       onChange={(e) =>
@@ -302,6 +348,7 @@ export default function ContactSection({
                       type="tel"
                       required
                       autoComplete="tel"
+                      maxLength={20}
                       placeholder="+91 98XXX XXXXX"
                       value={form.phone}
                       onChange={(e) =>
@@ -326,6 +373,7 @@ export default function ContactSection({
                       type="email"
                       required
                       autoComplete="email"
+                      maxLength={254}
                       placeholder="you@example.com"
                       value={form.email}
                       onChange={(e) =>
@@ -418,6 +466,7 @@ export default function ContactSection({
                     id="contact-message"
                     name="message"
                     rows={4}
+                    maxLength={2000}
                     required
                     placeholder="Share your space size, preferred brand or TR capacity, and city (Ankleshwar / Bharuch / Gujarat)"
                     value={form.message}
@@ -427,6 +476,8 @@ export default function ContactSection({
                     className="input-control min-h-[120px] resize-y"
                   />
                 </div>
+
+                </fieldset>
 
                 {errorMessage && (
                   <div
@@ -454,17 +505,22 @@ export default function ContactSection({
                   </div>
                 )}
 
+                {emailMessage && <p role="status" className="text-sm text-ink-2">{emailMessage}</p>}
+                <p className="text-sm text-ink-2">
+                  Submit opens WhatsApp with your details filled in. Review the message and press Send in WhatsApp.
+                </p>
+
                 <div className="flex flex-col sm:flex-row gap-3 pt-1">
                   <button
                     type="submit"
-                    disabled={submitting}
+                    disabled={submitting || Boolean(successMessage)}
                     className="btn-primary flex-1"
                   >
                   <Send aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
-                    <span>{submitting ? "Sending..." : "Submit enquiry"}</span>
+                    <span>{successMessage ? "WhatsApp message ready" : "Submit enquiry"}</span>
                   </button>
 
-                  {hasVerifiedWhatsApp() && whatsappDirectUrl && (
+                  {successMessage && selectedBranch && hasVerifiedWhatsApp() && whatsappDirectUrl && (
                     <a
                       href={whatsappDirectUrl}
                       target="_blank"
@@ -472,7 +528,7 @@ export default function ContactSection({
                       className="btn-secondary"
                     >
                       <MessageCircle className="h-4 w-4" strokeWidth={1.5} />
-                      <span>Send via WhatsApp</span>
+                      <span>Open WhatsApp</span>
                     </a>
                   )}
                 </div>

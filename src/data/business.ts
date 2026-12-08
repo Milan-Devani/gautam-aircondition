@@ -23,6 +23,8 @@ export interface BranchInfo {
   phoneHref: string;
   whatsappNumber: string;
   email: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface CompanyStat {
@@ -96,6 +98,12 @@ export interface BusinessConfig {
 const ankleshwarPhone =
   process.env.NEXT_PUBLIC_BUSINESS_PHONE || "+91 97248 24327";
 
+function optionalCoordinate(value: string | undefined): number | undefined {
+  if (!value?.trim()) return undefined;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : undefined;
+}
+
 export const businessConfig: BusinessConfig = {
   name: "Gautam Air Condition",
   legalName: "Gautam Air Condition",
@@ -113,7 +121,7 @@ export const businessConfig: BusinessConfig = {
     "To establish the GAUTAM brand as a brand of trust and confidence that customers believe in. To provide best-in-class products, solutions and services with consistency, and to keep improving the knowledge of our people.",
   siteUrl:
     process.env.NEXT_PUBLIC_SITE_URL || "https://www.gautamaircondition.in",
-  logoPath: "/images/logo/gautam-logo.svg",
+  logoPath: "/images/brand/gautam-air-condition-transparent.png",
   serviceAreas: [
     "Ankleshwar",
     "Bharuch",
@@ -181,6 +189,9 @@ export const businessConfig: BusinessConfig = {
       phoneHref: "tel:+919724824327",
       whatsappNumber: "919724824327",
       email: "gautamac.ank@gmail.com",
+      // Verified pin: https://share.google/Ko9yYlRLrJpJN81FX
+      latitude: optionalCoordinate(process.env.NEXT_PUBLIC_ANKLESHWAR_LATITUDE) ?? 21.5990434,
+      longitude: optionalCoordinate(process.env.NEXT_PUBLIC_ANKLESHWAR_LONGITUDE) ?? 73.0217546,
     },
     {
       id: "bharuch",
@@ -194,6 +205,9 @@ export const businessConfig: BusinessConfig = {
       phoneHref: "tel:+918141361515",
       whatsappNumber: "918141361515",
       email: "gautamac.bh@gmail.com",
+      // Verified pin: https://share.google/YHNWausTncAXQRF8O
+      latitude: optionalCoordinate(process.env.NEXT_PUBLIC_BHARUCH_LATITUDE) ?? 21.7227943,
+      longitude: optionalCoordinate(process.env.NEXT_PUBLIC_BHARUCH_LONGITUDE) ?? 73.0057402,
     },
   ],
   clients: {

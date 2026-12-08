@@ -3,6 +3,7 @@ import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { buildWhatsAppUrl, businessConfig } from "@/data/business";
 import { getCategorySlug, productCategories } from "@/data/products";
 import { services } from "@/data/services";
+import BrandLogo from "@/components/ui/BrandLogo";
 
 export default function Footer() {
   const whatsappHref = buildWhatsAppUrl();
@@ -50,10 +51,11 @@ export default function Footer() {
           <div className="lg:col-span-4 space-y-4">
             <Link
               href="/"
+              aria-label={`${businessConfig.name} home`}
               translate="no"
-              className="inline-block font-display text-2xl font-semibold tracking-tight text-plate"
+              className="inline-block rounded-control"
             >
-              {businessConfig.name}
+              <BrandLogo className="w-[240px] max-w-full" />
             </Link>
             <p className="text-sm font-medium text-accent">
               Serving Gujarat since {businessConfig.establishedYear}

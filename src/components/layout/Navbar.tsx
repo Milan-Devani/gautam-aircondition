@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { businessConfig } from "@/data/business";
+import BrandLogo from "@/components/ui/BrandLogo";
 
 interface NavItem {
   id: string;
@@ -128,42 +129,7 @@ export default function Navbar() {
           onClick={() => setIsOpen(false)}
           className="nav-brand inline-flex items-center gap-3 whitespace-nowrap shrink-0"
         >
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 28 28"
-            fill="none"
-            aria-hidden="true"
-            className="shrink-0"
-          >
-            <rect
-              x="2"
-              y="5"
-              width="24"
-              height="14"
-              rx="4"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              className="text-current"
-            />
-            <path
-              d="M6 15H22"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              className="text-current"
-            />
-            <path
-              d="M8 22.5C10.5 21 13.5 21 16 22.5C18.5 24 21 24 22.5 22.5"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              className="text-current"
-            />
-          </svg>
-          <span translate="no" className="font-display text-base sm:text-lg font-semibold tracking-tight">
-            {businessConfig.name}
-          </span>
+          <BrandLogo priority className="w-[104px] sm:w-[116px]" />
         </Link>
 
         <div className="hidden lg:flex items-center xl:gap-1">
