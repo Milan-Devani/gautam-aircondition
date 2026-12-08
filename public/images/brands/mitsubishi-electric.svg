@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 56" fill="none">
+  <rect width="180" height="56" rx="14" fill="#FFFFFF" fill-opacity="0.9"/>
+  <path d="M32 14L38 24L32 34L26 24L32 14Z" fill="#E60012"/>
+  <path d="M26 34L32 42H20L14 34H26Z" fill="#E60012"/>
+  <path d="M38 34L50 34L44 42H32L38 34Z" fill="#E60012"/>
+  <text x="58" y="26" fill="#071B35" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="800" letter-spacing="0.03em">MITSUBISHI</text>
+  <text x="58" y="40" fill="#071B35" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="800" letter-spacing="0.03em">ELECTRIC</text>
+</svg>

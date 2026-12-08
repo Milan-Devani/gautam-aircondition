@@ -9,21 +9,25 @@ import BrandsSection from "@/components/sections/BrandsSection";
 import TestimonialsSection from "@/components/sections/TestimonialsSection";
 import FaqSection from "@/components/sections/FaqSection";
 import ContactSection from "@/components/sections/ContactSection";
-import AirflowStream from "@/components/ui/AirflowStream";
 import JsonLd from "@/components/ui/JsonLd";
 import { verifiedReviews } from "@/data/testimonials";
+import { products } from "@/data/products";
 import {
+  buildFaqJsonLd,
   buildLocalBusinessJsonLd,
   buildOrganizationJsonLd,
   buildPageMetadata,
+  buildProductListJsonLd,
   buildWebsiteJsonLd,
 } from "@/lib/seo";
 
 export const metadata = buildPageMetadata({
-  title: "Gautam Aircondition | Premium AC Showroom & Cooling Solutions",
+  title:
+    "Gautam Air Condition | AC Sales, Installation, Repairing & AMC in Ankleshwar & Bharuch",
   description:
-    "Explore interactive 3D air-conditioning systems and contact Gautam Aircondition to confirm current product availability, specifications, and showroom guidance.",
+    "Established in 2018, Gautam Air Condition offers AC Sales, Installation, Repairing & AMC across Ankleshwar, Bharuch & Gujarat. Split, Cassette, Ducted, Package, VRV / VRF & Air Cooled Chiller systems across 12 leading brands.",
   path: "/",
+  image: "/images/showroom/cinematic-storefront.webp",
 });
 
 export default function HomePage() {
@@ -32,8 +36,14 @@ export default function HomePage() {
       <JsonLd data={buildOrganizationJsonLd()} />
       <JsonLd data={buildWebsiteJsonLd()} />
       <JsonLd data={buildLocalBusinessJsonLd(verifiedReviews)} />
-
-      <AirflowStream />
+      <JsonLd
+        data={buildProductListJsonLd(
+          products,
+          "Air Conditioning Systems — Gautam Air Condition",
+          "/products"
+        )}
+      />
+      <JsonLd data={buildFaqJsonLd()} />
 
       <HeroSection />
       <AboutSection />

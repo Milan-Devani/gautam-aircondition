@@ -25,6 +25,23 @@ interface ACPanelsProps {
 
 const VANE_OFFSETS = [-1.14, -0.76, -0.38, 0, 0.38, 0.76, 1.14];
 
+function makeCabinetLabel(value: string, color: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 96;
+  const drawing = canvas.getContext("2d");
+  if (drawing) {
+    drawing.fillStyle = color;
+    drawing.font = value === "LG" ? "bold 58px Arial" : "500 70px monospace";
+    drawing.textAlign = "center";
+    drawing.textBaseline = "middle";
+    drawing.fillText(value, 128, 49);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 /**
  * Multi-stage architectural front panel, three individually pivoted horizontal
  * air-direction louvers/wings, and 7-fin vertical vane rack with interactive
@@ -36,34 +53,39 @@ export default function ACPanels({
   onHoverPart,
   onSelectPart,
 }: ACPanelsProps) {
+  const labels = useMemo(() => ({
+    mark: makeCabinetLabel("LG", "#615c56"),
+    display: makeCabinetLabel("24", "#9b988b"),
+  }), []);
+
   const { coverMat, mainWingMat, upperWingMat, lowerWingMat } = useMemo(() => {
     return {
       coverMat: new THREE.MeshStandardMaterial({
-        color: "#f8fafc",
-        roughness: 0.22,
-        metalness: 0.07,
-        emissive: "#0284c7",
+        color: "#eee8df",
+        roughness: 0.24,
+        metalness: 0.02,
+        emissive: "#a09886",
         emissiveIntensity: 0,
       }),
       mainWingMat: new THREE.MeshStandardMaterial({
-        color: "#f1f5f9",
+        color: "#e9e3d9",
         roughness: 0.42,
         metalness: 0.06,
-        emissive: "#0284c7",
+        emissive: "#a09886",
         emissiveIntensity: 0,
       }),
       upperWingMat: new THREE.MeshStandardMaterial({
-        color: "#e2e8f0",
+        color: "#ddd8ce",
         roughness: 0.42,
         metalness: 0.14,
-        emissive: "#0284c7",
+        emissive: "#a09886",
         emissiveIntensity: 0,
       }),
       lowerWingMat: new THREE.MeshStandardMaterial({
-        color: "#dbeafe",
+        color: "#d1cbbf",
         roughness: 0.44,
         metalness: 0.18,
-        emissive: "#0284c7",
+        emissive: "#a09886",
         emissiveIntensity: 0,
       }),
     };
@@ -79,12 +101,14 @@ export default function ACPanels({
 
   useEffect(() => {
     return () => {
+      labels.mark.dispose();
+      labels.display.dispose();
       coverMat.dispose();
       mainWingMat.dispose();
       upperWingMat.dispose();
       lowerWingMat.dispose();
     };
-  }, [coverMat, mainWingMat, upperWingMat, lowerWingMat]);
+  }, [coverMat, mainWingMat, upperWingMat, lowerWingMat, labels]);
 
   const makeHandlers = (part: ACPartId) => ({
     onPointerOver: (e: { stopPropagation: () => void }) => {
@@ -112,6 +136,7 @@ export default function ACPanels({
         {...makeHandlers("cover")}
       >
         <group
+          name="ServicePanelHinge"
           ref={(el) => {
             controlsRef.current.frontPanelPivot = el;
           }}
@@ -126,6 +151,15 @@ export default function ACPanels({
               receiveShadow
               material={coverMat}
             />
+
+            <mesh position={[0, -0.135, 0.024]}>
+              <planeGeometry args={[0.29, 0.105]} />
+              <meshBasicMaterial map={labels.mark} transparent depthWrite={false} />
+            </mesh>
+            <mesh position={[1.09, -0.073, 0.024]}>
+              <planeGeometry args={[0.31, 0.116]} />
+              <meshBasicMaterial map={labels.display} transparent opacity={0.73} depthWrite={false} />
+            </mesh>
 
             {/* Brushed aluminum lower trim line */}
             <mesh position={[0, -0.235, 0.024]}>
@@ -148,15 +182,15 @@ export default function ACPanels({
             </mesh>
 
             {/* Minimalist cool status OLED indicator bar */}
-            <mesh position={[1.28, -0.155, 0.024]}>
-              <boxGeometry args={[0.19, 0.02, 0.006]} />
+            <mesh position={[1.29, -0.256, 0.024]}>
+              <boxGeometry args={[0.065, 0.009, 0.006]} />
               <meshStandardMaterial
                 ref={(el) => {
                   controlsRef.current.ledMaterial = el;
                 }}
-                color="#0284c7"
-                emissive="#38bdf8"
-                emissiveIntensity={0.65}
+                color="#e2ddca"
+                emissive="#ede4cb"
+                emissiveIntensity={0.21}
                 roughness={0.2}
               />
             </mesh>
@@ -192,6 +226,7 @@ export default function ACPanels({
 
         {/* Wing 1: Outer primary discharge louver */}
         <group
+          name="OutletLouverPivot"
           ref={(el) => {
             controlsRef.current.mainWingPivot = el;
           }}

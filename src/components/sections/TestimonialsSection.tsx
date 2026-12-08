@@ -9,26 +9,58 @@ import { businessConfig } from "@/data/business";
 export default function TestimonialsSection() {
   const reviewHref =
     businessConfig.googleReviewUrl || businessConfig.googleBusinessProfileUrl;
-
-  if (verifiedReviews.length === 0 && !reviewHref) {
-    return null;
-  }
+  const { headline, description, industries, items } = businessConfig.clients;
 
   return (
     <section
-      id="testimonials"
-      className="border-t border-rule bg-paper py-20 lg:py-24"
+      id="clients"
+      aria-label="Our satisfied clients"
+      className="border-t border-rule bg-paper-2 py-20 lg:py-24"
     >
       <div className="container-shell">
-        <SectionHeading
-          align="left"
-          title="Customer feedback."
-          description="Verified customer reviews from Gautam Aircondition buyers and service visits."
-          className="mb-10"
-        />
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-10">
+          <SectionHeading
+            align="left"
+            title={`${headline}.`}
+            description={description}
+          />
 
-        {verifiedReviews.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="flex flex-wrap gap-2">
+            {industries.map((industry) => (
+              <span
+                key={industry}
+                className="rounded-control border border-rule bg-plate px-3 py-1.5 text-xs font-medium text-ink-2"
+              >
+                {industry}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* 23 Verified Enterprise & Institutional Clients + 4000+ Summary Tile (24 equal tiles) */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          {items.map((client) => (
+            <div
+              key={client.name}
+              className="surface-card p-4 sm:p-5 flex flex-col justify-between min-h-[104px]"
+            >
+              <p className="text-sm font-medium text-ink leading-snug">
+                {client.name}
+              </p>
+              <p className="mt-2 text-xs text-muted">{client.sector}</p>
+            </div>
+          ))}
+
+          <div className="surface-card p-4 sm:p-5 bg-ink text-plate border-ink-2 flex flex-col justify-between min-h-[104px]">
+            <p className="font-mono text-2xl sm:text-3xl font-medium tracking-tight text-accent tabular-nums">
+              4000+
+            </p>
+            <p className="mt-2 text-xs font-medium text-plate">Happy Clients</p>
+          </div>
+        </div>
+
+        {verifiedReviews.length > 0 && (
+          <div className="mt-12 pt-10 border-t border-rule grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {verifiedReviews.map((review) => (
               <article
                 key={review.id}
@@ -80,23 +112,23 @@ export default function TestimonialsSection() {
               </article>
             ))}
           </div>
-        ) : (
-          reviewHref && (
-            <div className="surface-card p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-              <div>
-                <h3 className="text-lg font-medium text-ink">
-                  Verified Google Business reviews
-                </h3>
-                <p className="mt-1 text-sm text-ink-2">
-                  Read published customer feedback directly on Google Maps.
-                </p>
-              </div>
-              <ActionButton href={reviewHref} external variant="secondary">
-                <span>View Google reviews</span>
-                <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
-              </ActionButton>
+        )}
+
+        {verifiedReviews.length === 0 && reviewHref && (
+          <div className="mt-8 surface-card p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h3 className="text-base font-medium text-ink">
+                Verified Google Business reviews
+              </h3>
+              <p className="mt-1 text-sm text-ink-2">
+                Read published customer feedback directly on Google Maps.
+              </p>
             </div>
-          )
+            <ActionButton href={reviewHref} external variant="secondary">
+              <span>View Google reviews</span>
+              <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
+            </ActionButton>
+          </div>
         )}
       </div>
     </section>

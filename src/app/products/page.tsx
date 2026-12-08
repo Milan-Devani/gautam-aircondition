@@ -2,13 +2,18 @@ import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import JsonLd from "@/components/ui/JsonLd";
 import ProductsSection from "@/components/sections/ProductsSection";
 import BrandsSection from "@/components/sections/BrandsSection";
-import { productCategories } from "@/data/products";
-import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
+import { productCategories, products } from "@/data/products";
+import {
+  buildBreadcrumbJsonLd,
+  buildPageMetadata,
+  buildProductListJsonLd,
+} from "@/lib/seo";
 
 export const metadata = buildPageMetadata({
-  title: "AC Categories — Split, Window, Inverter, Commercial, Cassette & Tower | Gautam Aircondition",
+  title:
+    "AC Systems — Split, 1-Way & 4-Way Cassette, Concealed, Ductable, Package, VRV/VRF & Chillers | Gautam Air Condition",
   description:
-    "Browse Split AC, Window AC, Inverter AC, Commercial AC, Cassette AC, and Tower AC solutions at Gautam Aircondition.",
+    "Browse Split AC (1.0–3.0 TR), 1-Way & 4-Way Cassette AC, Ceiling Concealed & Ductable AC (up to 22 TR), Floor Mounted Package AC, VRV / VRF Systems, and Air Cooled Chillers at Gautam Air Condition in Ankleshwar & Bharuch.",
   path: "/products",
 });
 
@@ -18,7 +23,9 @@ export default function ProductsPage({
   searchParams?: { category?: string };
 }) {
   const requestedCategory = searchParams?.category || "all";
-  const initialCategory = (productCategories as string[]).includes(requestedCategory)
+  const initialCategory = (productCategories as string[]).includes(
+    requestedCategory
+  )
     ? requestedCategory
     : "all";
 
@@ -30,10 +37,20 @@ export default function ProductsPage({
   return (
     <main className="pt-28 bg-paper">
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
+      <JsonLd
+        data={buildProductListJsonLd(
+          products,
+          "Air Conditioning Systems Catalog — Gautam Air Condition",
+          "/products"
+        )}
+      />
 
       <div className="container-shell">
         <Breadcrumbs items={[{ label: "Products" }]} />
-        <h1 className="sr-only">Gautam Aircondition Product Categories</h1>
+        <h1 className="sr-only">
+          Gautam Air Condition Product Range — Split, Cassette, Ducted, Package,
+          VRV/VRF &amp; Chillers
+        </h1>
       </div>
 
       <ProductsSection initialCategory={initialCategory} showAllLink={false} />

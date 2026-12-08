@@ -39,8 +39,8 @@ export default function ServicesSection() {
           <div className="lg:col-span-4">
             <SectionHeading
               align="left"
-              title="Support from sizing to care."
-              description="Contact Gautam Aircondition to confirm current showroom service availability and installation guidance."
+              title="AC Sales, Installation, Repairing & AMC."
+              description="Our 30 trained technicians deliver complete cooling solutions across Ankleshwar, Bharuch, and the Gujarat industrial belt."
             />
             <div className="mt-6">
               <ActionButton
@@ -52,7 +52,9 @@ export default function ServicesSection() {
                 variant="secondary"
               >
                 <span>
-                  {services.length > 0 ? "All service details" : "Ask about services"}
+                  {services.length > 0
+                    ? "All service details"
+                    : "Ask about services"}
                 </span>
                 <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
               </ActionButton>
@@ -77,7 +79,9 @@ export default function ServicesSection() {
                       0{idx + 1}
                     </div>
                     <div className="sm:col-span-4">
-                      <h3 className="text-lg font-medium text-ink">{item.title}</h3>
+                      <h3 className="text-lg font-medium text-ink">
+                        {item.title}
+                      </h3>
                     </div>
                     <div className="sm:col-span-5">
                       <p className="text-sm text-ink-2 leading-relaxed">

@@ -26,8 +26,8 @@ export default function OffersSection({
       <div className="container-shell">
         <SectionHeading
           align="left"
-          title="Current showroom offers."
-          description="Ask Gautam Aircondition directly about active manufacturer schemes or multi-unit showroom pricing."
+          title="Project quotes & AMC packages."
+          description="Ask Gautam Air Condition in Ankleshwar or Bharuch about residential Split ACs, commercial installations, and industrial AMC pricing."
           className="mb-10"
         />
 
@@ -35,7 +35,7 @@ export default function OffersSection({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {activeOffers.map((offer) => {
               const whatsappHref = buildWhatsAppUrl(
-                `Hello Gautam Aircondition, I would like details on: ${offer.enquiryTopic}.`
+                `Hello Gautam Air Condition, I would like details on: ${offer.enquiryTopic}.`
               );
               return (
                 <article
@@ -87,10 +87,10 @@ export default function OffersSection({
           <div className="surface-card p-8 sm:p-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
             <div>
               <h3 className="text-xl font-medium text-ink mb-1">
-                Enquire for seasonal pricing
+                Request project &amp; AMC pricing
               </h3>
               <p className="text-sm text-ink-2 max-w-xl">
-                Contact the showroom to confirm current pricing or installation packages for the AC model you are considering.
+                Contact our Ankleshwar or Bharuch branch for current AC pricing, multi-unit VRV / VRF quotations, and Annual Maintenance Contracts (AMC).
               </p>
             </div>
             <Link

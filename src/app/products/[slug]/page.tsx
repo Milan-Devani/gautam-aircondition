@@ -15,7 +15,7 @@ import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import JsonLd from "@/components/ui/JsonLd";
 import ProductCard from "@/components/ui/ProductCard";
 import { buildWhatsAppUrl, businessConfig, hasVerifiedPhone } from "@/data/business";
-import { getProductBySlug, products } from "@/data/products";
+import { getCategorySlug, getProductBySlug, products } from "@/data/products";
 import {
   buildBreadcrumbJsonLd,
   buildPageMetadata,
@@ -36,17 +36,24 @@ export function generateMetadata({
   const product = getProductBySlug(params.slug);
   if (!product) {
     return buildPageMetadata({
-      title: "Product Not Found | Gautam Aircondition",
+      title: "Product Not Found | Gautam Air Condition",
       description: "The requested AC product could not be found.",
       path: `/products/${params.slug}`,
     });
   }
 
   return buildPageMetadata({
-    title: `${product.brand} ${product.modelName} (${product.category}) | Gautam Aircondition`,
-    description: `${product.tagline} Explore ${product.category} solutions and request showroom pricing at Gautam Aircondition.`,
+    title: `${product.modelName} (${product.coolingCapacityLabel}) — Ankleshwar & Bharuch | ${businessConfig.name}`,
+    description: `${product.tagline} Supplied and installed by ${businessConfig.name} across Ankleshwar, Bharuch, and Gujarat.`,
     path: `/products/${product.slug}`,
     image: product.image,
+    keywords: [
+      product.modelName,
+      product.category,
+      `${product.modelName} Ankleshwar`,
+      `${product.modelName} Bharuch`,
+      product.coolingCapacityLabel,
+    ],
   });
 }
 
@@ -61,7 +68,7 @@ export default function ProductDetailPage({
   }
 
   const whatsappHref = buildWhatsAppUrl(
-    `Hello Gautam Aircondition, I am interested in ${product.brand} ${product.modelName} (${product.category}). Please share showroom price, availability, and specifications.`
+    `Hello ${businessConfig.name}, I am interested in ${product.modelName} (${product.category} — ${product.coolingCapacityLabel}). Please share quotation, brand options, and installation details.`
   );
 
   const relatedProducts = products
@@ -71,7 +78,11 @@ export default function ProductDetailPage({
   const breadcrumbs = [
     { name: "Home", path: "/" },
     { name: "Products", path: "/products" },
-    { name: `${product.brand} ${product.modelName}`, path: `/products/${product.slug}` },
+    {
+      name: product.category,
+      path: `/products/category/${getCategorySlug(product.category)}`,
+    },
+    { name: product.modelName, path: `/products/${product.slug}` },
   ];
 
   return (
@@ -83,7 +94,11 @@ export default function ProductDetailPage({
         <Breadcrumbs
           items={[
             { label: "Products", href: "/products" },
-            { label: `${product.brand} ${product.modelName}` },
+            {
+              label: product.category,
+              href: `/products/category/${getCategorySlug(product.category)}`,
+            },
+            { label: product.modelName },
           ]}
         />
 
@@ -93,7 +108,7 @@ export default function ProductDetailPage({
             <div className="surface-card relative aspect-[4/3] w-full overflow-hidden rounded-panel">
               <Image
                 src={product.image}
-                alt={`${product.brand} ${product.modelName} - ${product.category}`}
+                alt={`${product.modelName} — ${product.category} by ${businessConfig.name}`}
                 fill
                 priority
                 sizes="(max-width: 1024px) 100vw, 50vw"
@@ -141,7 +156,7 @@ export default function ProductDetailPage({
                 />
                 <div>
                   <p className="text-xs font-medium text-muted">
-                    Technology
+                    Key feature
                   </p>
                   <p className="text-sm font-semibold text-ink mt-0.5">
                     {product.inverterInfo}
@@ -155,10 +170,10 @@ export default function ProductDetailPage({
                 />
                 <div>
                   <p className="text-xs font-medium text-muted">
-                    Energy rating &amp; pricing
+                    Availability &amp; quotation
                   </p>
                   <p className="text-sm font-semibold text-ink mt-0.5">
-                    {product.energyRatingLabel}, {product.priceDisplay}
+                    {product.energyRatingLabel} · {product.priceDisplay}
                   </p>
                 </div>
               </div>
@@ -188,7 +203,7 @@ export default function ProductDetailPage({
             {/* Specification Summary Table */}
             <div className="surface-card overflow-hidden">
               <div className="bg-paper-2 border-b border-rule px-5 py-3 text-sm font-medium text-ink">
-                Overview specifications
+                Specifications &amp; capacities
               </div>
               <dl className="divide-y divide-rule">
                 {product.specifications.map((spec) => (
@@ -208,10 +223,10 @@ export default function ProductDetailPage({
             {/* CTAs */}
             <div className="flex flex-wrap gap-3.5 pt-2">
               <Link
-                href={`/contact?topic=${encodeURIComponent(`${product.brand} ${product.modelName}`)}`}
+                href={`/contact?topic=${encodeURIComponent(product.modelName)}`}
                 className="btn-primary"
               >
-                <span>Request showroom quote</span>
+                <span>Request project quote</span>
               </Link>
 
               {whatsappHref && (
@@ -243,7 +258,7 @@ export default function ProductDetailPage({
                 className="inline-flex items-center gap-2 text-sm font-medium text-ink-2 hover:text-ink transition-colors"
               >
                 <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
-                <span>Back to all AC categories</span>
+                <span>Back to all AC systems</span>
               </Link>
             </div>
           </div>

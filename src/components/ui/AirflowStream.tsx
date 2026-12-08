@@ -10,7 +10,7 @@ if (typeof window !== "undefined") {
 }
 
 interface RibbonSeed {
-  laneOffset: number;
+  xFrac: number;
   amplitude: number;
   freq: number;
   alpha: number;
@@ -25,15 +25,15 @@ interface StreamParticle {
   jitter: number;
 }
 
+// Multi-lane cool laminar airflow currents spanning the entire page width cleanly
 const RIBBONS: RibbonSeed[] = [
-  { laneOffset: -0.04, amplitude: 0.06, freq: 1.8, alpha: 0.14, width: 1.8 },
-  { laneOffset: 0, amplitude: 0.08, freq: 1.45, alpha: 0.2, width: 2.2 },
-  { laneOffset: 0.045, amplitude: 0.055, freq: 2.1, alpha: 0.12, width: 1.4 },
+  { xFrac: 0.06, amplitude: 0.045, freq: 1.5, alpha: 0.18, width: 2.0 },
+  { xFrac: 0.28, amplitude: 0.055, freq: 1.85, alpha: 0.18, width: 2.0 },
+  { xFrac: 0.52, amplitude: 0.06, freq: 1.4, alpha: 0.16, width: 2.0 },
+  { xFrac: 0.74, amplitude: 0.05, freq: 1.95, alpha: 0.2, width: 2.2 },
+  { xFrac: 0.93, amplitude: 0.048, freq: 1.65, alpha: 0.24, width: 2.5 },
 ];
 
-/**
- * Resolve CSS token colors dynamically at runtime without hardcoding hex/rgba values.
- */
 function resolveAccentColor(): string {
   const probe = document.createElement("span");
   probe.style.color = "var(--color-accent)";
@@ -46,8 +46,8 @@ function resolveAccentColor(): string {
 }
 
 /**
- * Subtle continuous cool airflow ribbons & particles weaving across sections,
- * scrubbed with document scroll position and automatically paused offscreen or under reduced motion.
+ * Full-page cool laminar airflow stream that begins as the hero AC wings open
+ * and flows continuously across every section down to the footer.
  */
 export default function AirflowStream() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -70,16 +70,14 @@ export default function AirflowStream() {
     let lastDraw = 0;
     let phaseTime = 0;
 
-    const particles: StreamParticle[] = Array.from(
-      { length: isMobile ? 12 : 26 },
-      (_, i) => ({
-        t: i / (isMobile ? 12 : 26),
-        laneIndex: i % RIBBONS.length,
-        speed: 0.045 + (i % 5) * 0.012,
-        size: 1.6 + (i % 3) * 0.85,
-        jitter: (i % 7) * 0.4,
-      })
-    );
+    const count = isMobile ? 20 : 44;
+    const particles: StreamParticle[] = Array.from({ length: count }, (_, i) => ({
+      t: i / count,
+      laneIndex: i % RIBBONS.length,
+      speed: 0.045 + (i % 5) * 0.012,
+      size: 1.6 + (i % 3) * 0.85,
+      jitter: (i % 7) * 0.45,
+    }));
 
     const resize = () => {
       width = canvas.clientWidth || window.innerWidth;
@@ -104,17 +102,21 @@ export default function AirflowStream() {
       },
     });
 
-    const getRibbonX = (normY: number, ribbon: RibbonSeed, prog: number, time: number) => {
-      const originX = isMobile ? width * 0.92 : width * 0.95;
-      const sweepTravel = prog * 1.4 + normY * 0.85;
-      const swayAmplitude = isMobile ? width * 0.025 : Math.min(46, width * 0.032);
+    const getRibbonX = (
+      normY: number,
+      ribbon: RibbonSeed,
+      prog: number,
+      time: number
+    ) => {
+      const baseOrigin = width * ribbon.xFrac;
+      const sweepTravel = prog * 1.6 + normY * 0.9;
+      const swayAmplitude = isMobile
+        ? width * 0.045
+        : Math.min(64, width * ribbon.amplitude);
       const sideSway =
-        Math.sin(sweepTravel * Math.PI * ribbon.freq + time * 0.65) *
+        Math.sin(sweepTravel * Math.PI * ribbon.freq + time * 0.72 + ribbon.xFrac * 4) *
         swayAmplitude;
-      const driftTowardMargin =
-        Math.sin(prog * Math.PI * 1.15 + normY * 1.15) *
-        Math.min(64, width * 0.045);
-      return originX - driftTowardMargin + sideSway + ribbon.laneOffset * width * 0.45;
+      return baseOrigin + sideSway;
     };
 
     const draw = (now: number) => {
@@ -125,11 +127,13 @@ export default function AirflowStream() {
       lastDraw = now;
       phaseTime += dt;
 
-      smoothProgress += (scrollProgress - smoothProgress) * 0.14;
+      const lerpRate = scrollProgress < 0.14 ? 0.35 : 0.14;
+      smoothProgress += (scrollProgress - smoothProgress) * lerpRate;
 
-      // Activate gently only as Stage 3-5 airflow begins descending beyond hero
-      const entryFade = Math.min(1, Math.max(0, (smoothProgress - 0.04) / 0.1));
-      const footerFade = Math.min(1, Math.max(0, (0.97 - smoothProgress) / 0.08));
+      // Begins flowing seamlessly once AC wing opens inside hero (~22% total page scroll)
+      // and flows continuously across every section down to the bottom of the site
+      const entryFade = Math.min(1, Math.max(0, (smoothProgress - 0.14) / 0.06));
+      const footerFade = Math.min(1, Math.max(0, (0.99 - smoothProgress) / 0.04));
       const masterAlpha = entryFade * footerFade;
 
       ctx.clearRect(0, 0, width, height);
@@ -139,10 +143,9 @@ export default function AirflowStream() {
       ctx.fillStyle = accentStroke;
       ctx.lineCap = "round";
 
-      // Draw graceful sinusoidal cooling ribbons along outer margin
-      const steps = isMobile ? 20 : 30;
+      const steps = isMobile ? 20 : 32;
       for (let rIdx = 0; rIdx < RIBBONS.length; rIdx++) {
-        if (isMobile && rIdx === 2) continue;
+        if (isMobile && (rIdx === 1 || rIdx === 3)) continue;
         const ribbon = RIBBONS[rIdx];
         ctx.save();
         ctx.globalAlpha = ribbon.alpha * masterAlpha;
@@ -160,20 +163,19 @@ export default function AirflowStream() {
         ctx.restore();
       }
 
-      // Draw subtle sparse mist beads riding the curved stream
-      const activeCount = isMobile ? 12 : particles.length;
+      const activeCount = isMobile ? 16 : particles.length;
       for (let i = 0; i < activeCount; i++) {
         const p = particles[i];
         const ribbon = RIBBONS[p.laneIndex];
-        const flowOffset = (p.t + phaseTime * p.speed + smoothProgress * 1.8) % 1;
+        const flowOffset = (p.t + phaseTime * p.speed + smoothProgress * 2.2) % 1;
         const x =
           getRibbonX(flowOffset, ribbon, smoothProgress, phaseTime) +
-          Math.sin(phaseTime * 1.4 + p.jitter) * 5;
+          Math.sin(phaseTime * 1.4 + p.jitter) * 8;
         const y = flowOffset * height;
 
         const edgeSoftness = Math.sin(flowOffset * Math.PI);
         ctx.save();
-        ctx.globalAlpha = 0.28 * masterAlpha * edgeSoftness;
+        ctx.globalAlpha = 0.36 * masterAlpha * edgeSoftness;
         ctx.beginPath();
         ctx.arc(x, y, p.size, 0, Math.PI * 2);
         ctx.fill();

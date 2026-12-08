@@ -26,7 +26,9 @@ const ProductGalleryCanvas = dynamic(
   () => import("@/components/three/ProductGalleryCanvas"),
   {
     ssr: false,
-    loading: () => <LoadingScreen progress={30} label="Loading 3D product gallery" />,
+    loading: () => (
+      <LoadingScreen progress={30} label="Loading 3D product gallery" />
+    ),
   }
 );
 
@@ -40,22 +42,22 @@ const GALLERY_SYSTEMS: Array<{
     id: "split",
     category: "Split AC",
     summary:
-      "Wall-mounted indoor unit separating compressor noise outdoors with wide Coanda air sweep.",
-    specNote: "Bedrooms, living areas, studios",
+      "Quiet to run and free of large motors, ideal for bedrooms and study areas across Daikin, O General, Mitsubishi Heavy Duty, Panasonic, Cruise, Midea & Blue Star.",
+    specNote: "1.0 TR to 3.0 TR · Homes, bedrooms & offices",
   },
   {
     id: "cassette",
     category: "Cassette AC",
     summary:
-      "Four-way ceiling cassette grille engineered for unobstructed walls and uniform four-side throw.",
-    specNote: "Offices, clinics, false-ceiling interiors",
+      "1-Way wind-free micro-hole cooling and 4-Way ceiling distribution fitted neatly with the latest fan technology.",
+    specNote: "1.5 TR to 4.0 TR · Showrooms, halls, offices & restaurants",
   },
   {
     id: "tower",
-    category: "Tower AC",
+    category: "Package AC",
     summary:
-      "Vertical freestanding column built for high-volume spaces without suitable wall clearances.",
-    specNote: "Lobbies, halls, glass-facade showrooms",
+      "Floor Mounted Package AC units delivering fast, affordable installation and powerful temperature control for large spaces.",
+    specNote: "5.5 TR to 22.0 TR · Commercial & industrial spaces",
   },
 ];
 
@@ -69,34 +71,40 @@ const categoryCatalogGuide: Record<
   { summary: string; fit: string; image: string }
 > = {
   "Split AC": {
-    summary: "Wall-mounted indoor unit paired with an outdoor condenser for quiet cooling.",
-    fit: "Bedrooms, living rooms, home studios",
+    summary:
+      "Quiet wall-mounted units from 1.0 TR to 3.0 TR across 7 leading brands.",
+    fit: "Bedrooms, study areas, living rooms",
     image: "/images/ac/split-ac.jpg",
   },
-  "Inverter AC": {
-    summary: "Variable-speed compressor modulation designed for steady indoor temperatures.",
-    fit: "Daily extended cooling across residential rooms",
-    image: "/images/ac/inverter-ac.jpg",
-  },
-  "Window AC": {
-    summary: "Self-contained single-chassis unit suited to standard window openings.",
-    fit: "Compact bedrooms, cabins, study rooms",
-    image: "/images/ac/window-ac.jpg",
-  },
-  "Commercial AC": {
-    summary: "High-capacity climate systems planned around floor area and occupancy.",
-    fit: "Offices, clinics, showrooms, retail floors",
-    image: "/images/ac/commercial-ac.jpg",
-  },
   "Cassette AC": {
-    summary: "Flush ceiling-mounted four-way discharge preserving usable wall space.",
-    fit: "Conference rooms, hospitality, false ceilings",
+    summary:
+      "1-Way wind-free and 4-Way ceiling cassette units from 1.5 TR to 4.0 TR.",
+    fit: "Offices, shops, showrooms, halls & restaurants",
     image: "/images/ac/cassette-ac.jpg",
   },
-  "Tower AC": {
-    summary: "Freestanding vertical unit delivering long-throw cooling without wall mounting.",
-    fit: "Halls, glass-facade lobbies, large rooms",
+  "Ducted AC": {
+    summary:
+      "Ceiling Mounted Concealed (1.5–4.0 TR) and Ductable (5.5–22 TR) systems.",
+    fit: "Homes, bungalows, large residences & factories",
+    image: "/images/ac/commercial-ac.jpg",
+  },
+  "Package AC": {
+    summary:
+      "Floor Mounted Package units (5.5 TR to 22.0 TR) with fast, affordable installation.",
+    fit: "Commercial halls, retail floors & plants",
     image: "/images/ac/tower-ac.jpg",
+  },
+  "VRV & VRF Systems": {
+    summary:
+      "Multi-zone variable refrigerant flow where one outdoor unit serves many indoor zones.",
+    fit: "Bungalows, offices and industry",
+    image: "/images/ac/commercial-ac.jpg",
+  },
+  "Chiller Systems": {
+    summary:
+      "Air Cooled Chiller units with uniform propeller fan airflow over finned coils.",
+    fit: "Large buildings, plants and process cooling",
+    image: "/images/ac/commercial-ac.jpg",
   },
 };
 
@@ -107,19 +115,15 @@ export default function ProductsSection({
   const sectionRef = useRef<HTMLElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
 
-  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
-  const [selectedBrand, setSelectedBrand] = useState<string>("all");
+  const [selectedCategory, setSelectedCategory] =
+    useState<string>(initialCategory);
   const [gallerySystem, setGallerySystem] = useState<GalleryModelType>("split");
 
   const { width } = useWindowSize();
   const reducedMotion = useReducedMotion();
   const activeGalleryItem =
-    GALLERY_SYSTEMS.find((item) => item.id === gallerySystem) || GALLERY_SYSTEMS[0];
-
-  const availableBrands = useMemo(
-    () => Array.from(new Set(products.map((p) => p.brand))),
-    []
-  );
+    GALLERY_SYSTEMS.find((item) => item.id === gallerySystem) ||
+    GALLERY_SYSTEMS[0];
 
   const visibleCategories = useMemo(() => {
     if (selectedCategory === "all") return productCategories;
@@ -128,13 +132,11 @@ export default function ProductsSection({
 
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
-      const matchesCategory =
-        selectedCategory === "all" || product.category === selectedCategory;
-      const matchesBrand =
-        selectedBrand === "all" || product.brand === selectedBrand;
-      return matchesCategory && matchesBrand;
+      return (
+        selectedCategory === "all" || product.category === selectedCategory
+      );
     });
-  }, [selectedCategory, selectedBrand]);
+  }, [selectedCategory]);
 
   useGsapContext(
     (_ctx, { prefersReducedMotion }) => {
@@ -152,7 +154,7 @@ export default function ProductsSection({
         clearProps: "transform,opacity",
       });
     },
-    { scope: sectionRef, dependencies: [selectedCategory, selectedBrand] }
+    { scope: sectionRef, dependencies: [selectedCategory] }
   );
 
   return (
@@ -165,12 +167,16 @@ export default function ProductsSection({
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-10">
           <SectionHeading
             align="left"
-            title="Cooling categories for every room."
-            description="Compare system types below, then contact the showroom to confirm current models, star ratings, and pricing."
+            title="Complete AC Collection."
+            description="Explore Split, 1-Way & 4-Way Cassette, Concealed, Ductable, Floor Package, VRV / VRF, and Air Cooled Chiller systems supplied and installed across Ankleshwar and Bharuch."
           />
 
           {showAllLink && (
-            <ActionButton href="/products" variant="secondary" className="self-start">
+            <ActionButton
+              href="/products"
+              variant="secondary"
+              className="self-start"
+            >
               <span>Full catalog page</span>
               <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
             </ActionButton>
@@ -228,20 +234,24 @@ export default function ProductsSection({
                   {activeGalleryItem.summary}
                 </p>
                 <p className="mt-3 text-xs text-muted">
-                  Typical spaces: {activeGalleryItem.specNote}
+                  Specifications: {activeGalleryItem.specNote}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
-                  href={`/products/category/${getCategorySlug(activeGalleryItem.category)}`}
+                  href={`/products/category/${getCategorySlug(
+                    activeGalleryItem.category
+                  )}`}
                   className="btn-primary text-sm"
                 >
                   <span>Explore {activeGalleryItem.category}</span>
                   <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
                 </Link>
                 <Link
-                  href={`/contact?topic=${encodeURIComponent(activeGalleryItem.category)}`}
+                  href={`/contact?topic=${encodeURIComponent(
+                    activeGalleryItem.category
+                  )}`}
                   className="btn-secondary text-sm"
                 >
                   <span>Enquire</span>
@@ -255,19 +265,16 @@ export default function ProductsSection({
         <div className="mb-8 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            aria-pressed={selectedCategory === "all" && selectedBrand === "all"}
-            onClick={() => {
-              setSelectedCategory("all");
-              setSelectedBrand("all");
-            }}
+            aria-pressed={selectedCategory === "all"}
+            onClick={() => setSelectedCategory("all")}
             className={cn(
               "rounded-control px-4 py-2 text-sm font-medium transition-colors duration-150",
-              selectedCategory === "all" && selectedBrand === "all"
+              selectedCategory === "all"
                 ? "bg-ink text-plate"
                 : "border border-rule bg-plate text-ink-2 hover:text-ink"
             )}
           >
-            All categories
+            All systems
           </button>
           {productCategories.map((category) => (
             <button
@@ -287,43 +294,7 @@ export default function ProductsSection({
           ))}
         </div>
 
-        {/* Brand Filters when stocked products exist */}
-        {availableBrands.length > 0 && (
-          <div className="mb-8 flex flex-wrap items-center gap-2">
-            <span className="text-sm font-medium text-muted mr-1">Brand</span>
-            <button
-              type="button"
-              aria-pressed={selectedBrand === "all"}
-              onClick={() => setSelectedBrand("all")}
-              className={cn(
-                "rounded-control px-3.5 py-1.5 text-xs font-medium transition-colors duration-150",
-                selectedBrand === "all"
-                  ? "bg-ink text-plate"
-                  : "border border-rule bg-plate text-ink-2 hover:text-ink"
-              )}
-            >
-              All brands
-            </button>
-            {availableBrands.map((brand) => (
-              <button
-                key={brand}
-                type="button"
-                aria-pressed={selectedBrand === brand}
-                onClick={() => setSelectedBrand(brand)}
-                className={cn(
-                  "rounded-control px-3.5 py-1.5 text-xs font-medium transition-colors duration-150",
-                  selectedBrand === brand
-                    ? "bg-ink text-plate"
-                    : "border border-rule bg-plate text-ink-2 hover:text-ink"
-                )}
-              >
-                {brand}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Render verified ProductCards when stocked, otherwise show architectural category guide */}
+        {/* Render ProductCards when stocked, otherwise show category guide */}
         {products.length === 0 ? (
           <div
             ref={gridRef}
@@ -345,7 +316,7 @@ export default function ProductsSection({
                     >
                       <Image
                         src={guide.image}
-                        alt={`${category} studio overview`}
+                        alt={`${category} overview`}
                         fill
                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                         className="object-cover"
@@ -400,20 +371,17 @@ export default function ProductsSection({
         ) : (
           <div className="surface-card p-10 text-center">
             <p className="text-lg font-medium text-ink mb-2">
-              No models match this category and brand filter.
+              No systems match this category filter.
             </p>
             <p className="text-sm text-ink-2 mb-6">
-              Reset the filters or message the showroom for current stock options.
+              Reset the filter or contact Gautam Air Condition for custom sizing.
             </p>
             <button
               type="button"
-              onClick={() => {
-                setSelectedCategory("all");
-                setSelectedBrand("all");
-              }}
+              onClick={() => setSelectedCategory("all")}
               className="btn-primary"
             >
-              Reset filters
+              Reset filter
             </button>
           </div>
         )}

@@ -1,110 +1,69 @@
-"use client";
+﻿"use client";
 
-import { useMemo, type MutableRefObject } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
-import * as THREE from "three";
+import { useMemo, useRef, type MutableRefObject } from "react";
+import { useFrame } from "@react-three/fiber";
+import { Euler, MathUtils, Matrix4, PerspectiveCamera, Quaternion, Vector3 } from "three";
+import { createShowroomPath, SPLIT_POSITION } from "./showroomPath";
 
-interface CameraRigProps {
-  progressRef: MutableRefObject<number>;
-  dragOffsetRef: MutableRefObject<{ yaw: number; pitch: number }>;
-  isMobile?: boolean;
-  isTablet?: boolean;
-  reducedMotion?: boolean;
+export interface ProductOrbit {
+  yaw: number;
+  pitch: number;
+  anchor: number;
+  dragging: boolean;
 }
 
-/**
- * Scroll-choreographed 7-milestone camera choreography (0% -> 100%)
- * layered cleanly with pointer drag inspection and subtle desktop parallax.
- */
 export default function CameraRig({
   progressRef,
-  dragOffsetRef,
-  isMobile = false,
-  isTablet = false,
-  reducedMotion = false,
-}: CameraRigProps) {
-  const { camera } = useThree();
-  const lookTarget = useMemo(() => new THREE.Vector3(0, -0.06, 0), []);
-  const desiredPos = useMemo(() => new THREE.Vector3(0, 0.14, 4.45), []);
-  const desiredLook = useMemo(() => new THREE.Vector3(0, -0.1, 0), []);
+  orbitRef,
+}: {
+  progressRef: MutableRefObject<number>;
+  orbitRef: MutableRefObject<ProductOrbit>;
+}) {
+  const angles = useRef({ yaw: 0, pitch: 0 });
+  const path = useMemo(createShowroomPath, []);
+  const scratch = useMemo(() => ({
+    rotation: new Quaternion(), pitch: new Quaternion(), euler: new Euler(),
+    look: new Quaternion(), matrix: new Matrix4(), direction: new Vector3(),
+    center: new Vector3(...SPLIT_POSITION), up: new Vector3(0,1,0),
+    radial: new Vector3(),
+  }), []);
 
-  useFrame((state, delta) => {
-    const p = reducedMotion
-      ? 0.52
-      : Math.min(Math.max(progressRef.current, 0), 1);
-
-    const baseZ = isMobile ? 4.65 : isTablet ? 4.5 : 4.45;
-
-    if (p < 0.15) {
-      // 0% -> 15%: Initial dark architectural studio appearance & slow approach
-      const t = p / 0.15;
-      desiredPos.set(
-        THREE.MathUtils.lerp(0, 0.24, t),
-        THREE.MathUtils.lerp(0.16, 0.08, t),
-        THREE.MathUtils.lerp(baseZ + 0.35, baseZ - 0.1, t)
-      );
-      desiredLook.set(0, THREE.MathUtils.lerp(-0.04, -0.09, t), 0);
-    } else if (p < 0.32) {
-      // 15% -> 32%: Product reveal sweep & panel opening
-      const t = (p - 0.15) / 0.17;
-      desiredPos.set(
-        THREE.MathUtils.lerp(0.24, -0.34, t),
-        THREE.MathUtils.lerp(0.08, -0.02, t),
-        THREE.MathUtils.lerp(baseZ - 0.1, baseZ - 0.48, t)
-      );
-      desiredLook.set(0, THREE.MathUtils.lerp(-0.09, -0.16, t), 0.1);
-    } else if (p < 0.52) {
-      // 32% -> 52%: Mechanical louver sweep & cooling activation
-      const t = (p - 0.32) / 0.2;
-      desiredPos.set(
-        THREE.MathUtils.lerp(-0.34, 0.14, t),
-        THREE.MathUtils.lerp(-0.02, -0.12, t),
-        THREE.MathUtils.lerp(baseZ - 0.48, baseZ - 0.32, t)
-      );
-      desiredLook.set(0, THREE.MathUtils.lerp(-0.16, -0.26, t), 0.18);
-    } else if (p < 0.74) {
-      // 52% -> 74%: Follow GLSL airflow ribbons & transition into sunlit room
-      const t = (p - 0.52) / 0.22;
-      desiredPos.set(
-        THREE.MathUtils.lerp(0.14, -0.16, t),
-        THREE.MathUtils.lerp(-0.12, -0.24, t),
-        THREE.MathUtils.lerp(baseZ - 0.32, baseZ + 0.05, t)
-      );
-      desiredLook.set(0, THREE.MathUtils.lerp(-0.26, -0.4, t), 0.22);
-    } else {
-      // 74% -> 100%: Exploded engineering inspection angle (pulls slightly back for separated layers)
-      const t = (p - 0.74) / 0.26;
-      desiredPos.set(
-        THREE.MathUtils.lerp(-0.16, 0.58, t),
-        THREE.MathUtils.lerp(-0.24, 0.12, t),
-        THREE.MathUtils.lerp(baseZ + 0.05, baseZ + 0.55, t)
-      );
-      desiredLook.set(0, THREE.MathUtils.lerp(-0.4, -0.06, t), 0.12);
+  useFrame(({ camera, size }, delta) => {
+    if (!(camera instanceof PerspectiveCamera) || !size.width || !size.height) return;
+    const p = progressRef.current;
+    const orbit = orbitRef.current;
+    if (!orbit.dragging && Math.abs(p - orbit.anchor) > 0.006) {
+      orbit.yaw = 0;
+      orbit.pitch = 0;
     }
 
-    // Apply clamped interactive drag orbital rotation + subtle pointer parallax
-    const { yaw, pitch } = dragOffsetRef.current;
-    desiredPos.x += yaw * 2.2;
-    desiredPos.y += pitch * 1.4;
-
-    if (!isMobile && !reducedMotion) {
-      desiredPos.x += state.pointer.x * 0.16;
-      desiredPos.y += state.pointer.y * 0.08;
-    }
-
-    const damping = reducedMotion ? 14 : 6.4;
     const dt = Math.min(delta, 0.05);
+    const anglesNow = angles.current;
+    anglesNow.yaw = MathUtils.damp(anglesNow.yaw, orbit.yaw, 13, dt);
+    anglesNow.pitch = MathUtils.damp(anglesNow.pitch, orbit.pitch, 13, dt);
+    const cameraProgress = orbit.dragging ? orbit.anchor : p;
+    const pose = path(cameraProgress);
+    camera.position.copy(pose.position);
+    camera.quaternion.copy(pose.orientation);
 
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, desiredPos.x, damping, dt);
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, desiredPos.y, damping, dt);
-    camera.position.z = THREE.MathUtils.damp(camera.position.z, desiredPos.z, damping, dt);
+    const amount = Math.abs(anglesNow.yaw) + Math.abs(anglesNow.pitch);
+    if (amount > .0001) {
+      scratch.rotation.setFromEuler(scratch.euler.set(0, anglesNow.yaw, 0));
+      scratch.radial.copy(pose.position).sub(scratch.center).applyQuaternion(scratch.rotation);
+      scratch.direction.crossVectors(scratch.up, scratch.radial).normalize();
+      scratch.pitch.setFromAxisAngle(scratch.direction, anglesNow.pitch);
+      camera.position.copy(scratch.center).add(scratch.radial.applyQuaternion(scratch.pitch));
+      scratch.look.setFromRotationMatrix(scratch.matrix.lookAt(camera.position, scratch.center, scratch.up));
+      camera.quaternion.slerp(scratch.look, Math.min(1, amount * 7));
+    }
 
-    lookTarget.x = THREE.MathUtils.damp(lookTarget.x, desiredLook.x, damping, dt);
-    lookTarget.y = THREE.MathUtils.damp(lookTarget.y, desiredLook.y, damping, dt);
-    lookTarget.z = THREE.MathUtils.damp(lookTarget.z, desiredLook.z, damping, dt);
-
-    camera.lookAt(lookTarget);
-  });
+    const ratio = size.width / size.height;
+    const vertical = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(pose.horizontalFov) / 2) / ratio));
+    if (Math.abs(camera.fov - vertical) > .001) {
+      camera.fov = vertical;
+      camera.updateProjectionMatrix();
+    }
+  }, -4);
 
   return null;
 }

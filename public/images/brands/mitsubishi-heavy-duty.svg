@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 56" fill="none">
+  <rect width="180" height="56" rx="14" fill="#FFFFFF" fill-opacity="0.9"/>
+  <rect x="14" y="9" width="152" height="27" rx="3" fill="#0D2847"/>
+  <path d="M28 14L32 20L28 26L24 20L28 14Z" fill="#E60012"/>
+  <path d="M24 26L28 31H20L16 26H24Z" fill="#E60012"/>
+  <path d="M32 26L40 26L36 31H28L32 26Z" fill="#E60012"/>
+  <text x="48" y="21" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="800" letter-spacing="0.03em">MITSUBISHI</text>
+  <text x="48" y="31" fill="#E2E8F0" font-family="system-ui, -apple-system, sans-serif" font-size="6.8" font-weight="700" letter-spacing="0.02em">HEAVY INDUSTRIES</text>
+  <rect x="14" y="37" width="152" height="11" rx="2" fill="#FACC15"/>
+  <text x="90" y="45" text-anchor="middle" fill="#071B35" font-family="system-ui, -apple-system, sans-serif" font-size="8.5" font-weight="900" letter-spacing="0.1em">HEAVY DUTY</text>
+</svg>

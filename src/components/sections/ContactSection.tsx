@@ -4,8 +4,7 @@ import { useState, type FormEvent } from "react";
 import {
   AlertCircle,
   CheckCircle2,
-  Clock,
-  ExternalLink,
+  Globe,
   Mail,
   MapPin,
   MessageCircle,
@@ -16,8 +15,6 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import {
   buildWhatsAppUrl,
   businessConfig,
-  hasVerifiedAddress,
-  hasVerifiedPhone,
   hasVerifiedWhatsApp,
 } from "@/data/business";
 import { productCategories } from "@/data/products";
@@ -43,9 +40,9 @@ const initialFormState: FormState = {
 };
 
 const showroomEnquiryFallbackTopics = [
-  "Product Availability",
-  "Current Offers",
-  "Service Availability",
+  "Ankleshwar Branch Enquiry",
+  "Bharuch Branch Enquiry",
+  "Commercial / Industrial Project Quote",
   "Room Sizing Consultation",
 ];
 
@@ -64,8 +61,8 @@ export default function ContactSection({
 
   const whatsappDirectUrl = buildWhatsAppUrl(
     form.interest
-      ? `Hello Gautam Aircondition, I am interested in ${form.interest}.${form.message ? ` Details: ${form.message}` : ""}`
-      : "Hello Gautam Aircondition, I would like to enquire about your AC products and services."
+      ? `Hello ${businessConfig.name}, I am interested in ${form.interest}.${form.message ? ` Details: ${form.message}` : ""}`
+      : `Hello ${businessConfig.name}, I would like to enquire about your AC products and services.`
   );
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -116,7 +113,7 @@ export default function ContactSection({
       } else {
         setSuccessMessage(
           data?.message ||
-            "Your enquiry has been received by Gautam Aircondition."
+            `Your enquiry has been received by ${businessConfig.name}.`
         );
         setForm(initialFormState);
       }
@@ -127,148 +124,115 @@ export default function ContactSection({
     }
   };
 
-  const hasAnyVerifiedDirectContact =
-    hasVerifiedAddress() ||
-    hasVerifiedPhone() ||
-    Boolean(businessConfig.contact.email) ||
-    businessConfig.hours.length > 0 ||
-    hasVerifiedWhatsApp();
-
   return (
     <section
       id="contact"
-      className="border-t border-rule bg-paper py-20 lg:py-28"
+      className="border-t border-rule bg-paper-2 py-20 lg:py-28"
     >
       <div className="container-shell">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          {/* Showroom Directory Column */}
+          {/* Showroom Branches Directory Column */}
           <div className="lg:col-span-5">
             <SectionHeading
               align="left"
-              title="Ask the showroom directly."
-              description="Share your room size, AC category, or service question and our team will follow up with exact availability and pricing."
+              title="Contact Ankleshwar & Bharuch."
+              description="Reach out to our Ankleshwar or Bharuch branch for AC Sales, Installation, Repairing, AMC, and custom project quotes."
             />
 
             <div className="mt-8 divide-y divide-rule border-y border-rule">
-              {hasVerifiedAddress() && (
-                <div className="flex items-start gap-3.5 py-4">
-                  <MapPin
-                    className="h-4 w-4 shrink-0 mt-1 text-accent"
-                    strokeWidth={1.5}
-                  />
-                  <div>
-                    <h3 className="text-sm font-medium text-ink">
-                      Showroom address
+              {businessConfig.branches.map((branch) => {
+                const address = [branch.streetAddress, branch.city, branch.state, branch.postalCode].join(", ");
+                const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
+                const branchWhatsappUrl = buildWhatsAppUrl(
+                  `Hello ${businessConfig.name} (${branch.name}), I would like to enquire about your AC products and services.`,
+                  branch.whatsappNumber
+                );
+
+                return (
+                  <div key={branch.id} className="py-5 space-y-2.5">
+                    <h3 className="text-sm font-medium text-accent">
+                      {branch.name}
                     </h3>
-                    <p className="mt-1 text-sm text-ink-2 leading-relaxed">
-                      {businessConfig.contact.streetAddress}
-                      <br />
-                      {businessConfig.contact.city}
-                      {businessConfig.contact.state
-                        ? `, ${businessConfig.contact.state}`
-                        : ""}
-                      {businessConfig.contact.postalCode
-                        ? ` ${businessConfig.contact.postalCode}`
-                        : ""}
-                    </p>
-                    {businessConfig.googleMapsUrl && (
+
+                    <div className="flex items-start gap-3">
+                      <MapPin
+                        className="h-4 w-4 shrink-0 mt-1 text-accent"
+                        strokeWidth={1.5}
+                      />
+                      <p className="text-sm text-ink-2 leading-relaxed">
+                        {branch.streetAddress}, {branch.city} -{" "}
+                        {branch.postalCode}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pl-7 text-sm">
                       <a
-                        href={businessConfig.googleMapsUrl}
+                        href={branch.phoneHref}
+                        className="inline-flex items-center gap-1.5 font-medium text-ink hover:text-accent transition-colors duration-150"
+                      >
+                        <Phone
+                          className="h-3.5 w-3.5 text-accent"
+                          strokeWidth={1.5}
+                        />
+                        <span>{branch.phoneDisplay}</span>
+                      </a>
+
+                      <a
+                        href={`mailto:${branch.email}`}
+                        className="inline-flex items-center gap-1.5 text-ink-2 hover:text-accent transition-colors duration-150"
+                      >
+                        <Mail
+                          className="h-3.5 w-3.5 text-accent"
+                          strokeWidth={1.5}
+                        />
+                        <span>{branch.email}</span>
+                      </a>
+                    </div>
+
+                    <div className="flex flex-wrap gap-x-5 gap-y-2 pl-7 pt-0.5">
+                      <a
+                        href={directions}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
                       >
-                        <span>Open in Google Maps</span>
-                        <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <MapPin className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        Directions to {branch.city}
                       </a>
-                    )}
+                      {branchWhatsappUrl && (
+                        <a
+                          href={branchWhatsappUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
+                        >
+                          <MessageCircle
+                            className="h-3.5 w-3.5"
+                            strokeWidth={1.5}
+                          />
+                          <span>WhatsApp {branch.city} branch</span>
+                        </a>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })}
 
-              {(hasVerifiedPhone() || hasVerifiedWhatsApp()) && (
-                <div className="flex items-start gap-3.5 py-4">
-                  <Phone
-                    className="h-4 w-4 shrink-0 mt-1 text-accent"
-                    strokeWidth={1.5}
-                  />
-                  <div>
-                    <h3 className="text-sm font-medium text-ink">
-                      Phone and WhatsApp
-                    </h3>
-                    {hasVerifiedPhone() && (
-                      <a
-                        href={businessConfig.contact.phoneHref}
-                        className="mt-1 block text-sm text-ink-2 hover:text-accent transition-colors duration-150"
-                      >
-                        {businessConfig.contact.phoneDisplay}
-                      </a>
-                    )}
-                    {hasVerifiedWhatsApp() && whatsappDirectUrl && (
-                      <a
-                        href={whatsappDirectUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
-                      >
-                        <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        <span>Chat on WhatsApp</span>
-                      </a>
-                    )}
-                  </div>
+              <div className="flex items-start gap-3 py-4">
+                <Globe
+                  className="h-4 w-4 shrink-0 mt-1 text-accent"
+                  strokeWidth={1.5}
+                />
+                <div>
+                  <h3 className="text-sm font-medium text-ink">Website</h3>
+                  <a
+                    href={businessConfig.siteUrl}
+                    className="mt-1 block text-sm text-ink-2 hover:text-accent transition-colors duration-150"
+                  >
+                    www.gautamaircondition.in
+                  </a>
                 </div>
-              )}
-
-              {businessConfig.contact.email && (
-                <div className="flex items-start gap-3.5 py-4">
-                  <Mail
-                    className="h-4 w-4 shrink-0 mt-1 text-accent"
-                    strokeWidth={1.5}
-                  />
-                  <div>
-                    <h3 className="text-sm font-medium text-ink">Email</h3>
-                    <a
-                      href={`mailto:${businessConfig.contact.email}`}
-                      className="mt-1 block text-sm text-ink-2 hover:text-accent transition-colors duration-150"
-                    >
-                      {businessConfig.contact.email}
-                    </a>
-                  </div>
-                </div>
-              )}
-
-              {businessConfig.hours.length > 0 && (
-                <div className="flex items-start gap-3.5 py-4">
-                  <Clock
-                    className="h-4 w-4 shrink-0 mt-1 text-accent"
-                    strokeWidth={1.5}
-                  />
-                  <div>
-                    <h3 className="text-sm font-medium text-ink">
-                      Showroom hours
-                    </h3>
-                    <ul className="mt-1 space-y-1 text-sm text-ink-2">
-                      {businessConfig.hours.map((entry) => (
-                        <li key={entry.days}>
-                          <span className="font-medium text-ink">
-                            {entry.days}:
-                          </span>{" "}
-                          {entry.hours}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              )}
-
-              {!hasAnyVerifiedDirectContact && (
-                <div className="py-5 text-sm text-ink-2 space-y-2">
-                  <p className="font-medium text-ink">Direct showroom response</p>
-                  <p>
-                    Use the enquiry form to request stocked AC models, room-size recommendations, showroom pricing, or service availability.
-                  </p>
-                </div>
-              )}
+              </div>
             </div>
           </div>
 
@@ -279,7 +243,8 @@ export default function ContactSection({
                 Send an enquiry
               </h3>
               <p className="text-sm text-ink-2 mb-7">
-                Specify your preferred AC category, room requirements, or service request.
+                Specify your preferred AC system, service (Sales, Installation,
+                Repairing, AMC), or location in Ankleshwar &amp; Bharuch.
               </p>
 
               <form onSubmit={handleSubmit} noValidate className="space-y-5">
@@ -337,7 +302,7 @@ export default function ContactSection({
                       type="tel"
                       required
                       autoComplete="tel"
-                      placeholder="Contact number"
+                      placeholder="+91 98XXX XXXXX"
                       value={form.phone}
                       onChange={(e) =>
                         setForm((prev) => ({ ...prev, phone: e.target.value }))
@@ -375,7 +340,7 @@ export default function ContactSection({
                       htmlFor="contact-interest"
                       className="block text-sm font-medium text-ink mb-1.5"
                     >
-                      Product or topic
+                      Product or service
                     </label>
                     <select
                       id="contact-interest"
@@ -390,7 +355,7 @@ export default function ContactSection({
                       }
                       className="input-control"
                     >
-                      <option value="">Select category or topic</option>
+                      <option value="">Select category or service</option>
                       {defaultInterest &&
                         !(productCategories as string[]).includes(
                           defaultInterest
@@ -406,20 +371,6 @@ export default function ContactSection({
                             {defaultInterest}
                           </option>
                         )}
-                      <optgroup label="AC Categories">
-                        {productCategories.map((cat) => (
-                          <option key={cat} value={cat}>
-                            {cat}
-                          </option>
-                        ))}
-                      </optgroup>
-                      <optgroup label="Showroom Enquiries">
-                        {showroomEnquiryFallbackTopics.map((topic) => (
-                          <option key={topic} value={topic}>
-                            {topic}
-                          </option>
-                        ))}
-                      </optgroup>
                       {services.length > 0 && (
                         <optgroup label="AC Services">
                           {services.map((svc) => (
@@ -429,6 +380,20 @@ export default function ContactSection({
                           ))}
                         </optgroup>
                       )}
+                      <optgroup label="AC Systems & Categories">
+                        {productCategories.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Branch & Project Enquiries">
+                        {showroomEnquiryFallbackTopics.map((topic) => (
+                          <option key={topic} value={topic}>
+                            {topic}
+                          </option>
+                        ))}
+                      </optgroup>
                       {offers.length > 0 && (
                         <optgroup label="Showroom Offers">
                           {offers.map((offer) => (
@@ -454,7 +419,7 @@ export default function ContactSection({
                     name="message"
                     rows={4}
                     required
-                    placeholder="Share room dimensions, preferred category, or service details"
+                    placeholder="Share your space size, preferred brand or TR capacity, and city (Ankleshwar / Bharuch / Gujarat)"
                     value={form.message}
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, message: e.target.value }))
@@ -468,7 +433,10 @@ export default function ContactSection({
                     role="alert"
                     className="flex items-start gap-2.5 rounded-control border border-danger bg-danger-bg px-4 py-3 text-sm text-danger"
                   >
-                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.5} />
+                    <AlertCircle
+                      className="h-4 w-4 shrink-0 mt-0.5"
+                      strokeWidth={1.5}
+                    />
                     <span>{errorMessage}</span>
                   </div>
                 )}
@@ -478,7 +446,10 @@ export default function ContactSection({
                     role="status"
                     className="flex items-start gap-2.5 rounded-control border border-success bg-success-bg px-4 py-3 text-sm text-success"
                   >
-                    <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.5} />
+                    <CheckCircle2
+                      className="h-4 w-4 shrink-0 mt-0.5"
+                      strokeWidth={1.5}
+                    />
                     <span>{successMessage}</span>
                   </div>
                 )}
@@ -493,7 +464,7 @@ export default function ContactSection({
                     <span>{submitting ? "Sending..." : "Submit enquiry"}</span>
                   </button>
 
-                  {whatsappDirectUrl && (
+                  {hasVerifiedWhatsApp() && whatsappDirectUrl && (
                     <a
                       href={whatsappDirectUrl}
                       target="_blank"

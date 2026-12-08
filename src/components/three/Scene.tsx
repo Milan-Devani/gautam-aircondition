@@ -1,29 +1,19 @@
-"use client";
+﻿"use client";
 
 import {
-  Component,
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-  type MutableRefObject,
-  type PointerEvent,
-  type ReactNode,
+  Component, Suspense, useEffect, useMemo, useRef, useState,
+  type MutableRefObject, type PointerEvent, type ReactNode,
 } from "react";
-import Image from "next/image";
-import { Canvas } from "@react-three/fiber";
-import {
-  ContactShadows,
-  Environment,
-  Lightformer,
-  useProgress,
-} from "@react-three/drei";
-import ACModel from "@/components/three/ACModel";
-import Airflow, { type ACLouverAngle } from "@/components/three/Airflow";
-import CameraRig from "@/components/three/CameraRig";
-import LoadingScreen from "@/components/ui/LoadingScreen";
-import type { ACCoolingMode } from "@/components/three/ACFan";
-import type { ACPartId } from "@/components/three/ACFilters";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Environment } from "@react-three/drei";
+import { ACESFilmicToneMapping, SRGBColorSpace, type WebGLRenderer } from "three";
+import ACModel from "./ACModel";
+import Airflow, { type ACLouverAngle } from "./Airflow";
+import CameraRig, { type ProductOrbit } from "./CameraRig";
+import ShowroomWorld, { preloadShowroom } from "./ShowroomWorld";
+import { easeBetween } from "@/components/animations/scrollTimelines";
+import type { ACCoolingMode } from "./ACFan";
+import type { ACPartId } from "./ACFilters";
 
 interface SceneProps {
   progressRef: MutableRefObject<number>;
@@ -32,235 +22,230 @@ interface SceneProps {
   coolingMode: ACCoolingMode;
   louverAngle: ACLouverAngle;
   manualExplode: boolean;
+  panelOverride: boolean | null;
+  cameraRevision: number;
   highlightedPart: ACPartId | null;
   onHoverPart: (part: ACPartId | null) => void;
   onSelectPart: (part: ACPartId) => void;
-  deviceTier: "mobile" | "tablet" | "desktop";
-  reducedMotion?: boolean;
-  onAnimationComplete?: () => void;
+  onAvailable: (available: boolean) => void;
 }
 
 class WebGLErrorBoundary extends Component<
-  { fallback: ReactNode; children: ReactNode },
-  { hasError: boolean }
+  { children: ReactNode; onAvailable: SceneProps["onAvailable"] }, { hasError: boolean }
 > {
-  constructor(props: { fallback: ReactNode; children: ReactNode }) {
-    super(props);
-    this.state = { hasError: false };
-  }
+  state = { hasError: false };
+  static getDerivedStateFromError() { return { hasError: true }; }
+  componentDidCatch() { this.props.onAvailable(false); }
+  render() { return this.state.hasError ? null : this.props.children; }
+}
 
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
+function softwareRenderer(renderer: WebGLRenderer) {
+  const context = renderer.getContext();
+  const info = context.getExtension("WEBGL_debug_renderer_info");
+  const name = info ? String(context.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+  return /swiftshader|llvmpipe|software rasterizer|basic render/i.test(name);
+}
 
-  render() {
-    if (this.state.hasError) {
-      return this.props.fallback;
+function FrameBudget({ compact }: { compact: boolean }) {
+  const setDpr = useThree((state) => state.setDpr);
+  const renderer = useThree((state) => state.gl);
+  const software = useMemo(() => softwareRenderer(renderer), [renderer]);
+  const maxDpr = Math.min(software ? .85 : compact ? 1.10 : 1.5, window.devicePixelRatio);
+  const sample = useRef({ time: 0, frames: 0, good: 0, dpr: maxDpr, first: true });
+  useEffect(() => {
+    sample.current = { time: 0, frames: 0, good: 0, dpr: maxDpr, first: true };
+    setDpr(maxDpr);
+  }, [maxDpr, setDpr]);
+
+  useFrame((_, delta) => {
+    const budget = sample.current;
+    if (document.hidden || delta > .25) return;
+    budget.time += delta;
+    budget.frames++;
+    if (budget.time < 1.20) return;
+    const fps = budget.frames / budget.time;
+    budget.time = 0;
+    budget.frames = 0;
+    if (budget.first) {
+      budget.first = false;
+      return;
     }
-    return this.props.children;
-  }
+    budget.good = fps >= 59 ? budget.good + 1 : 0;
+    const floor = compact || software ? .64 : .74;
+    const target = fps < 53 ? Math.min(maxDpr, Math.max(floor, budget.dpr - .14))
+      : budget.good >= 4 ? Math.min(maxDpr, budget.dpr + .10) : budget.dpr;
+    if (Math.abs(target - budget.dpr) > .015) {
+      budget.dpr = target;
+      budget.good = 0;
+      setDpr(target);
+    }
+  });
+
+  return null;
 }
 
-function CanvasProgressOverlay() {
-  const { active, progress } = useProgress();
-  if (!active) return null;
-  return <LoadingScreen progress={progress} />;
+function RendererReady({
+  onAvailable, progressRef,
+}: {
+  onAvailable: SceneProps["onAvailable"];
+  progressRef: SceneProps["progressRef"];
+}) {
+  const { gl, scene, camera } = useThree();
+  useFrame(() => {
+    gl.toneMappingExposure = .93 + easeBetween(progressRef.current, .132, .302) * .08;
+  }, -2);
+
+  useEffect(() => {
+    let live = true;
+    gl.compileAsync(scene, camera).then(
+      () => { if (live) onAvailable(true); },
+      () => { if (live) onAvailable(false); }
+    );
+    const contextLost = () => onAvailable(false);
+    gl.domElement.addEventListener("webglcontextlost", contextLost);
+    return () => {
+      live = false;
+      gl.domElement.removeEventListener("webglcontextlost", contextLost);
+    };
+  }, [gl, scene, camera, onAvailable]);
+
+  return null;
 }
 
-function WebGLFallbackVisual() {
+function ShowroomRender({
+  orbitRef, onSelectPart, ...props
+}: SceneProps & { orbitRef: MutableRefObject<ProductOrbit> }) {
+  const { size } = useThree();
+  const compact = size.width < 760;
   return (
-    <div className="relative h-full w-full overflow-hidden bg-paper-2">
-      <Image
-        src="/images/ac/split-ac.jpg"
-        alt="Gautam Aircondition wall-mounted split AC showcase"
-        fill
-        priority
-        className="object-cover"
-      />
-    </div>
+    <>
+      <color attach="background" args={["#c5d3dc"]} />
+      <fog attach="fog" args={["#c5d3dc", 22, 62]} />
+      <hemisphereLight args={["#f6f7fa", "#817160", .53]} />
+      <directionalLight position={[3.1, 6.8, 5.7]} intensity={1.47} color="#ffedd6" />
+      <pointLight position={[0.4, 3.04, -3.33]} intensity={41} distance={8.5} decay={2} color="#ffe5c3" />
+      <pointLight position={[0, 3.05, -7.5]} intensity={48} distance={8.8} decay={2} color="#fff0d8" />
+      <pointLight position={[1.33, 3.07, -12.61]} intensity={48} distance={8.5} decay={2} color="#ffe2b6" />
+      <Environment files="/models/showroom/studio.hdr" environmentIntensity={0.54} />
+      <ShowroomWorld progressRef={props.progressRef}>
+        <ACModel
+          progressRef={props.progressRef}
+          powerOn={props.powerOn}
+          coolingMode={props.coolingMode}
+          louverAngle={props.louverAngle}
+          manualExplode={props.manualExplode}
+          panelOverride={props.panelOverride}
+          highlightedPart={props.highlightedPart}
+          onHoverPart={props.onHoverPart}
+          onSelectPart={onSelectPart}
+        >
+          <Airflow
+            progressRef={props.progressRef}
+            powerOn={props.powerOn}
+            coolingMode={props.coolingMode}
+            louverAngle={props.louverAngle}
+            manualExplode={props.manualExplode || props.panelOverride === true}
+            deviceTier={compact ? "mobile" : "desktop"}
+          />
+        </ACModel>
+      </ShowroomWorld>
+      <CameraRig progressRef={props.progressRef} orbitRef={orbitRef} />
+      <FrameBudget compact={compact} />
+      <RendererReady progressRef={props.progressRef} onAvailable={props.onAvailable} />
+    </>
   );
 }
 
-export default function Scene({
-  progressRef,
-  isVisible,
-  powerOn,
-  coolingMode,
-  louverAngle,
-  manualExplode,
-  highlightedPart,
-  onHoverPart,
-  onSelectPart,
-  deviceTier,
-  reducedMotion = false,
-  onAnimationComplete,
-}: SceneProps) {
-  const [webGLSupported, setWebGLSupported] = useState(true);
-  const [canvasReady, setCanvasReady] = useState(false);
-
-  const dragOffsetRef = useRef({ yaw: 0, pitch: 0 });
-  const isDraggingRef = useRef(false);
-  const lastPointerRef = useRef({ x: 0, y: 0 });
+export default function Scene(props: SceneProps) {
+  const { progressRef, isVisible, cameraRevision, onSelectPart, onAvailable } = props;
+  const [supported, setSupported] = useState(false);
+  const orbitRef = useRef<ProductOrbit>({ yaw: 0, pitch: 0, dragging: false, anchor: 0 });
+  const startPointer = useRef<{ x: number; y: number; id: number } | null>(null);
+  const wasDragged = useRef(false);
 
   useEffect(() => {
+    let webgl: WebGL2RenderingContext | null = null;
     try {
-      const canvas = document.createElement("canvas");
-      const gl =
-        canvas.getContext("webgl2") ||
-        canvas.getContext("webgl") ||
-        canvas.getContext("experimental-webgl");
-      setWebGLSupported(Boolean(gl));
+      const probe = document.createElement("canvas");
+      probe.width = probe.height = 1;
+      webgl = probe.getContext("webgl2");
     } catch {
-      setWebGLSupported(false);
+      // Drivers can reject creating a context even when the API is present.
     }
-  }, []);
+    if (!webgl) {
+      onAvailable(false);
+      return;
+    }
+    webgl.getExtension("WEBGL_lose_context")?.loseContext();
+    preloadShowroom();
+    setSupported(true);
+  }, [onAvailable]);
+  useEffect(() => {
+    orbitRef.current = { yaw: 0, pitch: 0, dragging: false, anchor: progressRef.current };
+  }, [cameraRevision, progressRef]);
 
-  if (!webGLSupported) {
-    return <WebGLFallbackVisual />;
-  }
-
-  const isMobile = deviceTier === "mobile";
-  const isTablet = deviceTier === "tablet";
-
-  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    isDraggingRef.current = true;
-    lastPointerRef.current = { x: e.clientX, y: e.clientY };
+  const beginDrag = (event: PointerEvent<HTMLDivElement>) => {
+    if (!event.isPrimary || event.button !== 0 || progressRef.current < .61) return;
+    wasDragged.current = false;
+    startPointer.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    orbitRef.current.anchor = progressRef.current;
   };
 
-  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current) return;
-    const dx = e.clientX - lastPointerRef.current.x;
-    const dy = e.clientY - lastPointerRef.current.y;
-    lastPointerRef.current = { x: e.clientX, y: e.clientY };
-
-    dragOffsetRef.current.yaw = Math.min(
-      0.48,
-      Math.max(-0.48, dragOffsetRef.current.yaw - dx * 0.0022)
-    );
-    dragOffsetRef.current.pitch = Math.min(
-      0.22,
-      Math.max(-0.22, dragOffsetRef.current.pitch + dy * 0.0018)
-    );
+  const moveDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const pointer = startPointer.current;
+    if (!pointer || event.pointerId !== pointer.id) return;
+    const dx = event.clientX - pointer.x;
+    const dy = event.clientY - pointer.y;
+    const orbit = orbitRef.current;
+    if (!orbit.dragging && Math.hypot(dx, dy) < 5) return;
+    if (!orbit.dragging) {
+      orbit.dragging = true;
+      wasDragged.current = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    orbit.yaw = Math.max(-.49, Math.min(.49, orbit.yaw - dx * .005));
+    orbit.pitch = Math.max(-.21, Math.min(.24, orbit.pitch + dy * .004));
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
   };
 
-  const handlePointerUp = () => {
-    isDraggingRef.current = false;
+  const finishDrag = () => {
+    startPointer.current = null;
+    orbitRef.current.dragging = false;
   };
+
+  if (!supported) return null;
 
   return (
-    <WebGLErrorBoundary fallback={<WebGLFallbackVisual />}>
+    <WebGLErrorBoundary onAvailable={onAvailable}>
       <div
-        className="relative h-full w-full select-none cursor-grab active:cursor-grabbing"
+        className="h-full w-full select-none"
+        role="group"
+        aria-label="Live 3D showroom"
         style={{ touchAction: "pan-y" }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerLeave={handlePointerUp}
-        onPointerCancel={handlePointerUp}
+        onPointerDown={beginDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onPointerLeave={finishDrag}
+        onLostPointerCapture={finishDrag}
       >
-        {!canvasReady && <LoadingScreen progress={35} />}
-
         <Canvas
           frameloop={isVisible ? "always" : "never"}
-          shadows={deviceTier === "desktop"}
-          dpr={isMobile ? [1, 1.35] : [1, 1.85]}
-          camera={{
-            position: [0, 0.14, isMobile ? 4.65 : isTablet ? 4.5 : 4.45],
-            fov: isMobile ? 40 : 34,
+          camera={{ position: [0, 1.78, 9.65], fov: 42, near: .075, far: 68 }}
+          dpr={1}
+          gl={{ alpha: false, antialias: true, powerPreference: "high-performance" }}
+          onCreated={({ gl }) => {
+            gl.toneMapping = ACESFilmicToneMapping;
+            gl.outputColorSpace = SRGBColorSpace;
           }}
-          gl={{
-            antialias: !isMobile,
-            alpha: true,
-            powerPreference: "high-performance",
-          }}
-          onCreated={() => setCanvasReady(true)}
         >
           <Suspense fallback={null}>
-            <ambientLight intensity={0.72} color="#f8fafc" />
-            <directionalLight
-              position={[4, 6, 5]}
-              intensity={1.4}
-              color="#f8fafc"
-              castShadow={deviceTier === "desktop"}
-              shadow-mapSize={[1024, 1024]}
-            />
-            <pointLight position={[-5, 2, 4]} intensity={0.78} color="#0ea5e9" />
-            <pointLight position={[5, -2, 3]} intensity={0.5} color="#bae6fd" />
-
-            {!isMobile && (
-              <Environment resolution={128}>
-                <group rotation={[-Math.PI / 3, 0, 0]}>
-                  <Lightformer
-                    form="rect"
-                    intensity={2.4}
-                    position={[0, 4, -3]}
-                    scale={[10, 4, 1]}
-                    color="#f8fafc"
-                  />
-                  <Lightformer
-                    form="ring"
-                    intensity={1.5}
-                    position={[-5, 1, 2]}
-                    scale={4}
-                    color="#38bdf8"
-                  />
-                  <Lightformer
-                    form="rect"
-                    intensity={1.15}
-                    position={[5, -2, 3]}
-                    scale={[6, 3, 1]}
-                    color="#e0f2fe"
-                  />
-                </group>
-              </Environment>
-            )}
-
-            <CameraRig
-              progressRef={progressRef}
-              dragOffsetRef={dragOffsetRef}
-              isMobile={isMobile}
-              isTablet={isTablet}
-              reducedMotion={reducedMotion}
-            />
-
-            <ACModel
-              progressRef={progressRef}
-              powerOn={powerOn}
-              coolingMode={coolingMode}
-              louverAngle={louverAngle}
-              manualExplode={manualExplode}
-              highlightedPart={highlightedPart}
-              onHoverPart={onHoverPart}
-              onSelectPart={onSelectPart}
-              deviceTier={deviceTier}
-              reducedMotion={reducedMotion}
-              onAnimationComplete={onAnimationComplete}
-            />
-
-            <Airflow
-              progressRef={progressRef}
-              powerOn={powerOn}
-              coolingMode={coolingMode}
-              louverAngle={louverAngle}
-              manualExplode={manualExplode}
-              deviceTier={deviceTier}
-              reducedMotion={reducedMotion}
-            />
-
-            {!isMobile && (
-              <ContactShadows
-                position={[0, -1.2, 0]}
-                opacity={0.22}
-                scale={8}
-                blur={2.2}
-                far={4}
-                color="#0c2b52"
-              />
-            )}
+            <ShowroomRender {...props} orbitRef={orbitRef} onSelectPart={(part) => {
+              if (!wasDragged.current && progressRef.current >= .61) onSelectPart(part);
+            }} />
           </Suspense>
         </Canvas>
-
-        <CanvasProgressOverlay />
       </div>
     </WebGLErrorBoundary>
   );

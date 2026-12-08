@@ -9,9 +9,10 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildPageMetadata({
-  title: "Contact Gautam Aircondition | Product & Business Enquiries",
+  title:
+    "Contact Gautam Air Condition | Ankleshwar & Bharuch Branch Enquiries",
   description:
-    "Send Gautam Aircondition an enquiry to confirm current product availability, pricing, showroom location, or other business details.",
+    "Contact Gautam Air Condition in Ankleshwar (Crystal Plaza, Valiya Road, +91 97248 24327) or Bharuch (Bhagvati Enclave, Near ABC Circle, +91 81413 61515) for AC Sales, Installation, Repairing & AMC.",
   path: "/contact",
 });
 
@@ -33,7 +34,9 @@ export default function ContactPage({
 
       <div className="container-shell">
         <Breadcrumbs items={[{ label: "Contact Us" }]} />
-        <h1 className="sr-only">Contact Gautam Aircondition</h1>
+        <h1 className="sr-only">
+          Contact Gautam Air Condition — Ankleshwar &amp; Bharuch Branches
+        </h1>
       </div>
 
       <ContactSection defaultInterest={defaultInterest} />

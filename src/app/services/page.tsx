@@ -4,7 +4,7 @@ import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import JsonLd from "@/components/ui/JsonLd";
 import ContactSection from "@/components/sections/ContactSection";
 import { services } from "@/data/services";
-import { buildWhatsAppUrl } from "@/data/business";
+import { buildWhatsAppUrl, businessConfig } from "@/data/business";
 import {
   buildBreadcrumbJsonLd,
   buildPageMetadata,
@@ -12,9 +12,10 @@ import {
 } from "@/lib/seo";
 
 export const metadata = buildPageMetadata({
-  title: "AC Service Availability & Enquiries | Gautam Aircondition",
+  title:
+    "AC Sales, Installation, Repairing & AMC Services | Gautam Air Condition",
   description:
-    "Contact Gautam Aircondition to confirm which air-conditioning services are currently available.",
+    "Professional AC Sales, Split/Cassette/AHU/VRV/VRF/Ducted Installation with complete piping, fast Repairing, and Annual Maintenance Contracts (AMC) in Ankleshwar, Bharuch & Gujarat.",
   path: "/services",
 });
 
@@ -36,10 +37,12 @@ export default function ServicesPage() {
 
         <div className="max-w-2xl mb-12">
           <h1 className="text-4xl font-medium tracking-[-0.025em] text-ink sm:text-5xl leading-[1.08]">
-            Air-conditioning support and service enquiries.
+            AC Sales, Installation, Repairing &amp; AMC.
           </h1>
           <p className="mt-4 text-lg text-ink-2 leading-relaxed">
-            Contact Gautam Aircondition to confirm installation, cleaning, maintenance, or repair availability for your unit.
+            Our 30 trained technicians deliver complete air conditioning support
+            across Ankleshwar, Bharuch, and the Gujarat industrial belt — from
+            home Split ACs to industrial VRV / VRF, AHU, and ducted systems.
           </p>
         </div>
 
@@ -47,7 +50,7 @@ export default function ServicesPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {services.map((service) => {
               const whatsappHref = buildWhatsAppUrl(
-                `Hello Gautam Aircondition, I would like to book ${service.title}.`
+                `Hello ${businessConfig.name}, I would like to book ${service.title}.`
               );
 
               return (
@@ -109,7 +112,8 @@ export default function ServicesPage() {
                 Confirm service availability
               </h2>
               <p className="mt-2 max-w-xl text-sm text-ink-2">
-                Send your AC type, location, and requirement below so the showroom can confirm scheduling and support.
+                Send your AC type, location, and requirement below so our team
+                can confirm scheduling and support.
               </p>
             </div>
             <Link
@@ -122,7 +126,7 @@ export default function ServicesPage() {
         )}
       </section>
 
-      <ContactSection defaultInterest="Service Availability" />
+      <ContactSection defaultInterest="Installation" />
     </main>
   );
 }

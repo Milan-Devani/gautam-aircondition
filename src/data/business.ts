@@ -11,13 +11,64 @@ export interface SocialLinks {
   youtube?: string;
 }
 
+export interface BranchInfo {
+  id: string;
+  name: string;
+  streetAddress: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  phoneDisplay: string;
+  phoneHref: string;
+  whatsappNumber: string;
+  email: string;
+}
+
+export interface CompanyStat {
+  value: string;
+  label: string;
+  aboutLabel: string;
+  detail: string;
+}
+
+export interface SectorItem {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export interface ClientItem {
+  name: string;
+  sector: string;
+}
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
 export interface BusinessConfig {
   name: string;
   legalName: string;
   tagline: string;
+  establishedYear: string;
   description: string;
+  aboutSummary: string[];
+  vision: string;
+  mission: string;
   siteUrl: string;
   logoPath: string;
+  serviceAreas: string[];
+  stats: CompanyStat[];
+  sectors: SectorItem[];
+  branches: BranchInfo[];
+  clients: {
+    headline: string;
+    description: string;
+    industries: string[];
+    items: ClientItem[];
+  };
   contact: {
     streetAddress: string;
     city: string;
@@ -41,39 +92,164 @@ export interface BusinessConfig {
   };
 }
 
-/**
- * Centralized Business Content Configuration
- * Replace empty strings with verified showroom details (or set via environment variables)
- * before publishing to production. Unconfigured fields gracefully fall back to safe
- * placeholder UI states and are omitted from structured data.
- */
+const ankleshwarPhone =
+  process.env.NEXT_PUBLIC_BUSINESS_PHONE || "+91 97248 24327";
+
 export const businessConfig: BusinessConfig = {
-  name: "Gautam Aircondition",
-  legalName: "Gautam Aircondition",
-  tagline: "Experience the Perfect Climate.",
+  name: "Gautam Air Condition",
+  legalName: "Gautam Air Condition",
+  tagline: "The Total Cooling Solution",
+  establishedYear: "2018",
   description:
-    "Air conditioning showroom and cooling solutions provider. Contact Gautam Aircondition to confirm available products, services, and business details.",
-  siteUrl:
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    (process.env.NODE_ENV === "development" ? "http://localhost:3000" : ""),
-  logoPath: "/images/logo/gautam-logo.svg",
-  contact: {
-    streetAddress: process.env.NEXT_PUBLIC_BUSINESS_ADDRESS || "",
-    city: process.env.NEXT_PUBLIC_BUSINESS_CITY || "",
-    state: process.env.NEXT_PUBLIC_BUSINESS_STATE || "",
-    postalCode: process.env.NEXT_PUBLIC_BUSINESS_POSTAL || "",
-    country: "IN",
-    phoneDisplay: process.env.NEXT_PUBLIC_BUSINESS_PHONE || "",
-    phoneHref: process.env.NEXT_PUBLIC_BUSINESS_PHONE
-      ? `tel:${process.env.NEXT_PUBLIC_BUSINESS_PHONE.replace(/[^+\d]/g, "")}`
-      : "",
-    whatsappNumber: (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/\D/g, ""),
-    email: process.env.NEXT_PUBLIC_BUSINESS_EMAIL || "",
-  },
-  hours: [
-    // Add verified operating hours when ready, e.g.:
-    // { days: "Monday - Saturday", hours: "10:00 AM - 8:00 PM" },
+    "Gautam Air Condition is a complete air conditioning solutions company established in 2018, serving Ankleshwar, Bharuch and the Gujarat industrial belt with AC Sales, Installation, Repairing, and AMC.",
+  aboutSummary: [
+    "Gautam Air Condition is a complete air conditioning solutions company, established in 2018 and serving customers across Ankleshwar, Bharuch and the wider Gujarat industrial belt. Under our tagline, The Total Cooling Solution, we take care of everything a customer needs: supply of leading-brand equipment, professional installation, timely repair and long-term maintenance.",
+    "From a single split AC in a home to large VRV / VRF systems, AHU units and duct systems for factories, offices and commercial establishments, our trained technician team delivers dependable work with strong after-sales support.",
   ],
+  vision:
+    "TEAM GAUTAM has a vision of leadership in each of our businesses. Technology, customer satisfaction and sustainability are our guiding principles. We aim to come first in the customer's mind as the most trusted air conditioning solution provider.",
+  mission:
+    "To establish the GAUTAM brand as a brand of trust and confidence that customers believe in. To provide best-in-class products, solutions and services with consistency, and to keep improving the knowledge of our people.",
+  siteUrl:
+    process.env.NEXT_PUBLIC_SITE_URL || "https://www.gautamaircondition.in",
+  logoPath: "/images/logo/gautam-logo.svg",
+  serviceAreas: [
+    "Ankleshwar",
+    "Bharuch",
+    "Gujarat Industrial Belt",
+    "Gujarat",
+  ],
+  stats: [
+    {
+      value: "2018",
+      label: "Established",
+      aboutLabel: "Established",
+      detail: "Serving Ankleshwar, Bharuch & Gujarat",
+    },
+    {
+      value: "30",
+      label: "Technicians",
+      aboutLabel: "Technician Team",
+      detail: "Trained installation & service team",
+    },
+    {
+      value: "4000+",
+      label: "Clients",
+      aboutLabel: "Client Base",
+      detail: "Happy residential & industrial clients",
+    },
+    {
+      value: "156+",
+      label: "Projects",
+      aboutLabel: "Projects Done",
+      detail: "VRV/VRF, AHU & ducted completions",
+    },
+  ],
+  sectors: [
+    {
+      id: "commercial",
+      title: "Commercial",
+      description: "Offices, showrooms, restaurants and retail spaces",
+    },
+    {
+      id: "industrial",
+      title: "Industrial",
+      description: "Plants, factories, laboratories and process areas",
+    },
+    {
+      id: "residential",
+      title: "Residential",
+      description: "Homes, apartments and villas",
+    },
+    {
+      id: "duct-system",
+      title: "Duct System",
+      description: "Centralised ducted cooling for large spaces",
+    },
+  ],
+  branches: [
+    {
+      id: "ankleshwar",
+      name: "Ankleshwar Branch",
+      streetAddress: "G-15, Crystal Plaza, Opp. Sanatan School, Valiya Road",
+      city: "Ankleshwar",
+      state: "Gujarat",
+      postalCode: "393001",
+      country: "IN",
+      phoneDisplay: "+91 97248 24327",
+      phoneHref: "tel:+919724824327",
+      whatsappNumber: "919724824327",
+      email: "gautamac.ank@gmail.com",
+    },
+    {
+      id: "bharuch",
+      name: "Bharuch Branch",
+      streetAddress: "05, Bhagvati Enclave, Opp. D-Mart, Near ABC Circle",
+      city: "Bharuch",
+      state: "Gujarat",
+      postalCode: "392002",
+      country: "IN",
+      phoneDisplay: "+91 81413 61515",
+      phoneHref: "tel:+918141361515",
+      whatsappNumber: "918141361515",
+      email: "gautamac.bh@gmail.com",
+    },
+  ],
+  clients: {
+    headline: "Our Satisfied Clients",
+    description:
+      "Trusted by leading companies across chemicals, pharma, agro, manufacturing, infrastructure, banking and hospitality.",
+    industries: [
+      "Chemicals",
+      "Pharma",
+      "Agro",
+      "Manufacturing",
+      "Infrastructure",
+      "Banking",
+      "Hospitality",
+    ],
+    items: [
+      { name: "MRF", sector: "Manufacturing" },
+      { name: "L&T (Larsen & Toubro)", sector: "Infrastructure" },
+      { name: "Godrej", sector: "Manufacturing" },
+      { name: "SRF", sector: "Chemicals" },
+      { name: "Yokohama ATG", sector: "Manufacturing" },
+      { name: "Aarti Industries", sector: "Chemicals" },
+      { name: "Rallis India Limited (A TATA Enterprise)", sector: "Agro" },
+      { name: "Alkyl Amines Chemicals Limited", sector: "Chemicals" },
+      { name: "Hikal", sector: "Pharma & Chemicals" },
+      { name: "Deepak Chem Tech", sector: "Chemicals" },
+      { name: "Gharda Chemicals", sector: "Chemicals & Agro" },
+      { name: "BCC (Bharat Crop Care)", sector: "Agro" },
+      { name: "Arrow Greentech Ltd.", sector: "Manufacturing" },
+      { name: "Unitop Group", sector: "Chemicals" },
+      { name: "Krishi India Corporation Limited", sector: "Agro" },
+      { name: "Bectochem Lödige", sector: "Process Technology" },
+      { name: "Fosroc", sector: "Infrastructure" },
+      { name: "Cohance Lifesciences", sector: "Pharma" },
+      { name: "Acutaas", sector: "Chemicals" },
+      { name: "Kalupur Bank", sector: "Banking" },
+      { name: "William John's Pizza", sector: "Hospitality" },
+      { name: "SBI (State Bank of India)", sector: "Banking" },
+      { name: "Avantor", sector: "Pharma & Life Sciences" },
+    ],
+  },
+  contact: {
+    streetAddress:
+      process.env.NEXT_PUBLIC_BUSINESS_ADDRESS ||
+      "G-15, Crystal Plaza, Opp. Sanatan School, Valiya Road",
+    city: process.env.NEXT_PUBLIC_BUSINESS_CITY || "Ankleshwar",
+    state: process.env.NEXT_PUBLIC_BUSINESS_STATE || "Gujarat",
+    postalCode: process.env.NEXT_PUBLIC_BUSINESS_POSTAL || "393001",
+    country: "IN",
+    phoneDisplay: ankleshwarPhone,
+    phoneHref: `tel:${ankleshwarPhone.replace(/[^+\d]/g, "")}`,
+    whatsappNumber: (
+      process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919724824327"
+    ).replace(/\D/g, ""),
+    email: process.env.NEXT_PUBLIC_BUSINESS_EMAIL || "gautamac.ank@gmail.com",
+  },
+  hours: [],
   googleMapsUrl: process.env.NEXT_PUBLIC_GOOGLE_MAPS_URL || "",
   googleBusinessProfileUrl: process.env.NEXT_PUBLIC_GBP_URL || "",
   googleReviewUrl: process.env.NEXT_PUBLIC_GOOGLE_REVIEW_URL || "",
@@ -91,73 +267,106 @@ export const businessConfig: BusinessConfig = {
 };
 
 export function hasVerifiedAddress(): boolean {
-  return Boolean(businessConfig.contact.streetAddress && businessConfig.contact.city);
+  return Boolean(
+    businessConfig.contact.streetAddress && businessConfig.contact.city
+  );
 }
 
 export function hasVerifiedPhone(): boolean {
-  return Boolean(businessConfig.contact.phoneDisplay && businessConfig.contact.phoneHref);
+  return Boolean(
+    businessConfig.contact.phoneDisplay && businessConfig.contact.phoneHref
+  );
 }
 
 export function hasVerifiedWhatsApp(): boolean {
   return businessConfig.contact.whatsappNumber.length >= 10;
 }
 
-export function buildWhatsAppUrl(message?: string): string | null {
-  if (!hasVerifiedWhatsApp()) return null;
+export function buildWhatsAppUrl(
+  message?: string,
+  phoneNumber?: string
+): string | null {
+  const target = (
+    phoneNumber || businessConfig.contact.whatsappNumber
+  ).replace(/\D/g, "");
+  if (target.length < 10) return null;
   const text =
     message ||
-    "Hello Gautam Aircondition, I am interested in your AC products. Please share more details.";
-  return `https://wa.me/${businessConfig.contact.whatsappNumber}?text=${encodeURIComponent(text)}`;
+    "Hello Gautam Air Condition, I am interested in your AC products and services. Please share more details.";
+  return `https://wa.me/${target}?text=${encodeURIComponent(text)}`;
 }
+
+export const sizingFaqs: FaqItem[] = [
+  {
+    question: "Which cities and industrial areas does Gautam Air Condition serve?",
+    answer:
+      "Established in 2018, Gautam Air Condition serves Ankleshwar, Bharuch, and the wider Gujarat industrial belt from our two branches at Valiya Road (Ankleshwar) and Near ABC Circle (Bharuch).",
+  },
+  {
+    question: "Which air conditioner brands and Split AC capacities do you offer?",
+    answer:
+      "We supply and install 12 leading brands: Daikin, Mitsubishi Electric, Blue Star, Cruise, O General, Carrier, Midea, Mitsubishi Heavy Duty, Voltas, Samsung, Toshiba, and Panasonic. Split AC capacities range from 1.0 TR to 3.0 TR, including Daikin (1.0/1.5/1.8/2.0 TR), O General (1.0/1.5/2.0/2.5/3.0 TR), Mitsubishi Heavy Duty (1.1/1.3/1.6/2.2 TR), and Panasonic, Cruise, Midea & Blue Star (1.0/1.5/2.0 TR).",
+  },
+  {
+    question: "Do you handle commercial and industrial systems like VRV / VRF, Ducted, Package & Chiller units?",
+    answer:
+      "Yes. Alongside residential Split ACs, we supply and install 1-Way and 4-Way Cassette ACs (1.5 to 4.0 TR), Ceiling Mounted Concealed ACs (1.5 to 4.0 TR), Ceiling Mounted Ductable ACs (5.5 to 22 TR), Floor Mounted Package ACs (5.5 to 22.0 TR), VRV & VRF multi-zone systems, AHU units, and Air Cooled Chiller Units.",
+  },
+  {
+    question: "What services and AMC support do your 30 technicians provide?",
+    answer:
+      "Under The Total Cooling Solution, we cover AC Sales, Professional Installation (including complete under-piping and ducting), quick Repairing for all major brands, and Annual Maintenance Contracts (AMC) for homes, offices, and industrial plants.",
+  },
+];
 
 export const whyChooseUsBenefits = [
   {
-    id: "quality-products",
-    title: "Product Information",
+    id: "established-2018",
+    title: "Established in 2018",
     description:
-      "Ask about current models, verified specifications, and product availability.",
+      "Complete air conditioning solutions serving Ankleshwar, Bharuch, and the wider Gujarat industrial belt.",
     iconName: "ShieldCheck",
   },
   {
-    id: "trusted-brands",
-    title: "Brand Availability",
+    id: "trained-technicians",
+    title: "30 Trained Technicians",
     description:
-      "Confirm which manufacturers and models are currently available from the showroom.",
-    iconName: "Award",
-  },
-  {
-    id: "expert-guidance",
-    title: "Cooling Options",
-    description:
-      "Share your space and usage requirements when asking about a suitable AC category.",
-    iconName: "Compass",
-  },
-  {
-    id: "competitive-pricing",
-    title: "Current Pricing",
-    description:
-      "Request a current quote for the model and options you are considering.",
-    iconName: "BadgeIndianRupee",
-  },
-  {
-    id: "professional-service",
-    title: "Service Availability",
-    description:
-      "Ask which installation or maintenance services are currently offered.",
+      "Dedicated field team delivering clean installation, under-piping, fault diagnosis, and after-sales support.",
     iconName: "Wrench",
   },
   {
-    id: "customer-support",
-    title: "Enquiries",
+    id: "happy-clients",
+    title: "4000+ Happy Clients",
     description:
-      "Contact the showroom with questions about products, availability, or business details.",
+      "Trusted by homes and leading enterprises across chemicals, pharma, agro, manufacturing, banking, and hospitality.",
     iconName: "Headphones",
   },
   {
-    id: "complete-solutions",
-    title: "Residential & Commercial",
+    id: "projects-done",
+    title: "156+ Projects Completed",
     description:
-      "Ask about cooling product categories for a home, workplace, or other space.",
+      "Proven delivery across residential villas, offices, showrooms, plants, factories, and process cooling areas.",
+    iconName: "Compass",
+  },
+  {
+    id: "leading-brands",
+    title: "12 Global AC Brands",
+    description:
+      "Authorized supply across Daikin, Mitsubishi Electric & Heavy Duty, O General, Blue Star, Carrier, Voltas, Samsung, Toshiba, Panasonic, Cruise, and Midea.",
+    iconName: "Award",
+  },
+  {
+    id: "total-cooling",
+    title: "Sales to Long-Term AMC",
+    description:
+      "Single-point responsibility covering AC Sales, Installation, Repairing, and Annual Maintenance Contracts.",
+    iconName: "BadgeIndianRupee",
+  },
+  {
+    id: "full-system-range",
+    title: "Home to Industrial Range",
+    description:
+      "Split, 1-Way & 4-Way Cassette, Concealed, Ductable, Floor Package, VRV / VRF, AHU, and Air Cooled Chillers.",
     iconName: "Snowflake",
   },
 ] as const;

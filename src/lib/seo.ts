@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { brands } from "@/data/brands";
 import {
   businessConfig,
-  hasVerifiedAddress,
   hasVerifiedPhone,
+  sizingFaqs,
 } from "@/data/business";
 import type { ProductItem } from "@/data/products";
-import type { ServiceItem } from "@/data/services";
+import { services, type ServiceItem } from "@/data/services";
 import type { VerifiedReview } from "@/data/testimonials";
 
 interface MetadataInput {
@@ -30,31 +31,48 @@ export function buildPageMetadata({
     : undefined;
 
   const defaultKeywords = [
+    "Gautam Air Condition",
     "Gautam Aircondition",
-    "AC showroom",
-    "air conditioner showroom",
-    "AC dealer",
-    "air conditioning solutions",
-    "AC product categories",
+    "The Total Cooling Solution",
+    "AC dealer Ankleshwar",
+    "AC dealer Bharuch",
+    "AC installation Ankleshwar",
+    "AC installation Bharuch",
+    "AC repair Ankleshwar",
+    "AC repair Bharuch",
+    "AC AMC Ankleshwar Bharuch",
+    "VRV VRF system Gujarat",
+    "Air Cooled Chiller Ankleshwar",
+    "Ductable AC Bharuch",
+    "Cassette AC Ankleshwar",
+    "Split AC dealer Gujarat",
+    "Daikin AC Ankleshwar",
+    "O General AC Bharuch",
+    "Mitsubishi Heavy Duty AC Gujarat",
   ];
-
-  if (businessConfig.contact.city) {
-    defaultKeywords.push(
-      `air conditioner shop in ${businessConfig.contact.city}`,
-      `AC showroom in ${businessConfig.contact.city}`
-    );
-  }
 
   return {
     title,
     description,
     keywords: Array.from(new Set([...defaultKeywords, ...keywords])),
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-video-preview": -1,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
+    },
     ...(fullUrl ? { alternates: { canonical: fullUrl } } : {}),
     openGraph: {
       title,
       description,
       ...(fullUrl ? { url: fullUrl } : {}),
       siteName: businessConfig.name,
+      locale: "en_IN",
       type: "website",
       ...(baseUrl
         ? {
@@ -88,13 +106,40 @@ export function buildOrganizationJsonLd() {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: businessConfig.name,
+    alternateName: ["Gautam Aircondition", "TEAM GAUTAM"],
+    slogan: businessConfig.tagline,
+    foundingDate: businessConfig.establishedYear,
     ...(baseUrl
       ? { url: baseUrl, logo: `${baseUrl}${businessConfig.logoPath}` }
       : {}),
     description: businessConfig.description,
+    numberOfEmployees: {
+      "@type": "QuantitativeValue",
+      value: 30,
+    },
+    areaServed: businessConfig.serviceAreas,
+    contactPoint: businessConfig.branches.map((branch) => ({
+      "@type": "ContactPoint",
+      contactType: "sales and customer service",
+      name: branch.name,
+      telephone: branch.phoneDisplay,
+      email: branch.email,
+      areaServed: branch.city,
+      availableLanguage: ["English", "Gujarati", "Hindi"],
+    })),
+    brand: brands
+      .filter((b) => b.isActive)
+      .map((brand) => ({
+        "@type": "Brand",
+        name: brand.name,
+      })),
     ...(sameAs.length > 0 ? { sameAs } : {}),
-    ...(hasVerifiedPhone() ? { telephone: businessConfig.contact.phoneDisplay } : {}),
-    ...(businessConfig.contact.email ? { email: businessConfig.contact.email } : {}),
+    ...(hasVerifiedPhone()
+      ? { telephone: businessConfig.contact.phoneDisplay }
+      : {}),
+    ...(businessConfig.contact.email
+      ? { email: businessConfig.contact.email }
+      : {}),
   };
 }
 
@@ -106,57 +151,91 @@ export function buildWebsiteJsonLd() {
     name: businessConfig.name,
     ...(baseUrl ? { url: baseUrl } : {}),
     description: businessConfig.description,
+    inLanguage: "en-IN",
   };
 }
 
 export function buildLocalBusinessJsonLd(reviews: VerifiedReview[] = []) {
   const baseUrl = businessConfig.siteUrl.replace(/\/$/, "");
-  const data: Record<string, unknown> = {
+
+  return businessConfig.branches.map((branch, idx) => {
+    const data: Record<string, unknown> = {
+      "@context": "https://schema.org",
+      "@type": "HVACBusiness",
+      "@id": baseUrl ? `${baseUrl}/#${branch.id}` : `#${branch.id}`,
+      name: `${businessConfig.name} — ${branch.name}`,
+      description: businessConfig.description,
+      slogan: businessConfig.tagline,
+      foundingDate: businessConfig.establishedYear,
+      ...(baseUrl
+        ? {
+            url: baseUrl,
+            image: `${baseUrl}/images/showroom/hero-og.jpg`,
+            logo: `${baseUrl}${businessConfig.logoPath}`,
+          }
+        : {}),
+      telephone: branch.phoneDisplay,
+      email: branch.email,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: branch.streetAddress,
+        addressLocality: branch.city,
+        addressRegion: branch.state,
+        postalCode: branch.postalCode,
+        addressCountry: branch.country,
+      },
+      areaServed: businessConfig.serviceAreas,
+      hasOfferCatalog: {
+        "@type": "OfferCatalog",
+        name: "Air Conditioning Sales & Services",
+        itemListElement: services.map((svc) => ({
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Service",
+            name: svc.title,
+            description: svc.shortDescription,
+          },
+        })),
+      },
+    };
+
+    if (idx === 0 && businessConfig.googleMapsUrl) {
+      data.hasMap = businessConfig.googleMapsUrl;
+    }
+
+    if (businessConfig.hours.length > 0) {
+      data.openingHours = businessConfig.hours.map(
+        (entry) => `${entry.days} ${entry.hours}`
+      );
+    }
+
+    if (reviews.length > 0) {
+      const avg =
+        reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length;
+      data.aggregateRating = {
+        "@type": "AggregateRating",
+        ratingValue: Number(avg.toFixed(1)),
+        reviewCount: reviews.length,
+      };
+    }
+
+    return data;
+  });
+}
+
+export function buildFaqJsonLd() {
+  return {
     "@context": "https://schema.org",
-    "@type": "HVACBusiness",
-    name: businessConfig.name,
-    ...(baseUrl ? { url: baseUrl } : {}),
-    description: businessConfig.description,
+    "@type": "FAQPage",
+    mainEntity: sizingFaqs.map((faq) => ({
+      "@type": "Question",
+      name: faq.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: faq.answer,
+      },
+    })),
   };
-
-  if (hasVerifiedPhone()) {
-    data.telephone = businessConfig.contact.phoneDisplay;
-  }
-
-  if (businessConfig.contact.email) {
-    data.email = businessConfig.contact.email;
-  }
-
-  if (hasVerifiedAddress()) {
-    data.address = {
-      "@type": "PostalAddress",
-      streetAddress: businessConfig.contact.streetAddress,
-      addressLocality: businessConfig.contact.city,
-      addressRegion: businessConfig.contact.state,
-      postalCode: businessConfig.contact.postalCode,
-      addressCountry: businessConfig.contact.country,
-    };
-  }
-
-  if (businessConfig.googleMapsUrl) {
-    data.hasMap = businessConfig.googleMapsUrl;
-  }
-
-  if (businessConfig.hours.length > 0) {
-    data.openingHours = businessConfig.hours.map((entry) => `${entry.days} ${entry.hours}`);
-  }
-
-  if (reviews.length > 0) {
-    const avg =
-      reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length;
-    data.aggregateRating = {
-      "@type": "AggregateRating",
-      ratingValue: Number(avg.toFixed(1)),
-      reviewCount: reviews.length,
-    };
-  }
-
-  return data;
 }
 
 export function buildBreadcrumbJsonLd(
@@ -182,7 +261,7 @@ export function buildProductJsonLd(product: ProductItem) {
   return {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: `${product.brand} ${product.modelName}`,
+    name: product.modelName,
     description: product.tagline,
     category: product.category,
     ...(baseUrl ? { image: `${baseUrl}${product.image}` } : {}),
@@ -190,7 +269,40 @@ export function buildProductJsonLd(product: ProductItem) {
       "@type": "Brand",
       name: product.brand,
     },
+    additionalProperty: [
+      {
+        "@type": "PropertyValue",
+        name: "Cooling Capacity",
+        value: product.coolingCapacityLabel,
+      },
+      ...product.specifications.map((spec) => ({
+        "@type": "PropertyValue",
+        name: spec.label,
+        value: spec.value,
+      })),
+    ],
     ...(baseUrl ? { url: `${baseUrl}/products/${product.slug}` } : {}),
+  };
+}
+
+export function buildProductListJsonLd(
+  items: ProductItem[],
+  listName: string,
+  path: string
+) {
+  const baseUrl = businessConfig.siteUrl.replace(/\/$/, "");
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: listName,
+    ...(baseUrl ? { url: `${baseUrl}${path}` } : {}),
+    numberOfItems: items.length,
+    itemListElement: items.map((item, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: item.modelName,
+      ...(baseUrl ? { url: `${baseUrl}/products/${item.slug}` } : {}),
+    })),
   };
 }
 
@@ -202,6 +314,7 @@ export function buildServiceJsonLd(service: ServiceItem) {
     name: service.title,
     description: service.detailedDescription,
     serviceType: service.title,
+    areaServed: businessConfig.serviceAreas,
     provider: {
       "@type": "HVACBusiness",
       name: businessConfig.name,

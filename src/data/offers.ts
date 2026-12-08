@@ -11,7 +11,7 @@ export interface OfferItem {
 
 /**
  * Editable Showroom Offers
- * Update with verified seasonal promotions or installation packages from Gautam Aircondition.
+ * Update with verified seasonal promotions or installation packages from Gautam Air Condition.
  * Avoid unverified discount percentages or artificial countdown timers.
  */
 /** Add only current, approved offers or packages here. */

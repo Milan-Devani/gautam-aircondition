@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     // Honeypot check: silently acknowledge bots without forwarding
     if (body.companyWebsite && body.companyWebsite.trim().length > 0) {
       return NextResponse.json(
-        { ok: true, message: "Thank you for contacting Gautam Aircondition." },
+        { ok: true, message: "Thank you for contacting Gautam Air Condition." },
         { status: 200 }
       );
     }
@@ -96,7 +96,8 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         ok: true,
-        message: "Thank you! Your enquiry has been submitted to Gautam Aircondition.",
+        message:
+          "Thank you! Your enquiry has been submitted to Gautam Air Condition.",
         webhookConfigured: true,
       },
       { status: 200 }

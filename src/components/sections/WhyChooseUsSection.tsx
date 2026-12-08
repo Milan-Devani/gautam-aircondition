@@ -19,8 +19,8 @@ export default function WhyChooseUsSection() {
           <div className="lg:col-span-6 min-w-0">
             <SectionHeading
               align="left"
-              title="Details for a clear choice."
-              description="Move your pointer across the louver assembly on the left, or review how our showroom assists with selection and pricing."
+              title="Built for dependable cooling since 2018."
+              description="Move your pointer across the louver assembly on the left, or review the track record and service capabilities behind Gautam Air Condition."
             />
 
             <dl className="mt-8 divide-y divide-rule border-y border-rule">

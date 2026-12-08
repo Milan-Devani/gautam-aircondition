@@ -9,7 +9,7 @@ import { buildWhatsAppUrl } from "@/data/business";
 
 export default function ProductCard({ product }: { product: ProductItem }) {
   const whatsappUrl = buildWhatsAppUrl(
-    `Hello Gautam Aircondition, I am interested in ${product.brand} ${product.modelName} (${product.category}). Please share showroom pricing and exact specifications.`
+    `Hello Gautam Air Condition, I am interested in ${product.modelName} (${product.category} - ${product.coolingCapacityLabel}). Please share pricing, brand options, and installation details.`
   );
 
   return (
@@ -21,7 +21,7 @@ export default function ProductCard({ product }: { product: ProductItem }) {
         >
           <Image
             src={product.image}
-            alt={`${product.brand} ${product.modelName} (${product.category})`}
+            alt={`${product.modelName} (${product.category}) — Gautam Air Condition Ankleshwar & Bharuch`}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             className="object-cover"
@@ -75,7 +75,7 @@ export default function ProductCard({ product }: { product: ProductItem }) {
             target={whatsappUrl ? "_blank" : undefined}
             rel={whatsappUrl ? "noopener noreferrer" : undefined}
             className="btn-secondary text-sm px-4"
-            aria-label={`Enquire about ${product.brand} ${product.modelName}`}
+            aria-label={`Enquire about ${product.modelName}`}
           >
             <MessageCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
             <span>Enquire</span>

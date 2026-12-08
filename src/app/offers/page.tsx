@@ -5,9 +5,9 @@ import ContactSection from "@/components/sections/ContactSection";
 import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 
 export const metadata = buildPageMetadata({
-  title: "Showroom Offers & Quotations | Gautam Aircondition",
+  title: "Project Quotations & AMC Packages | Gautam Air Condition",
   description:
-    "Ask Gautam Aircondition about current showroom promotions, purchase quotes, and multi-unit cooling packages.",
+    "Request residential AC quotes, commercial VRV / VRF & ducted project pricing, or industrial Annual Maintenance Contracts (AMC) from Gautam Air Condition in Ankleshwar & Bharuch.",
   path: "/offers",
 });
 
@@ -23,7 +23,9 @@ export default function OffersPage() {
 
       <div className="container-shell">
         <Breadcrumbs items={[{ label: "Offers" }]} />
-        <h1 className="sr-only">Gautam Aircondition Showroom Offers</h1>
+        <h1 className="sr-only">
+          Gautam Air Condition Project Quotations &amp; AMC Packages
+        </h1>
       </div>
 
       <OffersSection showWhenEmpty={true} />

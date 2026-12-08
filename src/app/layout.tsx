@@ -40,7 +40,8 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   ...buildPageMetadata({
-    title: "Gautam Aircondition | Residential & Commercial AC Showroom",
+    title:
+      "Gautam Air Condition | The Total Cooling Solution — Ankleshwar & Bharuch",
     description: businessConfig.description,
     path: "/",
   }),

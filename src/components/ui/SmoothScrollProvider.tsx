@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, type MutableRefObject, type ReactNode } from "react";
 import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
@@ -8,6 +8,12 @@ import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
+}
+
+const ScrollContext = createContext<MutableRefObject<Lenis | null> | null>(null);
+
+export function useSmoothScroll() {
+  return useContext(ScrollContext);
 }
 
 /**
@@ -20,6 +26,7 @@ export default function SmoothScrollProvider({
   children: ReactNode;
 }) {
   const reducedMotion = useReducedMotion();
+  const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -29,6 +36,7 @@ export default function SmoothScrollProvider({
       smoothWheel: true,
       syncTouch: false,
     });
+    lenisRef.current = lenis;
 
     lenis.on("scroll", ScrollTrigger.update);
 
@@ -38,12 +46,15 @@ export default function SmoothScrollProvider({
 
     gsap.ticker.add(updateLenis);
     gsap.ticker.lagSmoothing(0);
+    ScrollTrigger.refresh();
 
     return () => {
+      lenisRef.current = null;
+      lenis.off("scroll", ScrollTrigger.update);
       gsap.ticker.remove(updateLenis);
       lenis.destroy();
     };
   }, [reducedMotion]);
 
-  return <>{children}</>;
+  return <ScrollContext.Provider value={lenisRef}>{children}</ScrollContext.Provider>;
 }

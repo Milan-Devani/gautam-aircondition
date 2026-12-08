@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { businessConfig } from "@/data/business";
 
 interface NavItem {
   id: string;
@@ -17,7 +18,7 @@ const navItems: NavItem[] = [
   { id: "about", label: "About", href: "/#about" },
   { id: "services", label: "Services", href: "/#services" },
   { id: "products", label: "Products", href: "/#products" },
-  { id: "offers", label: "Offers", href: "/#offers" },
+  { id: "clients", label: "Clients", href: "/#clients" },
   { id: "why-choose-us", label: "Why Choose Us", href: "/#why-choose-us" },
   { id: "contact", label: "Contact", href: "/#contact" },
 ];
@@ -26,17 +27,39 @@ export default function Navbar() {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const [isOpen, setIsOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [showGlass, setShowGlass] = useState(false);
+  const [overDarkScene, setOverDarkScene] = useState(true);
   const [activeSection, setActiveSection] = useState("home");
 
   useEffect(() => {
+    const showroom = isHome ? document.getElementById("home") : null;
+    const stage = showroom?.querySelector<HTMLElement>("[data-showroom-stage]");
     const handleScroll = () => {
-      setScrolled(window.scrollY > 24);
+      if (!showroom || !stage) {
+        setShowGlass(true);
+        return;
+      }
+      // Match the cinematic timeline's "bottom bottom" end point.
+      // Static fallbacks stay transparent until the showroom leaves view.
+      const distance = Math.max(1, showroom.offsetHeight - stage.offsetHeight);
+      const progress = Math.max(0, -showroom.getBoundingClientRect().top / distance);
+      // The dark storefront gives way to the light showroom interior.
+      setOverDarkScene(showroom.dataset.static !== "true" && progress < 0.15);
+      const endHeight = showroom.dataset.static === "true" ? 72 : stage.offsetHeight;
+      setShowGlass(showroom.getBoundingClientRect().bottom <= endHeight + 1);
     };
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    window.addEventListener("resize", handleScroll);
+    const observer = new ResizeObserver(handleScroll);
+    if (showroom) observer.observe(showroom);
+    if (stage) observer.observe(stage);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
+      observer.disconnect();
+    };
+  }, [isHome]);
 
   useEffect(() => {
     if (!isHome) return;
@@ -48,20 +71,30 @@ export default function Navbar() {
 
     if (elements.length === 0) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target?.id) {
-          setActiveSection(visible[0].target.id);
-        }
-      },
-      { rootMargin: "-35% 0px -45% 0px", threshold: [0.1, 0.35, 0.6] }
-    );
-
-    elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    let frame = 0;
+    const updateActiveSection = () => {
+      const readingLine = window.innerHeight * 0.35;
+      let current = elements[0]?.id ?? "home";
+      for (const element of elements) {
+        if (element.getBoundingClientRect().top <= readingLine) current = element.id;
+      }
+      setActiveSection(current);
+    };
+    const scheduleUpdate = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(updateActiveSection);
+    };
+    updateActiveSection();
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+    const observer = new ResizeObserver(scheduleUpdate);
+    elements.forEach((element) => observer.observe(element));
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+      observer.disconnect();
+    };
   }, [isHome]);
 
   useEffect(() => {
@@ -79,9 +112,10 @@ export default function Navbar() {
 
   return (
     <header
+      data-scene-tone={overDarkScene ? "dark" : "light"}
       className={cn(
-        "fixed top-0 inset-x-0 z-50 border-b border-rule bg-paper transition-colors duration-150",
-        scrolled && "shadow-card"
+        "liquid-nav fixed top-0 inset-x-0 z-50",
+        !isHome || showGlass || isOpen ? "liquid-nav-scrolled" : "liquid-nav-transparent"
       )}
     >
       <nav
@@ -90,9 +124,9 @@ export default function Navbar() {
       >
         <Link
           href="/"
-          aria-label="Gautam Aircondition home"
+          aria-label={`${businessConfig.name} home`}
           onClick={() => setIsOpen(false)}
-          className="inline-flex items-center gap-3 whitespace-nowrap shrink-0"
+          className="nav-brand inline-flex items-center gap-3 whitespace-nowrap shrink-0"
         >
           <svg
             width="28"
@@ -110,25 +144,25 @@ export default function Navbar() {
               rx="4"
               stroke="currentColor"
               strokeWidth="1.75"
-              className="text-ink"
+              className="text-current"
             />
             <path
               d="M6 15H22"
               stroke="currentColor"
               strokeWidth="1.5"
               strokeLinecap="round"
-              className="text-accent"
+              className="text-current"
             />
             <path
               d="M8 22.5C10.5 21 13.5 21 16 22.5C18.5 24 21 24 22.5 22.5"
               stroke="currentColor"
               strokeWidth="1.5"
               strokeLinecap="round"
-              className="text-accent"
+              className="text-current"
             />
           </svg>
-          <span className="font-display text-base sm:text-lg font-semibold tracking-tight text-ink">
-            Gautam Aircondition
+          <span className="font-display text-base sm:text-lg font-semibold tracking-tight">
+            {businessConfig.name}
           </span>
         </Link>
 
@@ -140,12 +174,7 @@ export default function Navbar() {
                 key={item.id}
                 href={item.href}
                 aria-current={active ? "location" : undefined}
-                className={cn(
-                  "whitespace-nowrap rounded-control px-3 py-2 text-sm font-medium transition-colors duration-150",
-                  active
-                    ? "bg-accent-soft text-ink"
-                    : "text-ink-2 hover:bg-paper-2 hover:text-ink"
-                )}
+                className="nav-section-link whitespace-nowrap px-3 py-2 text-sm font-medium"
               >
                 {item.label}
               </Link>
@@ -182,7 +211,7 @@ export default function Navbar() {
         id="mobile-nav-drawer"
         aria-hidden={!isOpen}
         className={cn(
-          "lg:hidden border-b border-rule bg-plate px-4 pb-5 pt-2 transition-[opacity,transform,visibility] duration-200 ease-out",
+          "liquid-nav-drawer lg:hidden px-4 pb-5 pt-2 transition-[opacity,transform,visibility] duration-200 ease-out",
           isOpen
             ? "visible translate-y-0 opacity-100"
             : "invisible -translate-y-1 opacity-0 pointer-events-none hidden"
@@ -197,12 +226,7 @@ export default function Navbar() {
                 href={item.href}
                 onClick={() => setIsOpen(false)}
                 aria-current={active ? "location" : undefined}
-                className={cn(
-                  "rounded-control px-4 py-3 text-base font-medium transition-colors duration-150",
-                  active
-                    ? "bg-accent-soft text-ink"
-                    : "text-ink-2 hover:bg-paper-2 hover:text-ink"
-                )}
+                className="nav-section-link self-start px-4 py-3 text-base font-medium"
               >
                 {item.label}
               </Link>

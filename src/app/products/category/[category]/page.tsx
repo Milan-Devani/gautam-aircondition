@@ -6,9 +6,14 @@ import ProductsSection from "@/components/sections/ProductsSection";
 import {
   getCategorySlug,
   productCategories,
+  products,
   type ProductCategory,
 } from "@/data/products";
-import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildPageMetadata,
+  buildProductListJsonLd,
+} from "@/lib/seo";
 
 function findCategoryBySlug(slug: string): ProductCategory | undefined {
   return productCategories.find(
@@ -30,17 +35,22 @@ export function generateMetadata({
   const category = findCategoryBySlug(params.category);
   if (!category) {
     return buildPageMetadata({
-      title: "Category Not Found | Gautam Aircondition",
+      title: "Category Not Found | Gautam Air Condition",
       description: "The requested air conditioner category could not be found.",
       path: `/products/category/${params.category}`,
     });
   }
 
   return buildPageMetadata({
-    title: `${category} Category | Gautam Aircondition`,
-    description: `Ask Gautam Aircondition to confirm current ${category} models, specifications, pricing, and availability.`,
+    title: `${category} in Ankleshwar & Bharuch | Gautam Air Condition`,
+    description: `Explore ${category} sales, installation, repairing, and AMC solutions by Gautam Air Condition across Ankleshwar, Bharuch, and Gujarat.`,
     path: `/products/category/${params.category}`,
-    keywords: [category, `buy ${category}`, `${category} dealer`],
+    keywords: [
+      category,
+      `${category} Ankleshwar`,
+      `${category} Bharuch`,
+      `${category} dealer Gujarat`,
+    ],
   });
 }
 
@@ -54,6 +64,10 @@ export default function ProductCategoryPage({
     notFound();
   }
 
+  const categoryProducts = products.filter(
+    (item) => item.category === category
+  );
+
   const breadcrumbs = [
     { name: "Home", path: "/" },
     { name: "Products", path: "/products" },
@@ -63,6 +77,13 @@ export default function ProductCategoryPage({
   return (
     <main className="pt-28 bg-paper">
       <JsonLd data={buildBreadcrumbJsonLd(breadcrumbs)} />
+      <JsonLd
+        data={buildProductListJsonLd(
+          categoryProducts,
+          `${category} — Gautam Air Condition`,
+          `/products/category/${params.category}`
+        )}
+      />
 
       <div className="container-shell">
         <Breadcrumbs
@@ -71,7 +92,9 @@ export default function ProductCategoryPage({
             { label: category },
           ]}
         />
-        <h1 className="sr-only">{category} at Gautam Aircondition</h1>
+        <h1 className="sr-only">
+          {category} Sales &amp; Installation at Gautam Air Condition
+        </h1>
       </div>
 
       <ProductsSection initialCategory={category} showAllLink={true} />

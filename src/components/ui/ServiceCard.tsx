@@ -27,7 +27,7 @@ const iconMap = {
 export default function ServiceCard({ service }: { service: ServiceItem }) {
   const Icon = iconMap[service.iconName];
   const whatsappUrl = buildWhatsAppUrl(
-    `Hello Gautam Aircondition, I would like to book or enquire about ${service.title}.`
+    `Hello Gautam Air Condition, I would like to book or enquire about ${service.title}.`
   );
 
   return (

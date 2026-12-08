@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 56" fill="none">
+  <rect width="180" height="56" rx="14" fill="#FFFFFF" fill-opacity="0.9"/>
+  <circle cx="40" cy="28" r="13" fill="#1F2F6F"/>
+  <path d="M34 32C38 29 44 26 48 21C44 22 40 24 37 28C35 26 34 23 35 20C32 23 32 28 34 32Z" fill="#FFFFFF"/>
+  <text x="62" y="34" fill="#1F2F6F" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-style="italic" font-weight="800" letter-spacing="-0.02em">Cruise</text>
+</svg>

@@ -1,9 +1,9 @@
-"use client";
+﻿"use client";
 
-import { useEffect, useMemo, type MutableRefObject } from "react";
+import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 
-export type ACPartId = "cover" | "filters" | "coil" | "blower" | "louvers";
+export type ACPartId = "cover" | "filters" | "coil" | "blower" | "louvers" | "controls" | "sensor";
 
 interface ACFiltersProps {
   filtersGroupRef: MutableRefObject<THREE.Group | null>;
@@ -12,111 +12,65 @@ interface ACFiltersProps {
   onSelectPart: (part: ACPartId) => void;
 }
 
-const RIB_XS = [-0.46, -0.28, -0.1, 0.1, 0.28, 0.46];
+const RIB_XS = [-.46,-.28,-.10,.10,.28,.46];
+const SIDES = [-.72,.72];
+const FRAMES = [
+  [0,.18,1.26,.028], [0,-.18,1.26,.028], [-.62,0,.028,.38], [.62,0,.028,.38],
+] as const;
 
-/**
- * Dual modular washable mesh air-filtration cassettes behind the front fascia.
- * Separates cleanly forward during 3D Exploded View for engineering inspection.
- */
 export default function ACFilters({
-  filtersGroupRef,
-  isHighlighted,
-  onHoverPart,
-  onSelectPart,
+  filtersGroupRef, isHighlighted, onHoverPart, onSelectPart,
 }: ACFiltersProps) {
-  const { frameMat, meshMat, ribGeo } = useMemo(() => {
-    return {
-      frameMat: new THREE.MeshStandardMaterial({
-        color: "#64748b",
-        roughness: 0.45,
-        metalness: 0.25,
-        emissive: "#0284c7",
-        emissiveIntensity: 0,
-      }),
-      meshMat: new THREE.MeshStandardMaterial({
-        color: "#1e293b",
-        roughness: 0.72,
-        metalness: 0.15,
-        transparent: true,
-        opacity: 0.88,
-        emissive: "#38bdf8",
-        emissiveIntensity: 0,
-      }),
-      ribGeo: new THREE.BoxGeometry(0.018, 0.34, 0.022),
-    };
-  }, []);
+  const frame = useRef<THREE.InstancedMesh>(null!);
+  const screen = useRef<THREE.InstancedMesh>(null!);
+
+  const resources = useMemo(() => ({
+    unit: new THREE.BoxGeometry(1,1,1),
+    frame: new THREE.MeshStandardMaterial({
+      color: "#514f47", roughness: .48, metalness: .24, emissive: "#8d897b", emissiveIntensity: 0,
+    }),
+    screen: new THREE.MeshStandardMaterial({
+      color: "#2d2c27", roughness: .74, metalness: .15, transparent: true,
+      opacity: .48, depthWrite: false, emissive: "#8d897b", emissiveIntensity: 0,
+    }),
+  }), []);
 
   useEffect(() => {
-    frameMat.emissiveIntensity = isHighlighted ? 0.45 : 0;
-    meshMat.emissiveIntensity = isHighlighted ? 0.3 : 0;
-  }, [isHighlighted, frameMat, meshMat]);
+    const part = new THREE.Object3D();
+    const place = (mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number, w: number, h: number, depth: number) => {
+      part.position.set(x,y,z);
+      part.scale.set(w,h,depth);
+      part.updateMatrix();
+      mesh.setMatrixAt(i,part.matrix);
+    };
+    let frameIndex = 0;
+    SIDES.forEach((x, side) => {
+      FRAMES.forEach(([dx,y,w,h]) => place(frame.current,frameIndex++,x+dx,y,0,w,h,.024));
+      RIB_XS.forEach((dx) => place(frame.current,frameIndex++,x+dx,0,0,.018,.34,.022));
+      place(screen.current,side,x,0,-.002,1.20,.33,.006);
+    });
+    for (const item of [frame.current,screen.current]) {
+      item.instanceMatrix.needsUpdate = true;
+      item.computeBoundingSphere();
+    }
+    return () => Object.values(resources).forEach((item) => item.dispose());
+  }, [resources]);
 
   useEffect(() => {
-    return () => {
-      frameMat.dispose();
-      meshMat.dispose();
-      ribGeo.dispose();
-    };
-  }, [frameMat, meshMat, ribGeo]);
-
-  const handleOver = (e: { stopPropagation: () => void }) => {
-    e.stopPropagation();
-    document.body.style.cursor = "pointer";
-    onHoverPart("filters");
-  };
-
-  const handleOut = () => {
-    document.body.style.cursor = "auto";
-    onHoverPart(null);
-  };
-
-  const handleClick = (e: { stopPropagation: () => void }) => {
-    e.stopPropagation();
-    onSelectPart("filters");
-  };
+    resources.frame.emissiveIntensity = isHighlighted ? .25 : 0;
+    resources.screen.emissiveIntensity = isHighlighted ? .15 : 0;
+  }, [isHighlighted, resources]);
 
   return (
     <group
-      ref={(el) => {
-        filtersGroupRef.current = el;
-      }}
-      position={[0, 0.16, 0.305]}
-      onPointerOver={handleOver}
-      onPointerOut={handleOut}
-      onClick={handleClick}
+      ref={(group) => { filtersGroupRef.current = group; }}
+      position={[0,.16,.305]}
+      onPointerOver={(event) => { event.stopPropagation(); onHoverPart("filters"); }}
+      onPointerOut={() => onHoverPart(null)}
+      onClick={(event) => { event.stopPropagation(); onSelectPart("filters"); }}
     >
-      {[-0.72, 0.72].map((xOffset) => (
-        <group key={xOffset} position={[xOffset, 0, 0]}>
-          {/* Outer Filter Cassette Frame */}
-          <mesh position={[0, 0.18, 0]} material={frameMat}>
-            <boxGeometry args={[1.26, 0.028, 0.024]} />
-          </mesh>
-          <mesh position={[0, -0.18, 0]} material={frameMat}>
-            <boxGeometry args={[1.26, 0.028, 0.024]} />
-          </mesh>
-          <mesh position={[-0.62, 0, 0]} material={frameMat}>
-            <boxGeometry args={[0.028, 0.38, 0.024]} />
-          </mesh>
-          <mesh position={[0.62, 0, 0]} material={frameMat}>
-            <boxGeometry args={[0.028, 0.38, 0.024]} />
-          </mesh>
-
-          {/* Fine Micro-Mesh Membrane */}
-          <mesh position={[0, 0, -0.002]} material={meshMat}>
-            <boxGeometry args={[1.2, 0.33, 0.006]} />
-          </mesh>
-
-          {/* Structural Support Grid Ribs */}
-          {RIB_XS.map((rx) => (
-            <mesh
-              key={rx}
-              geometry={ribGeo}
-              material={frameMat}
-              position={[rx, 0, 0]}
-            />
-          ))}
-        </group>
-      ))}
+      <instancedMesh ref={frame} args={[resources.unit,resources.frame,2*(FRAMES.length+RIB_XS.length)]} />
+      <instancedMesh ref={screen} args={[resources.unit,resources.screen,2]} />
     </group>
   );
 }

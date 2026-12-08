@@ -1,9 +1,9 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import type { ACPartId } from "@/components/three/ACFilters";
+import type { ACPartId } from "./ACFilters";
 
 export type ACCoolingMode = "quiet" | "cool" | "turbo";
 
@@ -15,146 +15,81 @@ interface ACFanProps {
   isHighlighted: boolean;
   onHoverPart: (part: ACPartId | null) => void;
   onSelectPart: (part: ACPartId) => void;
-  reducedMotion?: boolean;
 }
 
-const MODE_RPM_MULTIPLIER: Record<ACCoolingMode, number> = {
-  quiet: 0.45,
-  cool: 1.0,
-  turbo: 1.65,
-};
+const RPM: Record<ACCoolingMode, number> = { quiet: .45, cool: 1, turbo: 1.65 };
+const BLADE_COUNT = 17;
+const RINGS = [-1.1, -.55, 0, .55, 1.1];
 
-/**
- * Horizontal cross-flow blower wheel inside the air outlet plenum.
- * Supports RPM scaling by cooling mode, exploded separation, and hover/click inspection.
- */
 export default function ACFan({
-  fanExplodeGroupRef,
-  progressRef,
-  powerOn,
-  coolingMode,
-  isHighlighted,
-  onHoverPart,
-  onSelectPart,
-  reducedMotion = false,
+  fanExplodeGroupRef, progressRef, powerOn, coolingMode, isHighlighted, onHoverPart, onSelectPart,
 }: ACFanProps) {
-  const rotorRef = useRef<THREE.Group>(null!);
+  const rotor = useRef<THREE.Group>(null!);
+  const blades = useRef<THREE.InstancedMesh>(null!);
+  const rings = useRef<THREE.InstancedMesh>(null!);
 
-  const bladeAngles = useMemo(
-    () => Array.from({ length: 12 }, (_, i) => (i / 12) * Math.PI * 2),
-    []
-  );
-
-  const ringOffsets = useMemo(() => [-1.1, -0.55, 0, 0.55, 1.1], []);
-
-  const sharedBladeGeo = useMemo(() => new THREE.BoxGeometry(2.38, 0.024, 0.008), []);
-  const sharedBladeMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: "#94a3b8",
-        metalness: 0.75,
-        roughness: 0.28,
-        emissive: "#0284c7",
-        emissiveIntensity: 0,
-      }),
-    []
-  );
-  const sharedRingGeo = useMemo(
-    () => new THREE.CylinderGeometry(0.108, 0.108, 0.018, 20),
-    []
-  );
-  const sharedRingMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: "#475569",
-        metalness: 0.7,
-        roughness: 0.3,
-        emissive: "#0284c7",
-        emissiveIntensity: 0,
-      }),
-    []
-  );
+  const resources = useMemo(() => ({
+    blade: new THREE.BoxGeometry(2.38, .022, .008),
+    ring: new THREE.CylinderGeometry(.108, .108, .018, 20),
+    bladeMaterial: new THREE.MeshStandardMaterial({
+      color: "#4a4b49", metalness: .70, roughness: .33, emissive: "#9b978a",
+    }),
+    ringMaterial: new THREE.MeshStandardMaterial({
+      color: "#475569", metalness: .64, roughness: .34, emissive: "#9b978a",
+    }),
+  }), []);
 
   useEffect(() => {
-    sharedBladeMat.emissiveIntensity = isHighlighted ? 0.45 : 0;
-    sharedRingMat.emissiveIntensity = isHighlighted ? 0.45 : 0;
-  }, [isHighlighted, sharedBladeMat, sharedRingMat]);
+    const item = new THREE.Object3D();
+    for (let i = 0; i < BLADE_COUNT; i++) {
+      const angle = i / BLADE_COUNT * Math.PI * 2;
+      item.position.set(0, Math.cos(angle) * .095, Math.sin(angle) * .095);
+      item.rotation.set(-angle + .35, 0, 0);
+      item.updateMatrix();
+      blades.current.setMatrixAt(i, item.matrix);
+    }
+    RINGS.forEach((x, index) => {
+      item.position.set(x, 0, 0);
+      item.rotation.set(0, 0, Math.PI / 2);
+      item.updateMatrix();
+      rings.current.setMatrixAt(index, item.matrix);
+    });
+    blades.current.instanceMatrix.needsUpdate = true;
+    rings.current.instanceMatrix.needsUpdate = true;
+    blades.current.computeBoundingSphere();
+    rings.current.computeBoundingSphere();
+    return () => Object.values(resources).forEach((item) => item.dispose());
+  }, [resources]);
 
   useEffect(() => {
-    return () => {
-      sharedBladeGeo.dispose();
-      sharedBladeMat.dispose();
-      sharedRingGeo.dispose();
-      sharedRingMat.dispose();
-    };
-  }, [sharedBladeGeo, sharedBladeMat, sharedRingGeo, sharedRingMat]);
+    resources.bladeMaterial.emissiveIntensity = resources.ringMaterial.emissiveIntensity = isHighlighted ? .22 : 0;
+  }, [isHighlighted, resources]);
 
-  useFrame((_, delta) => {
-    if (!rotorRef.current || reducedMotion || !powerOn) return;
-    const p = Math.min(1, Math.max(0, progressRef.current));
-    const scrollSpin = Math.min(1, Math.max(0, (p - 0.22) / 0.3));
-    const modeScale = MODE_RPM_MULTIPLIER[coolingMode];
-    const speed = (0.35 + scrollSpin * 7.8) * modeScale;
-    rotorRef.current.rotation.x += Math.min(delta, 0.05) * speed;
+  useFrame(() => {
+    if (rotor.current && powerOn) {
+      rotor.current.rotation.x = Math.max(0, progressRef.current - .71) * 38 * RPM[coolingMode];
+    }
   });
 
   return (
     <group
-      ref={(el) => {
-        fanExplodeGroupRef.current = el;
-      }}
-      position={[0, -0.2, 0.14]}
-      onPointerOver={(e) => {
-        e.stopPropagation();
-        document.body.style.cursor = "pointer";
-        onHoverPart("blower");
-      }}
-      onPointerOut={() => {
-        document.body.style.cursor = "auto";
-        onHoverPart(null);
-      }}
-      onClick={(e) => {
-        e.stopPropagation();
-        onSelectPart("blower");
-      }}
+      ref={(group) => { fanExplodeGroupRef.current = group; }}
+      position={[0,-.2,.14]}
+      onPointerOver={(event) => { event.stopPropagation(); onHoverPart("blower"); }}
+      onPointerOut={() => onHoverPart(null)}
+      onClick={(event) => { event.stopPropagation(); onSelectPart("blower"); }}
     >
-      <group ref={rotorRef}>
-        {/* Central drive shaft */}
+      <group ref={rotor}>
         <mesh rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.022, 0.022, 2.55, 14]} />
-          <meshStandardMaterial color="#64748b" metalness={0.85} roughness={0.25} />
+          <cylinderGeometry args={[.022,.022,2.55,14]} />
+          <meshStandardMaterial color="#64748b" metalness={.85} roughness={.25} />
         </mesh>
-
-        {/* Cross-flow drum core */}
         <mesh rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.075, 0.075, 2.42, 20]} />
-          <meshStandardMaterial color="#1e293b" metalness={0.45} roughness={0.5} />
+          <cylinderGeometry args={[.075,.075,2.42,20]} />
+          <meshStandardMaterial color="#273038" metalness={.45} roughness={.5} />
         </mesh>
-
-        {/* Structural support rings */}
-        {ringOffsets.map((xPos, idx) => (
-          <mesh
-            key={idx}
-            geometry={sharedRingGeo}
-            material={sharedRingMat}
-            position={[xPos, 0, 0]}
-            rotation={[0, 0, Math.PI / 2]}
-          />
-        ))}
-
-        {/* Angled blower blades */}
-        {bladeAngles.map((angle, idx) => {
-          const radius = 0.095;
-          return (
-            <mesh
-              key={idx}
-              geometry={sharedBladeGeo}
-              material={sharedBladeMat}
-              position={[0, Math.cos(angle) * radius, Math.sin(angle) * radius]}
-              rotation={[-angle + 0.35, 0, 0]}
-            />
-          );
-        })}
+        <instancedMesh ref={rings} args={[resources.ring, resources.ringMaterial, RINGS.length]} />
+        <instancedMesh ref={blades} args={[resources.blade, resources.bladeMaterial, BLADE_COUNT]} />
       </group>
     </group>
   );

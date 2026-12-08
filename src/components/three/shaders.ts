@@ -63,13 +63,13 @@ export function createAirflowRibbonMaterial({
         float lengthFade = smoothstep(0.0, 0.12, along) * (1.0 - smoothstep(0.58, 1.0, along));
 
         // Circumferential soft edge feathering across tube radius
-        float radialEdge = smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.65, vUv.y);
+        float radialEdge = smoothstep(0.0, 0.35, vUv.y) * (1.0 - smoothstep(0.65, 1.0, vUv.y));
         float pulse = 0.58 + 0.42 * sin(along * 10.0 - uTime * (2.6 * uFlowSpeed) + uPhaseOffset);
 
         float fresnel = pow(1.0 - abs(vNormal.z), 1.4);
         vec3 col = mix(uColorDeep, uColorLight, along * 0.65 + fresnel * 0.3);
 
-        float alpha = uIntensity * lengthFade * radialEdge * (0.28 + 0.24 * pulse);
+        float alpha = uIntensity * lengthFade * radialEdge * (0.21 + 0.21 * pulse);
         if (alpha < 0.005) discard;
         gl_FragColor = vec4(col, alpha);
       }

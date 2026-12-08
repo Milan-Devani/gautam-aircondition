@@ -18,14 +18,14 @@ export default function BrandsSection() {
   return (
     <section
       id="brands"
-      aria-label="AC brands offered"
+      aria-label="AC brands we deal in"
       className="border-t border-rule bg-paper py-20 lg:py-24 overflow-hidden"
     >
       <div className="container-shell mb-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <SectionHeading
           align="left"
-          title="Brands offered at the showroom."
-          description="Available air-conditioning manufacturers confirmed in our showroom lineup."
+          title="Brands we deal in."
+          description="We supply and install products from 12 of the world's leading air conditioning brands across Ankleshwar and Bharuch."
         />
 
         {!reducedMotion && (
@@ -51,17 +51,18 @@ export default function BrandsSection() {
       </div>
 
       {reducedMotion ? (
-        <div className="container-shell grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+        <div className="container-shell grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {activeBrands.map((brand) => (
             <div
               key={brand.id}
-              className="surface-card flex flex-col items-center justify-center p-5"
+              className="surface-card flex flex-col items-center justify-center p-5 text-center"
             >
               <Image
                 src={brand.logo}
-                alt={`${brand.name} air conditioners`}
+                alt={`${brand.name} air conditioners — Gautam Air Condition`}
                 width={150}
                 height={48}
+                loading="eager"
                 className="h-11 w-auto object-contain"
               />
               <span className="mt-2 text-xs text-muted">{brand.tagline}</span>
@@ -79,13 +80,18 @@ export default function BrandsSection() {
             {[...activeBrands, ...activeBrands].map((brand, idx) => (
               <div
                 key={`${brand.id}-${idx}`}
-                className="surface-card mx-3 flex min-w-[200px] flex-col items-center justify-center px-6 py-5"
+                className="surface-card mx-3 flex min-w-[215px] flex-col items-center justify-center px-6 py-5 text-center"
               >
                 <Image
                   src={brand.logo}
-                  alt={idx < activeBrands.length ? `${brand.name} logo` : ""}
+                  alt={
+                    idx < activeBrands.length
+                      ? `${brand.name} air conditioners — Gautam Air Condition`
+                      : ""
+                  }
                   width={150}
                   height={48}
+                  loading="eager"
                   className="h-11 w-auto object-contain"
                 />
                 <p className="mt-2 text-xs text-muted">{brand.tagline}</p>

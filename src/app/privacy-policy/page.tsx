@@ -4,9 +4,9 @@ import { businessConfig } from "@/data/business";
 import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 
 export const metadata = buildPageMetadata({
-  title: "Privacy Policy | Gautam Aircondition",
+  title: "Privacy Policy | Gautam Air Condition",
   description:
-    "Read the Gautam Aircondition privacy policy detailing how enquiry and customer contact details are handled.",
+    "Read the Gautam Air Condition privacy policy detailing how enquiry and customer contact details are handled.",
   path: "/privacy-policy",
 });
 

@@ -10,7 +10,8 @@ export default function NotFound() {
           Page not found
         </h1>
         <p className="text-base text-ink-2 mb-8 leading-relaxed">
-          The page you requested could not be found. Return to the Gautam Aircondition showroom or browse our AC categories.
+          The page you requested could not be found. Return to the{" "}
+          {`Gautam Air Condition`} home page or browse our cooling systems.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <Link href="/" className="btn-primary">

@@ -19,10 +19,9 @@ export default function FloatingWhatsAppButton() {
 
     const onScroll = () => {
       const hero = document.getElementById("home");
-      const heroThreshold = hero
-        ? Math.max(0, hero.offsetTop + hero.offsetHeight - window.innerHeight - 80)
-        : window.innerHeight * 0.75;
-      setVisible(window.scrollY > heroThreshold);
+      setVisible(hero
+        ? hero.getBoundingClientRect().bottom < window.innerHeight - 24
+        : window.scrollY > window.innerHeight * 0.75);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -32,7 +31,7 @@ export default function FloatingWhatsAppButton() {
   if (!visible) return null;
 
   const whatsappHref = buildWhatsAppUrl(
-    "Hello Gautam Aircondition, I am interested in your AC products and services. Please share more details."
+    "Hello Gautam Air Condition, I am interested in your AC products and services. Please share more details."
   );
 
   if (hasVerifiedWhatsApp() && whatsappHref) {
@@ -41,7 +40,7 @@ export default function FloatingWhatsAppButton() {
         href={whatsappHref}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Message Gautam Aircondition on WhatsApp"
+        aria-label="Message Gautam Air Condition on WhatsApp"
         className="fixed bottom-5 right-5 z-40 inline-flex min-h-[46px] items-center gap-2 rounded-control border border-rule bg-ink px-4 py-2.5 text-sm font-medium text-plate shadow-elevated transition-colors duration-150 hover:bg-accent hover:text-accent-ink"
       >
         <MessageCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
@@ -53,7 +52,7 @@ export default function FloatingWhatsAppButton() {
   return (
     <Link
       href="/contact"
-      aria-label="Send an enquiry to Gautam Aircondition"
+      aria-label="Send an enquiry to Gautam Air Condition"
       className="fixed bottom-5 right-5 z-40 inline-flex min-h-[46px] items-center gap-2 rounded-control border border-rule bg-ink px-4 py-2.5 text-sm font-medium text-plate shadow-elevated transition-colors duration-150 hover:bg-accent hover:text-accent-ink"
     >
       <MessageCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
