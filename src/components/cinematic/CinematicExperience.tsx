@@ -15,6 +15,7 @@ import type { ACLouverAngle } from "@/components/three/Airflow";
 import type { ACPartId } from "@/components/three/ACFilters";
 import ShowroomStill from "./ShowroomPhotos";
 import SelectField from "@/components/ui/SelectField";
+import CoolingLoader from "@/components/ui/CoolingLoader";
 import styles from "./CinematicExperience.module.css";
 
 const Scene = dynamic(() => import("@/components/three/Scene"), { ssr: false });
@@ -48,6 +49,7 @@ export default function CinematicExperience() {
   const inspectionProgressRef = useRef<number | null>(null);
   const [story, setStory] = useState<ReturnType<typeof getStory>>("exterior");
   const [renderStatus, setRenderStatus] = useState<"loading" | "live" | "unavailable">("loading");
+  const [loadingProgress, setLoadingProgress] = useState(0);
   const [inView, setInView] = useState(true);
   const [selectedPart, setSelectedPart] = useState<ACPartId | null>(null);
   const [hoveredPart, setHoveredPart] = useState<ACPartId | null>(null);
@@ -104,6 +106,10 @@ export default function CinematicExperience() {
     setRenderStatus(available ? "live" : "unavailable");
   }, []);
 
+  const onLoadingProgress = useCallback((percent: number) => {
+    setLoadingProgress((previous) => Math.max(previous, percent));
+  }, []);
+
   const finishScroll = () => {
     smoothScroll?.current?.scrollTo(window.scrollY, { immediate: true, force: true });
   };
@@ -148,11 +154,14 @@ export default function CinematicExperience() {
                 onHoverPart={setHoveredPart}
                 onSelectPart={inspectPart}
                 onAvailable={onAvailability}
+                onLoadingProgress={onLoadingProgress}
               />
             </div>
           )}
           {!still && renderStatus === "loading" && (
-            <div className={styles.preload} role="status">Preparing the 3D showroom</div>
+            <div className={styles.preload}>
+              <CoolingLoader progress={loadingProgress} />
+            </div>
           )}
 
           {modelChapter && (hasControls || still) && (

@@ -9,6 +9,7 @@ import { ArrowRight } from "lucide-react";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ProductCard from "@/components/ui/ProductCard";
 import ActionButton from "@/components/ui/ActionButton";
+import CoolingLoader from "@/components/ui/CoolingLoader";
 import {
   getCategorySlug,
   productCategories,
@@ -19,7 +20,7 @@ import { useGsapContext } from "@/hooks/useGsapContext";
 
 const ProductGalleryCanvas = dynamic(() => import("@/components/three/ProductGalleryCanvas"), {
   ssr: false,
-  loading: () => <div className="absolute inset-0 bg-paper" />,
+  loading: () => <div className="absolute inset-0 grid place-items-center bg-paper-2"><CoolingLoader compact label="Loading cooling display" /></div>,
 });
 
 const GALLERY_SYSTEMS = [

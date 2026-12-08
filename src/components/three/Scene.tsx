@@ -5,7 +5,7 @@ import {
   type MutableRefObject, type PointerEvent, type ReactNode,
 } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment } from "@react-three/drei";
+import { Environment, useProgress } from "@react-three/drei";
 import { ACESFilmicToneMapping, SRGBColorSpace, type WebGLRenderer } from "three";
 import ACModel from "./ACModel";
 import Airflow, { type ACLouverAngle } from "./Airflow";
@@ -28,6 +28,7 @@ interface SceneProps {
   onHoverPart: (part: ACPartId | null) => void;
   onSelectPart: (part: ACPartId) => void;
   onAvailable: (available: boolean) => void;
+  onLoadingProgress: (percent: number) => void;
 }
 
 class WebGLErrorBoundary extends Component<
@@ -85,9 +86,10 @@ function FrameBudget({ compact }: { compact: boolean }) {
 }
 
 function RendererReady({
-  onAvailable, progressRef,
+  onAvailable, onLoadingProgress, progressRef,
 }: {
   onAvailable: SceneProps["onAvailable"];
+  onLoadingProgress: SceneProps["onLoadingProgress"];
   progressRef: SceneProps["progressRef"];
 }) {
   const { gl, scene, camera } = useThree();
@@ -97,6 +99,7 @@ function RendererReady({
 
   useEffect(() => {
     let live = true;
+    onLoadingProgress(95);
     gl.compileAsync(scene, camera).then(
       () => { if (live) onAvailable(true); },
       () => { if (live) onAvailable(false); }
@@ -107,7 +110,7 @@ function RendererReady({
       live = false;
       gl.domElement.removeEventListener("webglcontextlost", contextLost);
     };
-  }, [gl, scene, camera, onAvailable]);
+  }, [gl, scene, camera, onAvailable, onLoadingProgress]);
 
   return null;
 }
@@ -151,17 +154,28 @@ function ShowroomRender({
       </ShowroomWorld>
       <CameraRig progressRef={props.progressRef} orbitRef={orbitRef} />
       <FrameBudget compact={compact} />
-      <RendererReady progressRef={props.progressRef} onAvailable={props.onAvailable} />
+      <RendererReady
+        progressRef={props.progressRef}
+        onAvailable={props.onAvailable}
+        onLoadingProgress={props.onLoadingProgress}
+      />
     </>
   );
 }
 
 export default function Scene(props: SceneProps) {
-  const { progressRef, isVisible, cameraRevision, onSelectPart, onAvailable } = props;
+  const { progressRef, isVisible, cameraRevision, onSelectPart, onAvailable, onLoadingProgress } = props;
+  const assetProgress = useProgress(({ item, progress }) =>
+    item.startsWith("/models/showroom/") && Number.isFinite(progress) ? progress : null
+  );
   const [supported, setSupported] = useState(false);
   const orbitRef = useRef<ProductOrbit>({ yaw: 0, pitch: 0, dragging: false, anchor: 0 });
   const startPointer = useRef<{ x: number; y: number; id: number } | null>(null);
   const wasDragged = useRef(false);
+
+  useEffect(() => {
+    if (assetProgress !== null) onLoadingProgress(assetProgress * .9);
+  }, [assetProgress, onLoadingProgress]);
 
   useEffect(() => {
     let webgl: WebGL2RenderingContext | null = null;

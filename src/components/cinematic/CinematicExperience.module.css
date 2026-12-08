@@ -40,11 +40,8 @@
 }
 
 .preload {
-  display: grid;
-  place-content: center;
-  color: #e4e9ee;
-  background: #172432;
-  font-size: 14px;
+  background: radial-gradient(ellipse at 50% 44%, #1a2e41 0%, #101e2c 49%, #0c1724 100%);
+  pointer-events: none;
 }
 
 .stillPhoto img {
