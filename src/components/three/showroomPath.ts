@@ -1,11 +1,12 @@
 ﻿import { Matrix4, Quaternion, Vector3 } from "three";
 import { clamp01 } from "@/components/animations/scrollTimelines";
 
-type Point = [number, number, number];
+export type Point = [number, number, number];
+export type ShowroomKey = [progress: number, position: Point, lookAt: Point, horizontalFov: number];
 
 // One metre-based route. The glazing is at z=0 and the featured wall unit is at x=-3.88.
 export const SPLIT_POSITION: Point = [-3.87, 2.06, -7.55];
-const keys: Array<[number, Point, Point, number]> = [
+const keys: ShowroomKey[] = [
   [0, [0.03, 1.78, 9.65], [0, 2.01, 0], 60],
   [.07, [0.01, 1.76, 7.12], [0.03, 1.95, -1.7], 61],
   [.14, [.02, 1.70, 3.78], [.05, 1.77, -4.1], 64],
@@ -39,40 +40,40 @@ function exp(v: Vector3) {
   return new Quaternion(v.x * multiplier, v.y * multiplier, v.z * multiplier, Math.cos(length));
 }
 
-const frames = keys.map(([progress, position, look, lens]) => {
-  const point = new Vector3(...position);
-  const orient = new Quaternion().setFromRotationMatrix(
-    rotationMatrix.lookAt(point, new Vector3(...look), up)
-  );
-  return { progress, point, orient, lens };
-});
-
-for (let i = 1; i < frames.length; i++) {
-  const q = frames[i].orient;
-  if (q.dot(frames[i - 1].orient) < 0) q.set(-q.x, -q.y, -q.z, -q.w);
-}
-
-const tangents = frames.map((frame, i) => {
-  const previous = frames[Math.max(0, i - 1)];
-  const next = frames[Math.min(frames.length - 1, i + 1)];
-  const span = next.progress - previous.progress;
-  const inverse = frame.orient.clone().invert();
-  const control = log(inverse.clone().multiply(previous.orient))
-    .add(log(inverse.clone().multiply(next.orient))).multiplyScalar(-.25);
-  return {
-    velocity: next.point.clone().sub(previous.point).multiplyScalar(1 / span),
-    zoom: (next.lens - previous.lens) / span,
-    orient: frame.orient.clone().multiply(exp(control)),
-  };
-});
-
 export interface ShowroomPose {
   position: Vector3;
   orientation: Quaternion;
   horizontalFov: number;
 }
 
-export function createShowroomPath() {
+export function createShowroomPath(route: ShowroomKey[] = keys) {
+  const frames = route.map(([progress, position, look, lens]) => {
+    const point = new Vector3(...position);
+    const orient = new Quaternion().setFromRotationMatrix(
+      rotationMatrix.lookAt(point, new Vector3(...look), up)
+    );
+    return { progress, point, orient, lens };
+  });
+
+  for (let i = 1; i < frames.length; i++) {
+    const q = frames[i].orient;
+    if (q.dot(frames[i - 1].orient) < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+  }
+
+  const tangents = frames.map((frame, i) => {
+    const previous = frames[Math.max(0, i - 1)];
+    const next = frames[Math.min(frames.length - 1, i + 1)];
+    const span = next.progress - previous.progress;
+    const inverse = frame.orient.clone().invert();
+    const control = log(inverse.clone().multiply(previous.orient))
+      .add(log(inverse.clone().multiply(next.orient))).multiplyScalar(-.25);
+    return {
+      velocity: next.point.clone().sub(previous.point).multiplyScalar(1 / span),
+      zoom: (next.lens - previous.lens) / span,
+      orient: frame.orient.clone().multiply(exp(control)),
+    };
+  });
+
   // Each camera gets its own scratch quaternions. Sampling allocates nothing per frame.
   const a = new Quaternion();
   const b = new Quaternion();

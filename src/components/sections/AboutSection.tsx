@@ -23,7 +23,7 @@ const showroomFacts = [
 
 export default function AboutSection() {
   return (
-    <section id="about" className="bg-paper py-20 lg:py-28">
+    <section id="about" tabIndex={-1} className="bg-paper py-20 lg:py-28">
       <div className="container-shell">
         <SectionHeading
           align="center"

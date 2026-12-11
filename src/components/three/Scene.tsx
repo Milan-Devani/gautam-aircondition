@@ -5,12 +5,13 @@ import {
   type MutableRefObject, type PointerEvent, type ReactNode,
 } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, useProgress } from "@react-three/drei";
+import { Environment, useProgress, useTexture } from "@react-three/drei";
 import { ACESFilmicToneMapping, SRGBColorSpace, type WebGLRenderer } from "three";
 import ACModel from "./ACModel";
 import Airflow, { type ACLouverAngle } from "./Airflow";
 import CameraRig, { type ProductOrbit } from "./CameraRig";
-import ShowroomWorld, { preloadShowroom } from "./ShowroomWorld";
+import PhotographicWorld, { INTERIOR_TEXTURE, STOREFRONT_TEXTURE } from "./PhotographicWorld";
+import { EXTERIOR_ORIGIN } from "./photographicPath";
 import { easeBetween } from "@/components/animations/scrollTimelines";
 import type { ACCoolingMode } from "./ACFan";
 import type { ACPartId } from "./ACFilters";
@@ -122,15 +123,12 @@ function ShowroomRender({
   const compact = size.width < 760;
   return (
     <>
-      <color attach="background" args={["#c5d3dc"]} />
-      <fog attach="fog" args={["#c5d3dc", 22, 62]} />
-      <hemisphereLight args={["#f6f7fa", "#817160", .53]} />
-      <directionalLight position={[3.1, 6.8, 5.7]} intensity={1.47} color="#ffedd6" />
-      <pointLight position={[0.4, 3.04, -3.33]} intensity={41} distance={8.5} decay={2} color="#ffe5c3" />
-      <pointLight position={[0, 3.05, -7.5]} intensity={48} distance={8.8} decay={2} color="#fff0d8" />
-      <pointLight position={[1.33, 3.07, -12.61]} intensity={48} distance={8.5} decay={2} color="#ffe2b6" />
-      <Environment files="/models/showroom/studio.hdr" environmentIntensity={0.54} />
-      <ShowroomWorld progressRef={props.progressRef}>
+      <color attach="background" args={["#101820"]} />
+      <hemisphereLight args={["#f8f4ee", "#8d7c67", .71]} />
+      <directionalLight position={[3.1, 6.8, -1.7]} intensity={1.44} color="#fff1de" />
+      <pointLight position={[0.4, 2.84, -3.33]} intensity={13} distance={3.8} decay={2} color="#ffe5c3" />
+      <Environment files="/models/showroom/studio.hdr" environmentIntensity={0.48} />
+      <PhotographicWorld progressRef={props.progressRef}>
         <ACModel
           progressRef={props.progressRef}
           powerOn={props.powerOn}
@@ -151,7 +149,7 @@ function ShowroomRender({
             deviceTier={compact ? "mobile" : "desktop"}
           />
         </ACModel>
-      </ShowroomWorld>
+      </PhotographicWorld>
       <CameraRig progressRef={props.progressRef} orbitRef={orbitRef} />
       <FrameBudget compact={compact} />
       <RendererReady
@@ -166,7 +164,8 @@ function ShowroomRender({
 export default function Scene(props: SceneProps) {
   const { progressRef, isVisible, cameraRevision, onSelectPart, onAvailable, onLoadingProgress } = props;
   const assetProgress = useProgress(({ item, progress }) =>
-    item.startsWith("/models/showroom/") && Number.isFinite(progress) ? progress : null
+    (item.startsWith("/models/showroom/") || item === STOREFRONT_TEXTURE || item === INTERIOR_TEXTURE)
+      && Number.isFinite(progress) ? progress : null
   );
   const [supported, setSupported] = useState(false);
   const orbitRef = useRef<ProductOrbit>({ yaw: 0, pitch: 0, dragging: false, anchor: 0 });
@@ -191,7 +190,7 @@ export default function Scene(props: SceneProps) {
       return;
     }
     webgl.getExtension("WEBGL_lose_context")?.loseContext();
-    preloadShowroom();
+    useTexture.preload([STOREFRONT_TEXTURE, INTERIOR_TEXTURE]);
     setSupported(true);
   }, [onAvailable]);
   useEffect(() => {
@@ -246,7 +245,7 @@ export default function Scene(props: SceneProps) {
       >
         <Canvas
           frameloop={isVisible ? "always" : "never"}
-          camera={{ position: [0, 1.78, 9.65], fov: 42, near: .075, far: 68 }}
+          camera={{ position: EXTERIOR_ORIGIN, fov: 38, near: .05, far: 35 }}
           dpr={1}
           gl={{ alpha: false, antialias: true, powerPreference: "high-performance" }}
           onCreated={({ gl }) => {

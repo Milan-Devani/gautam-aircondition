@@ -45,8 +45,9 @@ export default function Navbar() {
       // Static fallbacks use the site's anchor offset at the About handoff.
       const distance = Math.max(1, showroom.offsetHeight - stage.offsetHeight);
       const progress = Math.max(0, -showroom.getBoundingClientRect().top / distance);
-      // The dark storefront gives way to the light showroom interior.
-      setOverDarkScene(showroom.dataset.static !== "true" && progress < 0.15);
+      const presentation = showroom.dataset.presentation;
+      const darkUntil = presentation === "shop" ? 0.185 : presentation === "video" ? 0.27 : 0.15;
+      setOverDarkScene(showroom.dataset.static === "true" || progress < darkUntil || (presentation === "shop" && progress > 0.46));
       const endHeight = showroom.dataset.static === "true"
         ? Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 72
         : stage.offsetHeight;

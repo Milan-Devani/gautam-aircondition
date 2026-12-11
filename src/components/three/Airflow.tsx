@@ -84,7 +84,7 @@ export default function Airflow({
     const p = progressRef.current;
     const speed = coolingMode === "quiet" ? 0.68 : coolingMode === "turbo" ? 1.25 : 1;
     const intensity = powerOn && !manualExplode
-      ? easeBetween(p, SHOWROOM.airflow, 0.959) * speed * 0.79
+      ? easeBetween(p, SHOWROOM.airflow, 0.927) * (1 - easeBetween(p, .948, .998)) * speed * 0.63
       : 0;
     flow.current.visible = intensity > 0.005;
     if (!flow.current.visible) return;

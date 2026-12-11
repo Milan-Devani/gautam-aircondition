@@ -6,16 +6,15 @@ import { gsap } from "gsap";
 import { ArrowDown, ChevronDown, RotateCcw, X } from "lucide-react";
 import { useGsapContext } from "@/hooks/useGsapContext";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
-import { useSmoothScroll } from "@/components/ui/SmoothScrollProvider";
 import {
   CINEMATIC_SCENES, getGalleryIndex, getSceneIndex, SHOWROOM,
 } from "@/components/animations/scrollTimelines";
 import type { ACCoolingMode } from "@/components/three/ACFan";
 import type { ACLouverAngle } from "@/components/three/Airflow";
 import type { ACPartId } from "@/components/three/ACFilters";
-import ShowroomStill from "./ShowroomPhotos";
+import ShowroomStill, { SHOWROOM_POSTER, SHOWROOM_POSTER_MOBILE } from "./ShowroomPhotos";
+import ShowroomHandoff from "./ShowroomHandoff";
 import SelectField from "@/components/ui/SelectField";
-import CoolingLoader from "@/components/ui/CoolingLoader";
 import styles from "./CinematicExperience.module.css";
 
 const Scene = dynamic(() => import("@/components/three/Scene"), { ssr: false });
@@ -61,7 +60,6 @@ export default function CinematicExperience() {
   const [panelAutomatic, setPanelAutomatic] = useState(false);
   const [cameraRevision, setCameraRevision] = useState(0);
   const reducedMotion = useReducedMotion();
-  const smoothScroll = useSmoothScroll();
   const still = reducedMotion || renderStatus === "unavailable";
 
   const applyProgress = useCallback((p: number) => {
@@ -110,10 +108,6 @@ export default function CinematicExperience() {
     setLoadingProgress((previous) => Math.max(previous, percent));
   }, []);
 
-  const finishScroll = () => {
-    smoothScroll?.current?.scrollTo(window.scrollY, { immediate: true, force: true });
-  };
-
   const inspectPart = (part: ACPartId) => {
     inspectionProgressRef.current = progressRef.current;
     setSelectedPart(part);
@@ -135,12 +129,13 @@ export default function CinematicExperience() {
   const panelOpen = panelOverride ?? panelAutomatic;
 
   return (
-    <section id="home" ref={trackRef} className={styles.track} data-static={still} aria-label="Showroom experience">
+    <section id="home" ref={trackRef} className={styles.track} data-static={still} data-presentation="shop" aria-label="Showroom experience">
       <h1 className="sr-only">Gautam Air Condition showroom</h1>
       <div className={styles.stage} data-showroom-stage>
         <div className={styles.visual} data-showroom-visual data-mode={still ? "still" : renderStatus}>
-          {still ? <ShowroomStill /> : (
-            <div className={styles.model} data-interactive={modelChapter && hasControls}>
+          <div className={styles.screen}>
+            {(still || renderStatus !== "live") && <ShowroomStill src={SHOWROOM_POSTER} mobileSrc={SHOWROOM_POSTER_MOBILE} />}
+            {!still && <div className={styles.model} data-ready={renderStatus === "live"} data-interactive={modelChapter && hasControls}>
               <Scene
                 progressRef={progressRef}
                 isVisible={inView}
@@ -156,11 +151,12 @@ export default function CinematicExperience() {
                 onAvailable={onAvailability}
                 onLoadingProgress={onLoadingProgress}
               />
-            </div>
-          )}
-          {!still && renderStatus === "loading" && (
-            <div className={styles.preload}>
-              <CoolingLoader progress={loadingProgress} />
+            </div>}
+          </div>
+          {!still && story === "exterior" && (
+            <div className={styles.scrollCue}>
+              {renderStatus === "loading" ? <span>Loading showroom <progress max={100} value={loadingProgress} /></span>
+                : <span>Scroll to enter <ArrowDown size={16} aria-hidden="true" /></span>}
             </div>
           )}
 
@@ -202,10 +198,8 @@ export default function CinematicExperience() {
               <p>{part.description}</p>
             </aside>
           )}
-          {story === "handoff" && (
-            <div className={styles.handoff}>
-              <a href="#about" onClick={finishScroll}>Continue to the website <ArrowDown size={20} aria-hidden="true" /></a>
-            </div>
+          {(still || story === "handoff") && (
+            <ShowroomHandoff className={styles.handoff}>{still ? "Explore the website" : "Continue to the website"}</ShowroomHandoff>
           )}
         </div>
 

@@ -3,7 +3,8 @@
 import { useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Euler, MathUtils, Matrix4, PerspectiveCamera, Quaternion, Vector3 } from "three";
-import { createShowroomPath, SPLIT_POSITION } from "./showroomPath";
+import { easeBetween } from "@/components/animations/scrollTimelines";
+import { createPhotographicPath, PHOTO_RATIO, PHOTO_SPLIT_POSITION } from "./photographicPath";
 
 export interface ProductOrbit {
   yaw: number;
@@ -20,11 +21,11 @@ export default function CameraRig({
   orbitRef: MutableRefObject<ProductOrbit>;
 }) {
   const angles = useRef({ yaw: 0, pitch: 0 });
-  const path = useMemo(createShowroomPath, []);
+  const path = useMemo(createPhotographicPath, []);
   const scratch = useMemo(() => ({
     rotation: new Quaternion(), pitch: new Quaternion(), euler: new Euler(),
     look: new Quaternion(), matrix: new Matrix4(), direction: new Vector3(),
-    center: new Vector3(...SPLIT_POSITION), up: new Vector3(0,1,0),
+    center: new Vector3(...PHOTO_SPLIT_POSITION), up: new Vector3(0,1,0),
     radial: new Vector3(),
   }), []);
 
@@ -58,7 +59,10 @@ export default function CameraRig({
     }
 
     const ratio = size.width / size.height;
-    const vertical = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(pose.horizontalFov) / 2) / ratio));
+    // Reframe the narrower stage so the sign and the product's two ends stay in view on phones.
+    const portraitAperture = MathUtils.lerp(1.48, 1.13, easeBetween(cameraProgress, .44, .61));
+    const filmRatio = Math.max(ratio, ratio < 1.2 ? portraitAperture : PHOTO_RATIO);
+    const vertical = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(pose.horizontalFov) / 2) / filmRatio));
     if (Math.abs(camera.fov - vertical) > .001) {
       camera.fov = vertical;
       camera.updateProjectionMatrix();

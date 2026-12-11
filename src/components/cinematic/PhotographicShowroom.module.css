@@ -1,0 +1,109 @@
+.track {
+  --showroom-night: #071522;
+  --showroom-white: #f5f7fa;
+  min-height: 520vh;
+  min-height: 520svh;
+  background: var(--showroom-night);
+}
+
+.stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.visual {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.stillPhoto,
+.video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 25%;
+}
+
+.video {
+  visibility: hidden;
+}
+
+.visual[data-mode="live"] .video {
+  visibility: visible;
+}
+
+.track[data-static="true"] {
+  min-height: 0;
+}
+
+.handoff {
+  position: absolute;
+  left: max(clamp(16px, 4vw, 64px), env(safe-area-inset-left));
+  bottom: max(clamp(16px, 4vh, 48px), env(safe-area-inset-bottom));
+}
+
+.handoff a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 13px;
+  border: 1px solid rgb(245 247 250 / 40%);
+  background: var(--showroom-night);
+  color: var(--showroom-white);
+  font-weight: 500;
+}
+
+.handoff a:hover,
+.handoff a:focus-visible {
+  border-color: #b9e8ff;
+  color: #b9e8ff;
+}
+
+.handoff a:focus-visible {
+  outline: 2px solid #b9e8ff;
+  outline-offset: 3px;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .visual {
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+
+  .stillPhoto,
+  .video {
+    object-position: 68% center;
+  }
+
+  .track[data-static="true"] .stage {
+    height: clamp(390px, 68svh, 760px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    min-height: 0;
+  }
+
+  .video {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (max-aspect-ratio: 1/1) {
+  .stage {
+    height: clamp(390px, 68svh, 760px);
+  }
+}
