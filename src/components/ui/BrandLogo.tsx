@@ -12,7 +12,7 @@ export default function BrandLogo({
   return (
     <span
       className={cn(
-        "relative block aspect-[20/11] shrink-0",
+        "brand-art relative block aspect-[763/405] shrink-0",
         className
       )}
     >
@@ -22,7 +22,7 @@ export default function BrandLogo({
         fill
         priority={priority}
         sizes={priority ? "116px" : "240px"}
-        quality={95}
+        unoptimized
         className="object-contain"
       />
     </span>

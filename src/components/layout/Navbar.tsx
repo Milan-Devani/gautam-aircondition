@@ -36,6 +36,8 @@ export default function Navbar() {
   useEffect(() => {
     const showroom = isHome ? document.getElementById("home") : null;
     const stage = showroom?.querySelector<HTMLElement>("[data-showroom-stage]");
+    let distance = 1;
+    let end = 1;
     const handleScroll = () => {
       if (!showroom || !stage) {
         setShowGlass(true);
@@ -43,22 +45,28 @@ export default function Navbar() {
       }
       // Match the cinematic timeline's "bottom bottom" end point.
       // Static fallbacks stay transparent until the showroom leaves view.
-      const distance = Math.max(1, showroom.offsetHeight - stage.offsetHeight);
-      const progress = Math.max(0, -showroom.getBoundingClientRect().top / distance);
-      // The dark storefront gives way to the light showroom interior.
-      setOverDarkScene(showroom.dataset.static !== "true" && progress < 0.15);
-      const endHeight = showroom.dataset.static === "true" ? 72 : stage.offsetHeight;
-      setShowGlass(showroom.getBoundingClientRect().bottom <= endHeight + 1);
+      const progress = Math.max(0, window.scrollY / distance);
+      // The navigation crosses the light ceiling before reaching the dark product wall.
+      setOverDarkScene(showroom.dataset.static === "true" || progress < 0.15 || progress >= 0.345);
+      setShowGlass(window.scrollY >= end);
     };
-    handleScroll();
+    // The showroom starts at document y=0. Read layout only when its size changes.
+    const measure = () => {
+      if (showroom && stage) {
+        distance = Math.max(1, showroom.offsetHeight - stage.offsetHeight);
+        end = showroom.offsetHeight - (showroom.dataset.static === "true" ? 72 : stage.offsetHeight) - 1;
+      }
+      handleScroll();
+    };
+    measure();
     window.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("resize", handleScroll);
-    const observer = new ResizeObserver(handleScroll);
+    window.addEventListener("resize", measure);
+    const observer = new ResizeObserver(measure);
     if (showroom) observer.observe(showroom);
     if (stage) observer.observe(stage);
     return () => {
       window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", handleScroll);
+      window.removeEventListener("resize", measure);
       observer.disconnect();
     };
   }, [isHome]);
@@ -73,27 +81,33 @@ export default function Navbar() {
     if (elements.length === 0) return;
 
     let frame = 0;
+    let sectionTops: number[] = [];
+    const measure = () => {
+      sectionTops = elements.map(el => el.getBoundingClientRect().top + window.scrollY);
+      scheduleUpdate();
+    };
     const updateActiveSection = () => {
-      const readingLine = window.innerHeight * 0.35;
+      const readingLine = window.scrollY + window.innerHeight * 0.35;
       let current = elements[0]?.id ?? "home";
-      for (const element of elements) {
-        if (element.getBoundingClientRect().top <= readingLine) current = element.id;
-      }
+      elements.forEach((element, i) => {
+        if (sectionTops[i] <= readingLine) current = element.id;
+      });
       setActiveSection(current);
     };
     const scheduleUpdate = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(updateActiveSection);
     };
-    updateActiveSection();
+    measure();
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
-    window.addEventListener("resize", scheduleUpdate);
-    const observer = new ResizeObserver(scheduleUpdate);
+    window.addEventListener("resize", measure);
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
     elements.forEach((element) => observer.observe(element));
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", scheduleUpdate);
-      window.removeEventListener("resize", scheduleUpdate);
+      window.removeEventListener("resize", measure);
       observer.disconnect();
     };
   }, [isHome]);

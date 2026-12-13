@@ -6,9 +6,9 @@ import {
 } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, useProgress } from "@react-three/drei";
-import { ACESFilmicToneMapping, SRGBColorSpace, type WebGLRenderer } from "three";
+import { ACESFilmicToneMapping, Object3D, SRGBColorSpace } from "three";
 import ACModel from "./ACModel";
-import Airflow, { type ACLouverAngle } from "./Airflow";
+import type { ACLouverAngle } from "./Airflow";
 import CameraRig, { type ProductOrbit } from "./CameraRig";
 import ShowroomWorld, { preloadShowroom } from "./ShowroomWorld";
 import { easeBetween } from "@/components/animations/scrollTimelines";
@@ -17,6 +17,7 @@ import type { ACPartId } from "./ACFilters";
 
 interface SceneProps {
   progressRef: MutableRefObject<number>;
+  requestFrameRef: MutableRefObject<(() => void) | null>;
   isVisible: boolean;
   powerOn: boolean;
   coolingMode: ACCoolingMode;
@@ -40,23 +41,21 @@ class WebGLErrorBoundary extends Component<
   render() { return this.state.hasError ? null : this.props.children; }
 }
 
-function softwareRenderer(renderer: WebGLRenderer) {
-  const context = renderer.getContext();
+function softwareRenderer(context: WebGL2RenderingContext) {
   const info = context.getExtension("WEBGL_debug_renderer_info");
   const name = info ? String(context.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
   return /swiftshader|llvmpipe|software rasterizer|basic render/i.test(name);
 }
 
-function FrameBudget({ compact }: { compact: boolean }) {
-  const setDpr = useThree((state) => state.setDpr);
-  const renderer = useThree((state) => state.gl);
-  const software = useMemo(() => softwareRenderer(renderer), [renderer]);
-  const maxDpr = Math.min(software ? .85 : compact ? 1.10 : 1.5, window.devicePixelRatio);
+function FrameBudget({ compact, software, onDprChange }: {
+  compact: boolean; software: boolean; onDprChange: (dpr: number) => void;
+}) {
+  const maxDpr = Math.min(software ? .62 : compact ? 1.10 : 1.5, window.devicePixelRatio);
   const sample = useRef({ time: 0, frames: 0, good: 0, dpr: maxDpr, first: true });
   useEffect(() => {
     sample.current = { time: 0, frames: 0, good: 0, dpr: maxDpr, first: true };
-    setDpr(maxDpr);
-  }, [maxDpr, setDpr]);
+    onDprChange(maxDpr);
+  }, [maxDpr, onDprChange]);
 
   useFrame((_, delta) => {
     const budget = sample.current;
@@ -72,13 +71,13 @@ function FrameBudget({ compact }: { compact: boolean }) {
       return;
     }
     budget.good = fps >= 59 ? budget.good + 1 : 0;
-    const floor = compact || software ? .64 : .74;
+    const floor = software ? .46 : compact ? .64 : .74;
     const target = fps < 53 ? Math.min(maxDpr, Math.max(floor, budget.dpr - .14))
       : budget.good >= 4 ? Math.min(maxDpr, budget.dpr + .10) : budget.dpr;
     if (Math.abs(target - budget.dpr) > .015) {
       budget.dpr = target;
       budget.good = 0;
-      setDpr(target);
+      onDprChange(target);
     }
   });
 
@@ -86,51 +85,91 @@ function FrameBudget({ compact }: { compact: boolean }) {
 }
 
 function RendererReady({
-  onAvailable, onLoadingProgress, progressRef,
+  onAvailable, onLoadingProgress, progressRef, requestFrameRef,
 }: {
   onAvailable: SceneProps["onAvailable"];
   onLoadingProgress: SceneProps["onLoadingProgress"];
   progressRef: SceneProps["progressRef"];
+  requestFrameRef: SceneProps["requestFrameRef"];
 }) {
-  const { gl, scene, camera } = useThree();
+  const { gl, scene, camera, invalidate } = useThree();
   useFrame(() => {
-    gl.toneMappingExposure = .93 + easeBetween(progressRef.current, .132, .302) * .08;
+    gl.toneMappingExposure = .95 + easeBetween(progressRef.current, .132, .302) * .045;
   }, -2);
 
   useEffect(() => {
     let live = true;
+    requestFrameRef.current = invalidate;
     onLoadingProgress(95);
     gl.compileAsync(scene, camera).then(
-      () => { if (live) onAvailable(true); },
+      () => {
+        if (!live) return;
+        invalidate();
+        onAvailable(true);
+      },
       () => { if (live) onAvailable(false); }
     );
     const contextLost = () => onAvailable(false);
     gl.domElement.addEventListener("webglcontextlost", contextLost);
     return () => {
       live = false;
+      requestFrameRef.current = null;
       gl.domElement.removeEventListener("webglcontextlost", contextLost);
     };
-  }, [gl, scene, camera, onAvailable, onLoadingProgress]);
+  }, [gl, scene, camera, invalidate, requestFrameRef, onAvailable, onLoadingProgress]);
 
   return null;
 }
 
+const WALL_WASHES = [
+  { position: [-2.45, 3.11, -3.77], aim: [-4.13, 1.99, -3.99], power: 18 },
+  { position: [-2.55, 3.11, -8.26], aim: [-4.13, 1.96, -7.74], power: 16 },
+  { position: [-2.49, 3.11, -10.44], aim: [-4.13, 1.74, -9.85], power: 14 },
+  { position: [1.94, 3.14, -5.12], aim: [4.11, 1.88, -5.48], power: 20 },
+  { position: [0, 3.20, -12.78], aim: [0, 1.70, -13.85], power: 15 },
+] satisfies { position: [number, number, number]; aim: [number, number, number]; power: number }[];
+
+function ShowroomLighting() {
+  const fixtureTargets = useMemo(() => WALL_WASHES.map(({ aim }) => {
+    const target = new Object3D();
+    target.position.set(...aim);
+    return target;
+  }), []);
+
+  return (
+    <>
+      <hemisphereLight args={["#eef4ff", "#d4bda4", .63]} />
+      <directionalLight position={[3.1, 6.8, 5.7]} intensity={1.37} color="#fff1df" />
+      <pointLight position={[0, 2.59, -2.47]} intensity={9} distance={7.4} decay={2} color="#fff0de" />
+      <pointLight position={[0, 2.55, -7.18]} intensity={13} distance={7.5} decay={2} color="#fff1df" />
+      <pointLight position={[1.23, 2.56, -11.48]} intensity={16} distance={7.7} decay={2} color="#ffe4bc" />
+      {WALL_WASHES.map(({ position, power }, index) => (
+        <group key={index}>
+          <primitive object={fixtureTargets[index]} />
+          <spotLight position={position} target={fixtureTargets[index]} intensity={power}
+            color="#ffdfb8" angle={.59} penumbra={.82} distance={5.6} />
+        </group>
+      ))}
+      <Environment files="/models/showroom/studio.hdr" environmentIntensity={.57} />
+    </>
+  );
+}
+
 function ShowroomRender({
-  orbitRef, onSelectPart, ...props
-}: SceneProps & { orbitRef: MutableRefObject<ProductOrbit> }) {
+  orbitRef, onSelectPart, software, onDprChange, ...props
+}: SceneProps & {
+  orbitRef: MutableRefObject<ProductOrbit>;
+  software: boolean;
+  onDprChange: (dpr: number) => void;
+}) {
   const { size } = useThree();
   const compact = size.width < 760;
   return (
     <>
       <color attach="background" args={["#c5d3dc"]} />
       <fog attach="fog" args={["#c5d3dc", 22, 62]} />
-      <hemisphereLight args={["#f6f7fa", "#817160", .53]} />
-      <directionalLight position={[3.1, 6.8, 5.7]} intensity={1.47} color="#ffedd6" />
-      <pointLight position={[0.4, 3.04, -3.33]} intensity={41} distance={8.5} decay={2} color="#ffe5c3" />
-      <pointLight position={[0, 3.05, -7.5]} intensity={48} distance={8.8} decay={2} color="#fff0d8" />
-      <pointLight position={[1.33, 3.07, -12.61]} intensity={48} distance={8.5} decay={2} color="#ffe2b6" />
-      <Environment files="/models/showroom/studio.hdr" environmentIntensity={0.54} />
-      <ShowroomWorld progressRef={props.progressRef}>
+      <ShowroomLighting />
+      <ShowroomWorld progressRef={props.progressRef} planarReflection={!software}>
         <ACModel
           progressRef={props.progressRef}
           powerOn={props.powerOn}
@@ -141,21 +180,14 @@ function ShowroomRender({
           highlightedPart={props.highlightedPart}
           onHoverPart={props.onHoverPart}
           onSelectPart={onSelectPart}
-        >
-          <Airflow
-            progressRef={props.progressRef}
-            powerOn={props.powerOn}
-            coolingMode={props.coolingMode}
-            louverAngle={props.louverAngle}
-            manualExplode={props.manualExplode || props.panelOverride === true}
-            deviceTier={compact ? "mobile" : "desktop"}
-          />
-        </ACModel>
+          deviceTier={compact ? "mobile" : "desktop"}
+        />
       </ShowroomWorld>
       <CameraRig progressRef={props.progressRef} orbitRef={orbitRef} />
-      <FrameBudget compact={compact} />
+      <FrameBudget compact={compact} software={software} onDprChange={onDprChange} />
       <RendererReady
         progressRef={props.progressRef}
+        requestFrameRef={props.requestFrameRef}
         onAvailable={props.onAvailable}
         onLoadingProgress={props.onLoadingProgress}
       />
@@ -164,11 +196,14 @@ function ShowroomRender({
 }
 
 export default function Scene(props: SceneProps) {
-  const { progressRef, isVisible, cameraRevision, onSelectPart, onAvailable, onLoadingProgress } = props;
+  const { progressRef, requestFrameRef, isVisible, cameraRevision, onSelectPart, onAvailable, onLoadingProgress } = props;
+  const { powerOn, coolingMode, louverAngle, manualExplode, panelOverride, highlightedPart } = props;
   const assetProgress = useProgress(({ item, progress }) =>
     item.startsWith("/models/showroom/") && Number.isFinite(progress) ? progress : null
   );
   const [supported, setSupported] = useState(false);
+  const [software, setSoftware] = useState(false);
+  const [dpr, setDpr] = useState(1);
   const orbitRef = useRef<ProductOrbit>({ yaw: 0, pitch: 0, dragging: false, anchor: 0 });
   const startPointer = useRef<{ x: number; y: number; id: number } | null>(null);
   const wasDragged = useRef(false);
@@ -190,13 +225,20 @@ export default function Scene(props: SceneProps) {
       onAvailable(false);
       return;
     }
+    const softwareOnly = softwareRenderer(webgl);
+    setSoftware(softwareOnly);
+    if (softwareOnly) setDpr(.62);
     webgl.getExtension("WEBGL_lose_context")?.loseContext();
     preloadShowroom();
     setSupported(true);
   }, [onAvailable]);
   useEffect(() => {
     orbitRef.current = { yaw: 0, pitch: 0, dragging: false, anchor: progressRef.current };
-  }, [cameraRevision, progressRef]);
+    requestFrameRef.current?.();
+  }, [cameraRevision, progressRef, requestFrameRef]);
+  useEffect(() => {
+    if (isVisible) requestFrameRef.current?.();
+  }, [isVisible, powerOn, coolingMode, louverAngle, manualExplode, panelOverride, highlightedPart, requestFrameRef]);
 
   const beginDrag = (event: PointerEvent<HTMLDivElement>) => {
     if (!event.isPrimary || event.button !== 0 || progressRef.current < .61) return;
@@ -221,6 +263,7 @@ export default function Scene(props: SceneProps) {
     orbit.pitch = Math.max(-.21, Math.min(.24, orbit.pitch + dy * .004));
     pointer.x = event.clientX;
     pointer.y = event.clientY;
+    requestFrameRef.current?.();
   };
 
   const finishDrag = () => {
@@ -245,17 +288,17 @@ export default function Scene(props: SceneProps) {
         onLostPointerCapture={finishDrag}
       >
         <Canvas
-          frameloop={isVisible ? "always" : "never"}
+          frameloop={isVisible ? "demand" : "never"}
           camera={{ position: [0, 1.78, 9.65], fov: 42, near: .075, far: 68 }}
-          dpr={1}
-          gl={{ alpha: false, antialias: true, powerPreference: "high-performance" }}
+          dpr={dpr}
+          gl={{ alpha: false, antialias: !software, powerPreference: "high-performance" }}
           onCreated={({ gl }) => {
             gl.toneMapping = ACESFilmicToneMapping;
             gl.outputColorSpace = SRGBColorSpace;
           }}
         >
           <Suspense fallback={null}>
-            <ShowroomRender {...props} orbitRef={orbitRef} onSelectPart={(part) => {
+            <ShowroomRender {...props} orbitRef={orbitRef} software={software} onDprChange={setDpr} onSelectPart={(part) => {
               if (!wasDragged.current && progressRef.current >= .61) onSelectPart(part);
             }} />
           </Suspense>

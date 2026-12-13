@@ -1,13 +1,13 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import ACFan, { type ACCoolingMode } from "./ACFan";
 import ACPanels, { type ACPanelControls } from "./ACPanels";
 import ACFilters, { type ACPartId } from "./ACFilters";
-import type { ACLouverAngle } from "./Airflow";
+import Airflow, { type ACLouverAngle } from "./Airflow";
 import { easeBetween, SHOWROOM } from "@/components/animations/scrollTimelines";
 
 interface ACModelProps {
@@ -20,7 +20,7 @@ interface ACModelProps {
   highlightedPart: ACPartId | null;
   onHoverPart: (part: ACPartId | null) => void;
   onSelectPart: (part: ACPartId) => void;
-  children: ReactNode;
+  deviceTier: "mobile" | "desktop";
 }
 
 const FIN_COUNT = 68;
@@ -30,12 +30,12 @@ const CHIPS = [[-0.078, 0.08], [0.06, 0.073], [-0.04, -0.045], [0.068, -0.095]];
 
 export default function ACModel({
   progressRef, powerOn, coolingMode, louverAngle, manualExplode, panelOverride,
-  highlightedPart, onHoverPart, onSelectPart, children,
+  highlightedPart, onHoverPart, onSelectPart, deviceTier,
 }: ACModelProps) {
   const panelControls = useRef<ACPanelControls>({
     coverExplodeGroup: null, frontPanelPivot: null, louversExplodeGroup: null,
     mainWingPivot: null, upperWingPivot: null, lowerWingPivot: null,
-    verticalVanesGroup: null, ledMaterial: null,
+    verticalVanesGroup: null, ledMaterial: null, displayMaterial: null,
   });
   const filters = useRef<THREE.Group | null>(null);
   const blower = useRef<THREE.Group | null>(null);
@@ -44,6 +44,7 @@ export default function ACModel({
   const fins = useRef<THREE.InstancedMesh>(null!);
   const electronics = useRef<THREE.Group>(null!);
   const manual = useRef({ panel: 0, exploded: 0, angle: 0 });
+  const discharge = useRef({ tilt: 0, aperture: 0 });
   const finMaterial = useRef<THREE.MeshStandardMaterial>(null!);
 
   const copperBends = useMemo(() =>
@@ -67,11 +68,11 @@ export default function ACModel({
     fins.current.instanceMatrix.needsUpdate = true;
   }, []);
 
-  useFrame((_, delta) => {
+  useFrame(({ invalidate }, delta) => {
     const p = progressRef.current;
     const {
       coverExplodeGroup, frontPanelPivot, louversExplodeGroup, mainWingPivot,
-      upperWingPivot, lowerWingPivot, verticalVanesGroup, ledMaterial,
+      upperWingPivot, lowerWingPivot, verticalVanesGroup, ledMaterial, displayMaterial,
     } = panelControls.current;
     if (!frontPanelPivot || !mainWingPivot || !upperWingPivot || !lowerWingPivot) return;
 
@@ -82,11 +83,17 @@ export default function ACModel({
     const louverOpen = easeBetween(p, 0.68, 0.725);
     const filterLift = easeBetween(p, 0.712, 0.753) * (1 - easeBetween(p, 0.763, 0.809));
     const angle = louverAngle === "high" ? 0.23 : louverAngle === "direct" ? -0.17 : 0;
+    const panelTarget = panelOverride === null ? 0 : panelOverride ? 1 : -1;
+    const explodeTarget = Number(manualExplode);
     manual.current.panel = THREE.MathUtils.damp(
-      manual.current.panel, panelOverride === null ? 0 : panelOverride ? 1 : -1, 12, dt
+      manual.current.panel, panelTarget, 12, dt
     );
-    manual.current.exploded = THREE.MathUtils.damp(manual.current.exploded, Number(manualExplode), 10, dt);
+    manual.current.exploded = THREE.MathUtils.damp(manual.current.exploded, explodeTarget, 10, dt);
     manual.current.angle = THREE.MathUtils.damp(manual.current.angle, angle, 12, dt);
+    if (Math.abs(manual.current.panel - panelTarget) + Math.abs(manual.current.exploded - explodeTarget)
+      + Math.abs(manual.current.angle - angle) > .001) {
+      invalidate();
+    }
     const edit = manual.current.panel;
     const exploded = manual.current.exploded;
     const panel = Math.max(exploded, edit >= 0 ? openPanel + (1 - openPanel) * edit : openPanel * (1 + edit));
@@ -97,6 +104,8 @@ export default function ACModel({
     mainWingPivot.rotation.x = (-0.84 + throwAngle) * vent;
     upperWingPivot.rotation.x = (-0.64 + throwAngle * 0.75) * vent;
     lowerWingPivot.rotation.x = (-0.43 + throwAngle * 0.55) * vent;
+    discharge.current.tilt = -throwAngle;
+    discharge.current.aperture = vent * (1 - panel);
 
     if (verticalVanesGroup) {
       const direction = louverAngle === "auto" ? Math.sin(p * 38) * 0.14 : louverAngle === "high" ? 0.14 : -0.10;
@@ -113,7 +122,8 @@ export default function ACModel({
     finMaterial.current.emissiveIntensity = highlightedPart === "coil" ? 0.30 :
       0.12 * easeBetween(p, 0.732, 0.757) * (1 - easeBetween(p, 0.765, 0.79));
     if (ledMaterial) ledMaterial.emissiveIntensity = powerOn ? 0.21 : 0;
-  });
+    if (displayMaterial) displayMaterial.opacity = powerOn ? .75 : 0;
+  }, -1);
 
   const handlers = (id: ACPartId) => ({
     onPointerOver: (event: { stopPropagation: () => void }) => {
@@ -149,7 +159,7 @@ export default function ACModel({
           <meshStandardMaterial color="#252523" roughness={0.8} />
         </mesh>
         {TABS.map((x) => (
-          <mesh key={x} position={[x, 0.43, 0.2]} rotation={[Math.PI / 2, 0, 0]}>
+          <mesh key={x} position={[x, 0.398, 0.245]} rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[0.028, 0.028, 0.11, 14]} />
             <meshStandardMaterial color="#726e65" roughness={0.3} metalness={0.6} />
           </mesh>
@@ -203,7 +213,7 @@ export default function ACModel({
       <ACFilters filtersGroupRef={filters} isHighlighted={highlightedPart === "filters"} onHoverPart={onHoverPart} onSelectPart={onSelectPart} />
       <ACFan fanExplodeGroupRef={blower} progressRef={progressRef} powerOn={powerOn} coolingMode={coolingMode} isHighlighted={highlightedPart === "blower"} onHoverPart={onHoverPart} onSelectPart={onSelectPart} />
       <ACPanels controlsRef={panelControls} highlightedPart={highlightedPart} onHoverPart={onHoverPart} onSelectPart={onSelectPart} />
-      {children}
+      <Airflow progressRef={progressRef} coolingMode={coolingMode} dischargeRef={discharge} deviceTier={deviceTier} />
     </group>
   );
 }

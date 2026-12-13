@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -8,11 +8,13 @@ import { useGsapContext } from "@/hooks/useGsapContext";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useSmoothScroll } from "@/components/ui/SmoothScrollProvider";
 import {
-  CINEMATIC_SCENES, getGalleryIndex, getSceneIndex, SHOWROOM,
+  CINEMATIC_SCENES, GALLERY_PRODUCTS, getGalleryIndex, getSceneIndex, SHOWROOM,
 } from "@/components/animations/scrollTimelines";
 import type { ACCoolingMode } from "@/components/three/ACFan";
 import type { ACLouverAngle } from "@/components/three/Airflow";
 import type { ACPartId } from "@/components/three/ACFilters";
+import ShowroomSequence from "./ShowroomSequence";
+import { FRAME_COUNT } from "./tourFrames";
 import ShowroomStill from "./ShowroomPhotos";
 import SelectField from "@/components/ui/SelectField";
 import CoolingLoader from "@/components/ui/CoolingLoader";
@@ -46,6 +48,10 @@ const ANGLES: ACLouverAngle[] = ["auto", "high", "direct"];
 export default function CinematicExperience() {
   const trackRef = useRef<HTMLElement>(null);
   const progressRef = useRef(0);
+  const requestFrameRef = useRef<(() => void) | null>(null);
+  const scrubber = useRef<HTMLInputElement>(null);
+  const redraw = useRef<(() => void) | null>(null);
+  const [inspect, setInspect] = useState(false);
   const inspectionProgressRef = useRef<number | null>(null);
   const [story, setStory] = useState<ReturnType<typeof getStory>>("exterior");
   const [renderStatus, setRenderStatus] = useState<"loading" | "live" | "unavailable">("loading");
@@ -62,12 +68,24 @@ export default function CinematicExperience() {
   const [cameraRevision, setCameraRevision] = useState(0);
   const reducedMotion = useReducedMotion();
   const smoothScroll = useSmoothScroll();
-  const still = reducedMotion || renderStatus === "unavailable";
+  const still = reducedMotion;
 
   const applyProgress = useCallback((p: number) => {
+    const previous = progressRef.current;
     progressRef.current = p;
-    setStory(getStory(p));
-    setPanelAutomatic(p >= 0.689 && p < 0.823);
+    const frame = Math.round(p * (FRAME_COUNT - 1));
+    if (frame !== Math.round(previous * (FRAME_COUNT - 1))) {
+      redraw.current?.();
+      if (scrubber.current) scrubber.current.value = String(frame);
+    }
+    requestFrameRef.current?.();
+    const chapter = getStory(p);
+    if (chapter !== getStory(previous)) {
+      setStory(chapter);
+      if (p < SHOWROOM.closeUp || p >= .978) setInspect(false);
+    }
+    const panel = p >= 0.689 && p < 0.823;
+    if (panel !== (previous >= 0.689 && previous < 0.823)) setPanelAutomatic(panel);
 
     if (inspectionProgressRef.current !== null && Math.abs(p - inspectionProgressRef.current) >= 0.018) {
       inspectionProgressRef.current = null;
@@ -110,6 +128,16 @@ export default function CinematicExperience() {
     setLoadingProgress((previous) => Math.max(previous, percent));
   }, []);
 
+  const seek = (frame: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const top = track.getBoundingClientRect().top + window.scrollY;
+    const offset = top + (track.offsetHeight - window.innerHeight) * frame / (FRAME_COUNT - 1);
+    const lenis = smoothScroll?.current;
+    if (lenis) lenis.scrollTo(offset, { immediate: true });
+    else window.scrollTo({ top: offset, behavior: "instant" });
+  };
+
   const finishScroll = () => {
     smoothScroll?.current?.scrollTo(window.scrollY, { immediate: true, force: true });
   };
@@ -131,18 +159,41 @@ export default function CinematicExperience() {
 
   const modelChapter = story === "split" || story === "wings" || story === "airflow";
   const part = selectedPart ? PARTS[selectedPart] : null;
-  const hasControls = renderStatus === "live" && !still;
+  const hasControls = inspect && renderStatus === "live" && !still;
+  const caption = typeof story === "number" ? GALLERY_PRODUCTS[story].title : {
+    exterior: "Gautam Air Condition", reception: "Inside the showroom", split: "Split AC",
+    wings: "Inside the unit", airflow: "Cooling airflow", handoff: "Cooling airflow",
+  }[story];
   const panelOpen = panelOverride ?? panelAutomatic;
 
   return (
     <section id="home" ref={trackRef} className={styles.track} data-static={still} aria-label="Showroom experience">
       <h1 className="sr-only">Gautam Air Condition showroom</h1>
       <div className={styles.stage} data-showroom-stage>
-        <div className={styles.visual} data-showroom-visual data-mode={still ? "still" : renderStatus}>
-          {still ? <ShowroomStill /> : (
+        <div className={styles.visual} data-showroom-visual data-ceiling={story === "reception" || story === 0} data-mode={still ? "still" : inspect ? renderStatus : "tour"}>
+          <div className={styles.tourTitle}>
+            <p>Showroom tour</p>
+            <h2>{caption}</h2>
+          </div>
+          <ShowroomStill />
+          {!still && <ShowroomSequence active={inView && !(inspect && renderStatus === "live")} progress={progressRef} invalidate={redraw} />}
+          <div className={styles.caption}>
+            {!still && (
+              <label className={styles.seek}>
+                <span>Entrance</span>
+                <input ref={scrubber} type="range" min="0" max={FRAME_COUNT - 1} defaultValue="0"
+                  aria-label="Showroom tour position"
+                  onChange={event => seek(event.currentTarget.valueAsNumber)} />
+                <span>Cooling</span>
+              </label>
+            )}
+            <a href="#about" onClick={finishScroll}>Continue to the website <ArrowDown size={17} /></a>
+          </div>
+          {inspect && modelChapter && !still && renderStatus !== "unavailable" && (
             <div className={styles.model} data-interactive={modelChapter && hasControls}>
               <Scene
                 progressRef={progressRef}
+                requestFrameRef={requestFrameRef}
                 isVisible={inView}
                 powerOn={powerOn}
                 coolingMode={coolingMode}
@@ -158,15 +209,23 @@ export default function CinematicExperience() {
               />
             </div>
           )}
-          {!still && renderStatus === "loading" && (
+          {inspect && !still && renderStatus === "loading" && (
             <div className={styles.preload}>
               <CoolingLoader progress={loadingProgress} />
             </div>
           )}
 
-          {modelChapter && (hasControls || still) && (
-            <details className={styles.inspector}>
-              <summary>{hasControls ? "Model controls" : "AC components"} <ChevronDown size={16} aria-hidden="true" /></summary>
+          {modelChapter && !still && (
+            <details className={styles.inspector} onToggle={event => {
+              const open = event.currentTarget.open;
+              setInspect(open);
+              setSelectedPart(null);
+              if (open) {
+                setLoadingProgress(0);
+                setRenderStatus("loading");
+              }
+            }}>
+              <summary>{inspect ? "Return to tour" : "Inspect AC"} <ChevronDown size={16} aria-hidden="true" /></summary>
               {hasControls && (
                 <div className={styles.controls} role="group" aria-label="Split AC controls">
                   <button type="button" onClick={() => setPowerOn((power) => !power)} aria-pressed={powerOn}>{powerOn ? "Power on" : "Standby"}</button>
@@ -202,7 +261,7 @@ export default function CinematicExperience() {
               <p>{part.description}</p>
             </aside>
           )}
-          {story === "handoff" && (
+          {(story === "handoff" || still) && (
             <div className={styles.handoff}>
               <a href="#about" onClick={finishScroll}>Continue to the website <ArrowDown size={20} aria-hidden="true" /></a>
             </div>

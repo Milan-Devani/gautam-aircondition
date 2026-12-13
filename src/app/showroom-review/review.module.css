@@ -1,0 +1,23 @@
+.page { background: #111b24; color: #f7f7f6; }
+.track { height: 520vh; height: 520svh; }
+.track[data-static="true"] { height: 100svh; }
+.stage { position: sticky; top: 0; height: 100svh; padding-top: 72px; display: grid; grid-template-rows: 1fr auto; }
+.picture { position: relative; min-height: 0; }
+.picture canvas, .picture img { object-fit: contain; object-position: center; width: 100%; height: 100%; top: 0; transform: none; }
+.toolbar, .stills header { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.toolbar { padding: 12px 5%; font-size: 15px; }
+.toolbar strong { min-width: 205px; white-space: pre; }
+.toolbar input { min-width: 0; flex: 1; height: 44px; accent-color: #00adef; }
+.toolbar a { color: #a0defa; }
+.stills { scroll-margin-top: 72px; max-width: 1536px; margin: auto; padding: 20px 4vw 60px; }
+.stills h1 { font-size: clamp(22px, 3vw, 40px); color: inherit; }
+.large { display: block; margin: 18px auto; }
+.large img { width: 100%; max-height: 62svh; object-fit: contain; }
+.choices { display: flex; flex-wrap: wrap; gap: 5px 14px; }
+.stills button { padding: 9px 0; border-bottom: 2px solid transparent; font-size: 15px; }
+.stills button:hover, .stills [aria-pressed="true"] { color: #72d7ff; border-color: currentColor; }
+@media (max-width: 700px) {
+  .toolbar { flex-wrap: wrap; gap: 6px; padding-bottom: 6vh; font-size: 14px; }
+  .toolbar input { order: 3; flex-basis: 100%; }
+  .toolbar strong { min-width: 0; }
+}

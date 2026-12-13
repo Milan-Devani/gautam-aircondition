@@ -96,7 +96,7 @@ export interface BusinessConfig {
 }
 
 const ankleshwarPhone =
-  process.env.NEXT_PUBLIC_BUSINESS_PHONE || "+91 97248 24327";
+  process.env.NEXT_PUBLIC_BUSINESS_PHONE || "+91 97248 24317";
 
 function optionalCoordinate(value: string | undefined): number | undefined {
   if (!value?.trim()) return undefined;
@@ -121,7 +121,7 @@ export const businessConfig: BusinessConfig = {
     "To establish the GAUTAM brand as a brand of trust and confidence that customers believe in. To provide best-in-class products, solutions and services with consistency, and to keep improving the knowledge of our people.",
   siteUrl:
     process.env.NEXT_PUBLIC_SITE_URL || "https://www.gautamaircondition.in",
-  logoPath: "/images/brand/gautam-air-condition-transparent.png",
+  logoPath: "/images/brand/gautam-official.png",
   serviceAreas: [
     "Ankleshwar",
     "Bharuch",
@@ -185,9 +185,9 @@ export const businessConfig: BusinessConfig = {
       state: "Gujarat",
       postalCode: "393001",
       country: "IN",
-      phoneDisplay: "+91 97248 24327",
-      phoneHref: "tel:+919724824327",
-      whatsappNumber: "919724824327",
+      phoneDisplay: "+91 97248 24317",
+      phoneHref: "tel:+919724824317",
+      whatsappNumber: "919724824317",
       email: "gautamac.ank@gmail.com",
       // Verified pin: https://share.google/Ko9yYlRLrJpJN81FX
       latitude: optionalCoordinate(process.env.NEXT_PUBLIC_ANKLESHWAR_LATITUDE) ?? 21.5990434,
@@ -201,9 +201,9 @@ export const businessConfig: BusinessConfig = {
       state: "Gujarat",
       postalCode: "392002",
       country: "IN",
-      phoneDisplay: "+91 81413 61515",
-      phoneHref: "tel:+918141361515",
-      whatsappNumber: "918141361515",
+      phoneDisplay: "+91 81413 61616",
+      phoneHref: "tel:+918141361616",
+      whatsappNumber: "918141361616",
       email: "gautamac.bh@gmail.com",
       // Verified pin: https://share.google/YHNWausTncAXQRF8O
       latitude: optionalCoordinate(process.env.NEXT_PUBLIC_BHARUCH_LATITUDE) ?? 21.7227943,
@@ -352,7 +352,7 @@ export const businessConfig: BusinessConfig = {
     phoneDisplay: ankleshwarPhone,
     phoneHref: `tel:${ankleshwarPhone.replace(/[^+\d]/g, "")}`,
     whatsappNumber: (
-      process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919724824327"
+      process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919724824317"
     ).replace(/\D/g, ""),
     email: process.env.NEXT_PUBLIC_BUSINESS_EMAIL || "gautamac.ank@gmail.com",
   },

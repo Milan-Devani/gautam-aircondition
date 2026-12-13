@@ -13,7 +13,7 @@ export const metadata = buildPageMetadata({
   title:
     "Contact Gautam Air Condition | Ankleshwar & Bharuch Branch Enquiries",
   description:
-    "Contact Gautam Air Condition in Ankleshwar (Crystal Plaza, Valiya Road, +91 97248 24327) or Bharuch (Bhagvati Enclave, Near ABC Circle, +91 81413 61515) for AC Sales, Installation, Repairing & AMC.",
+    "Contact Gautam Air Condition in Ankleshwar (Crystal Plaza, Valiya Road, +91 97248 24317) or Bharuch (Bhagvati Enclave, Near ABC Circle, +91 81413 61616) for AC Sales, Installation, Repairing & AMC.",
   path: "/contact",
 });
 

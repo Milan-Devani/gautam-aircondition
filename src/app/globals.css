@@ -206,6 +206,11 @@ body[data-scroll-locked]:has(.site-select-content) { overflow: visible !importan
     --nav-text: #fff;
   }
 
+  .liquid-nav-transparent[data-scene-tone="dark"] .brand-art,
+  .site-footer .brand-art {
+    filter: drop-shadow(0 0 0.8px rgb(255 255 255 / 95%)) drop-shadow(0 0 2px rgb(255 255 255 / 56%));
+  }
+
   .nav-brand,
   .nav-section-link {
     color: var(--nav-text);
@@ -214,7 +219,7 @@ body[data-scroll-locked]:has(.site-select-content) { overflow: visible !importan
 
   .liquid-nav-transparent[data-scene-tone="dark"] .nav-brand,
   .liquid-nav-transparent[data-scene-tone="dark"] .nav-section-link {
-    text-shadow: 0 1px 5px rgb(0 0 0 / 60%);
+    text-shadow: 0 1px 2px rgb(0 0 0 / 55%);
   }
 
   .nav-section-link {

@@ -31,7 +31,7 @@ const env = {
   SMTP_HOST: "smtp.example.test", SMTP_PORT: "465", SMTP_USER: "sender@example.test",
   SMTP_PASSWORD: "test-password", CONTACT_TO_EMAIL: "business@example.test",
   WHATSAPP_ACCESS_TOKEN: "test-token", WHATSAPP_PHONE_NUMBER_ID: "123456789",
-  WHATSAPP_TO_NUMBER: "919724824327", WHATSAPP_TEMPLATE_NAME: "website_enquiry",
+  WHATSAPP_TO_NUMBER: "919724824317", WHATSAPP_TEMPLATE_NAME: "website_enquiry",
 };
 const business = load("src/data/business.ts", {});
 const routing = load("src/lib/branch-routing.ts", { "@/data/business": business });
@@ -54,7 +54,7 @@ function deliveryHarness(options = {}) {
     },
     "@/data/business": { businessConfig: {
       name: "Gautam Air Condition",
-      contact: { email: "default@example.test", whatsappNumber: "919724824327" },
+      contact: { email: "default@example.test", whatsappNumber: "919724824317" },
     } },
   }, {
     process: { env: options.env || env },
@@ -87,7 +87,7 @@ test("Both channels receive the complete enquiry; customer is Reply-To, never th
   for (const value of Object.values(record)) assert.ok(mail.text.includes(value));
   const wa = h.calls.fetch[0];
   assert.equal(wa.url, "https://graph.facebook.com/v27.0/123456789/messages");
-  assert.equal(wa.body.to, "919724824327");
+  assert.equal(wa.body.to, "919724824317");
   assert.equal(wa.body.type, "template");
   assert.deepEqual(wa.body.template.components[0].parameters.map(p => p.text),
     [record.name, record.phone, record.email, record.interest, record.message.replace(/\s+/g, " ")]);

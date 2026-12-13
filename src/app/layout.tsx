@@ -7,6 +7,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import FloatingWhatsAppButton from "@/components/ui/WhatsAppButton";
 import SmoothScrollProvider from "@/components/ui/SmoothScrollProvider";
+import CoolingBreeze from "@/components/ui/CoolingBreeze";
 import ScrollProgressBar from "@/components/ui/ScrollProgressBar";
 import DesktopCursor from "@/components/ui/DesktopCursor";
 import { businessConfig } from "@/data/business";
@@ -86,6 +87,7 @@ export default function RootLayout({
             {children}
           </div>
           <Footer />
+          <CoolingBreeze />
           <FloatingWhatsAppButton />
         </SmoothScrollProvider>
 

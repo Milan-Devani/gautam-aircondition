@@ -8,7 +8,7 @@ import { buildWhatsAppUrl, hasVerifiedWhatsApp } from "@/data/business";
 
 export default function FloatingWhatsAppButton() {
   const pathname = usePathname();
-  const isHome = pathname === "/";
+  const isHome = pathname === "/" || pathname === "/showroom-review";
   const [visible, setVisible] = useState(!isHome);
 
   useEffect(() => {

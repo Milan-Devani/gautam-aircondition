@@ -21,7 +21,6 @@ export function createAirflowRibbonMaterial({
     uniforms: {
       uTime: { value: 0 },
       uIntensity: { value: 0 },
-      uFlowSpeed: { value: 1.0 },
       uPhaseOffset: { value: phaseOffset },
       uColorDeep: { value: new THREE.Color(deepColor) },
       uColorLight: { value: new THREE.Color(lightColor) },
@@ -30,7 +29,6 @@ export function createAirflowRibbonMaterial({
       varying vec2 vUv;
       varying vec3 vNormal;
       uniform float uTime;
-      uniform float uFlowSpeed;
       uniform float uPhaseOffset;
 
       void main() {
@@ -39,8 +37,9 @@ export function createAirflowRibbonMaterial({
 
         vec3 displaced = position;
         float dist = uv.x;
-        float wave = sin(dist * 7.5 - uTime * (1.8 * uFlowSpeed) + uPhaseOffset) * 0.045 * smoothstep(0.05, 0.9, dist);
-        float sway = cos(dist * 4.2 - uTime * (1.25 * uFlowSpeed) + uPhaseOffset * 1.3) * 0.028 * dist;
+        float wave = sin(dist * 7.5 - uTime * 1.8 + uPhaseOffset) * 0.075 * smoothstep(0.05, 0.9, dist);
+        float sway = cos(dist * 9.2 - uTime * 1.25 + uPhaseOffset * 1.3) * 0.036 * dist;
+        displaced.y += sin(dist * 12.0 - uTime * 2.0 + uPhaseOffset) * dist * 0.034;
         displaced.x += wave;
         displaced.z += sway;
 
@@ -52,7 +51,6 @@ export function createAirflowRibbonMaterial({
       varying vec3 vNormal;
       uniform float uTime;
       uniform float uIntensity;
-      uniform float uFlowSpeed;
       uniform float uPhaseOffset;
       uniform vec3 uColorDeep;
       uniform vec3 uColorLight;
@@ -64,14 +62,16 @@ export function createAirflowRibbonMaterial({
 
         // Circumferential soft edge feathering across tube radius
         float radialEdge = smoothstep(0.0, 0.35, vUv.y) * (1.0 - smoothstep(0.65, 1.0, vUv.y));
-        float pulse = 0.58 + 0.42 * sin(along * 10.0 - uTime * (2.6 * uFlowSpeed) + uPhaseOffset);
+        float pulse = 0.63 + 0.20 * sin(along * 19.0 - uTime * 2.6 + uPhaseOffset)
+          + 0.16 * sin(along * 47.0 + vUv.y * 8.0 - uTime * 3.1);
 
         float fresnel = pow(1.0 - abs(vNormal.z), 1.4);
         vec3 col = mix(uColorDeep, uColorLight, along * 0.65 + fresnel * 0.3);
 
-        float alpha = uIntensity * lengthFade * radialEdge * (0.21 + 0.21 * pulse);
-        if (alpha < 0.005) discard;
+        float alpha = uIntensity * lengthFade * radialEdge * (0.05 + 0.11 * pulse);
+        if (alpha < 0.003) discard;
         gl_FragColor = vec4(col, alpha);
+        #include <colorspace_fragment>
       }
     `,
   });

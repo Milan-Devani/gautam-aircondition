@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, type MutableRefObject } from "react";
-import { RoundedBox } from "@react-three/drei";
+import { RoundedBox, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import type { ACPartId } from "@/components/three/ACFilters";
 
@@ -14,6 +14,7 @@ export interface ACPanelControls {
   lowerWingPivot: THREE.Group | null;
   verticalVanesGroup: THREE.Group | null;
   ledMaterial: THREE.MeshStandardMaterial | null;
+  displayMaterial: THREE.MeshBasicMaterial | null;
 }
 
 interface ACPanelsProps {
@@ -25,17 +26,32 @@ interface ACPanelsProps {
 
 const VANE_OFFSETS = [-1.14, -0.76, -0.38, 0, 0.38, 0.76, 1.14];
 
-function makeCabinetLabel(value: string, color: string) {
+function makeTemperatureDisplay() {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
   canvas.height = 96;
   const drawing = canvas.getContext("2d");
   if (drawing) {
-    drawing.fillStyle = color;
-    drawing.font = value === "LG" ? "bold 58px Arial" : "500 70px monospace";
-    drawing.textAlign = "center";
-    drawing.textBaseline = "middle";
-    drawing.fillText(value, 128, 49);
+    const segments = [
+      [6, 3, 32, 3], [34, 8, 34, 30], [34, 40, 34, 62], [6, 66, 32, 66],
+      [4, 40, 4, 62], [4, 8, 4, 30], [6, 35, 32, 35],
+    ];
+    drawing.strokeStyle = "#778c91";
+    drawing.lineCap = "round";
+    drawing.lineWidth = 4.8;
+    [[0, 1, 3, 4, 6], [1, 2, 5, 6]].forEach((active, digit) => {
+      const offset = 84 + 47 * digit;
+      for (const segment of active) {
+        const [x1,y1,x2,y2] = segments[segment];
+        drawing.beginPath();
+        drawing.moveTo(offset + x1, y1 + 14);
+        drawing.lineTo(offset + x2, y2 + 14);
+        drawing.stroke();
+      }
+    });
+    drawing.beginPath();
+    drawing.arc(180, 24, 4, 0, 2 * Math.PI);
+    drawing.stroke();
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -53,17 +69,22 @@ export default function ACPanels({
   onHoverPart,
   onSelectPart,
 }: ACPanelsProps) {
-  const labels = useMemo(() => ({
-    mark: makeCabinetLabel("LG", "#615c56"),
-    display: makeCabinetLabel("24", "#9b988b"),
-  }), []);
+  const brand = useTexture("/images/brands/lg-cabinet.svg");
+  const display = useMemo(makeTemperatureDisplay, []);
+  useEffect(() => {
+    brand.colorSpace = THREE.SRGBColorSpace;
+    brand.anisotropy = 4;
+    brand.needsUpdate = true;
+  }, [brand]);
 
   const { coverMat, mainWingMat, upperWingMat, lowerWingMat } = useMemo(() => {
     return {
-      coverMat: new THREE.MeshStandardMaterial({
-        color: "#eee8df",
-        roughness: 0.24,
-        metalness: 0.02,
+      coverMat: new THREE.MeshPhysicalMaterial({
+        color: "#e3dfd8",
+        roughness: 0.32,
+        metalness: 0,
+        clearcoat: .23,
+        clearcoatRoughness: .29,
         emissive: "#a09886",
         emissiveIntensity: 0,
       }),
@@ -101,14 +122,13 @@ export default function ACPanels({
 
   useEffect(() => {
     return () => {
-      labels.mark.dispose();
-      labels.display.dispose();
+      display.dispose();
       coverMat.dispose();
       mainWingMat.dispose();
       upperWingMat.dispose();
       lowerWingMat.dispose();
     };
-  }, [coverMat, mainWingMat, upperWingMat, lowerWingMat, labels]);
+  }, [coverMat, mainWingMat, upperWingMat, lowerWingMat, display]);
 
   const makeHandlers = (part: ACPartId) => ({
     onPointerOver: (e: { stopPropagation: () => void }) => {
@@ -144,25 +164,26 @@ export default function ACPanels({
         >
           <group position={[0, -0.275, 0.02]}>
             <RoundedBox
-              args={[3.38, 0.55, 0.044]}
-              radius={0.022}
-              smoothness={4}
+              args={[3.38, 0.55, 0.054]}
+              radius={0.026}
+              smoothness={5}
               castShadow
               receiveShadow
               material={coverMat}
             />
 
-            <mesh position={[0, -0.135, 0.024]}>
-              <planeGeometry args={[0.29, 0.105]} />
-              <meshBasicMaterial map={labels.mark} transparent depthWrite={false} />
+            <mesh position={[0, -0.129, 0.028]}>
+              <planeGeometry args={[0.169, 0.070]} />
+              <meshBasicMaterial map={brand} transparent depthWrite={false} />
             </mesh>
-            <mesh position={[1.09, -0.073, 0.024]}>
-              <planeGeometry args={[0.31, 0.116]} />
-              <meshBasicMaterial map={labels.display} transparent opacity={0.73} depthWrite={false} />
+            <mesh position={[1.09, -0.073, 0.028]}>
+              <planeGeometry args={[0.265, 0.100]} />
+              <meshBasicMaterial ref={(material) => { controlsRef.current.displayMaterial = material; }}
+                map={display} transparent opacity={0.75} depthWrite={false} />
             </mesh>
 
             {/* Brushed aluminum lower trim line */}
-            <mesh position={[0, -0.235, 0.024]}>
+            <mesh position={[0, -0.235, 0.028]}>
               <boxGeometry args={[3.22, 0.014, 0.006]} />
               <meshStandardMaterial
                 color="#cbd5e1"

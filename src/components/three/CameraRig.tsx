@@ -28,7 +28,7 @@ export default function CameraRig({
     radial: new Vector3(),
   }), []);
 
-  useFrame(({ camera, size }, delta) => {
+  useFrame(({ camera, size, invalidate }, delta) => {
     if (!(camera instanceof PerspectiveCamera) || !size.width || !size.height) return;
     const p = progressRef.current;
     const orbit = orbitRef.current;
@@ -41,6 +41,9 @@ export default function CameraRig({
     const anglesNow = angles.current;
     anglesNow.yaw = MathUtils.damp(anglesNow.yaw, orbit.yaw, 13, dt);
     anglesNow.pitch = MathUtils.damp(anglesNow.pitch, orbit.pitch, 13, dt);
+    if (Math.abs(anglesNow.yaw - orbit.yaw) + Math.abs(anglesNow.pitch - orbit.pitch) > .0001) {
+      invalidate();
+    }
     const cameraProgress = orbit.dragging ? orbit.anchor : p;
     const pose = path(cameraProgress);
     camera.position.copy(pose.position);
@@ -58,7 +61,8 @@ export default function CameraRig({
     }
 
     const ratio = size.width / size.height;
-    const vertical = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(pose.horizontalFov) / 2) / ratio));
+    const vertical = Math.min(91,
+      MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(pose.horizontalFov) / 2) / ratio)));
     if (Math.abs(camera.fov - vertical) > .001) {
       camera.fov = vertical;
       camera.updateProjectionMatrix();

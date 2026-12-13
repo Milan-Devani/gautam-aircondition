@@ -32,7 +32,7 @@ export default function SmoothScrollProvider({
     if (reducedMotion) return;
 
     const lenis = new Lenis({
-      lerp: 0.095,
+      lerp: 0.19,
       smoothWheel: true,
       syncTouch: false,
     });
