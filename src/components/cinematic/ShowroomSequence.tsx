@@ -126,7 +126,7 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
     let prefetch = !conserve() && connection?.effectiveType !== "3g";
     // Count complete, usable groups toward a startup buffer, not elapsed
     // time. Include the first decoded positions so the first detent is ready.
-    const startup = prefetch ? (compact ? 157 : 85) : 19;
+    let startup = compact ? 157 : 85;
     const intro = document.querySelector<HTMLElement>("script[data-tour-start] + [data-tour-intro]");
     const meter = intro?.querySelector<HTMLElement>('[role="progressbar"]');
     const percent = intro?.querySelector<HTMLElement>("[data-tour-percent]");
@@ -167,8 +167,7 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
 
     function aimReader(first = false) {
       if (!reader) return;
-      // A 3G estimate can persist after the link recovers. Only expand the
-      // short buffer once the visitor has travelled beyond its first window.
+      // Expand a genuinely slow connection's short buffer on sustained input.
       if (!prefetch && target > 24 && !conserve()) {
         prefetch = true;
         bufferTimer = window.setTimeout(updateProgress, 700);
@@ -206,6 +205,7 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
           typeof VideoDecoder === "undefined") return false;
       try {
         const worker = new Worker(new URL("./pictures.worker.ts", import.meta.url), { type: "module" });
+        const startedAt = performance.now();
         reader = worker;
         surface.dataset.pipeline = "worker";
         surface.dataset.buffered = "1";
@@ -225,6 +225,16 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
           }
           if (data.buffered) {
             surface.dataset.buffered = String(data.buffered);
+            // Chrome's effectiveType can still say 3G on a fast link, even
+            // on a cache hit. Use delivery of the three initial groups to
+            // decide whether to keep warming before the first swipe.
+            if (data.buffered === 19 && !prefetch) {
+              if (!conserve() && performance.now() - startedAt < 1600) {
+                prefetch = true;
+                if (!touch) bufferTimer = window.setTimeout(updateProgress, 700);
+                aimReader();
+              } else startup = 19;
+            }
             if (data.buffered === FRAME_COUNT && data.stored) {
               try { localStorage.setItem(packetCache(packets), String(Date.now())); } catch { /* optional storage */ }
             }

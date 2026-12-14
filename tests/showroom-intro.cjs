@@ -21,7 +21,7 @@ fs.mkdirSync(dir, {recursive:true});
         if (/\/showroom\/front-.*\.(bin|webp|h264)$/.test(req.url())) files.push(req.url());
       });
       await page.addInitScript(lean => {
-        Object.defineProperty(navigator, "connection", {value:{effectiveType:"4g",saveData:false}});
+        Object.defineProperty(navigator, "connection", {value:{effectiveType:lean?"3g":"4g",saveData:false}});
         if (lean) {
           Object.defineProperty(navigator, "deviceMemory", {value:2});
           Object.defineProperty(navigator, "hardwareConcurrency", {value:2});

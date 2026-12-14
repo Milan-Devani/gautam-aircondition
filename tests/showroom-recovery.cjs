@@ -69,9 +69,10 @@ assert(['localhost','127.0.0.1'].includes(url.hostname));
     assert(cached > 0, 'No packets were persisted for the return visit');
     packets.clear();
     await page.reload();
-    await page.waitForSelector('#home canvas[data-buffered="19"]',{timeout:20000});
-    await page.evaluate(() => scrollTo({top:1100, behavior:'instant'}));
+    // The first cold requests were deliberately slow. When that same 3G
+    // estimate persists on a cache hit the player should warm without input.
     await page.waitForSelector('#home canvas[data-buffered="301"]',{timeout:20000});
+    assert.equal(await page.evaluate(()=>scrollY),0);
     console.log({cached, repeatTransfers:packets.size});
     assert(packets.size <= 50 - cached,'Downloaded a packet which was already in the cache');
     await page.close();
