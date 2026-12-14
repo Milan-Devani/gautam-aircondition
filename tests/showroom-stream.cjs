@@ -16,6 +16,40 @@ const { readGroup } = exportsOfStream;
 const folder = path.join(root, 'public/showroom/front-16a5cd8e79-g6b');
 const file = (id, ext) => fs.readFileSync(path.join(folder, String(id).padStart(3,'0') + ext));
 
+test('720p delivery preserves the order of all 301 stops and every individual seek', async t => {
+  const { packetIds, packetFrames, packetPath } = await import('../src/components/cinematic/tourPackets.mjs');
+  const { buildMobilePackets } = await import('../scripts/showroom-packets.mjs');
+  const mobile = path.join(root, 'public/showroom/front-16a5cd8e79-720-v1');
+  const manifest = require('../public/showroom/front-16a5cd8e79/manifest.json');
+  const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(),'tour-mobile-'));
+  t.after(() => fs.rmSync(tmp,{recursive:true,force:true}));
+  const name = i => String(i).padStart(3,'0');
+  const seen = new Set();
+  for (const i of packetIds) {
+    const bin = name(i)+'.bin';
+    fs.copyFileSync(path.join(mobile,bin),path.join(tmp,bin));
+  }
+  fs.copyFileSync(path.join(mobile,'index.json'),path.join(tmp,'index.json'));
+  buildMobilePackets(tmp, manifest.scene);
+  for (const frame of manifest.frames) {
+    const webp = fs.readFileSync(path.join(root,'public/showroom/front-16a5cd8e79/small',name(frame.frame)+'.webp'));
+    assert.equal(require('node:crypto').createHash('sha256').update(webp).digest('hex'),frame.small);
+    assert.equal(webp.toString('ascii',12,16),'VP8 ');
+    assert.deepEqual([webp.readUInt16LE(26),webp.readUInt16LE(28)],[1280,720]);
+  }
+  seen.add(1);
+  for(const id of packetIds){
+    const bin = fs.readFileSync(path.join(tmp,id<14?'':packetPath,name(id)+'.bin'));
+    await readGroup(new Response(bin), (k,bytes)=>{
+      const frame = packetFrames(id)[k];
+      assert(fs.readFileSync(path.join(tmp,name(frame)+'.h264')).equals(bytes));
+      assert(!seen.has(frame));
+      seen.add(frame);
+    });
+  }
+  assert.equal(seen.size,301);
+});
+
 test('progressive delivery preserves every original frame and its exact seek index', async t => {
   const { packetIds, packetFrames, packetFor, packetPath } = await import('../src/components/cinematic/tourPackets.mjs');
   const {buildProgressivePackets} = await import('../scripts/showroom-packets.mjs');

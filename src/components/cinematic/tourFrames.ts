@@ -1,6 +1,9 @@
 export const FRAME_COUNT = 301;
 export const ORIGINAL_TOUR = "full-fd48e48297";
 export const LIVE_TOUR = process.env.NEXT_PUBLIC_SHOWROOM_TAKE || ORIGINAL_TOUR;
+export const MOBILE_PACKS = process.env.NEXT_PUBLIC_SHOWROOM_MOBILE;
+// Keep the same source on both sides of a phone rotation.
+export const PHONE_MEDIA = "(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 767px)";
 
 export function frameUrl(frame: number, compact = false, take = LIVE_TOUR) {
   const variant = compact ? "small" : "hd";

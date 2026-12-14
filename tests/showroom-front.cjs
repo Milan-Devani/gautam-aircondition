@@ -14,8 +14,10 @@ async function inspect(element) {
     const visual = node.closest("[data-showroom-visual]").getBoundingClientRect();
     const rect = node.getBoundingClientRect();
     const [x,y] = style.objectPosition.split(" ").map(parseFloat);
-    if (style.objectFit !== "cover" || !Number.isFinite(y)) throw Error(style.objectPosition);
-    const scale = Math.max(rect.width / 1920, rect.height / 1080);
+    const phone = innerWidth <= 844;
+    if (style.objectFit !== (phone ? "contain" : "cover") || !Number.isFinite(y)) throw Error(style.objectPosition);
+    // Express both resolutions in the same source-space coordinates.
+    const scale = (phone ? Math.min : Math.max)(rect.width / 1920, rect.height / 1080);
     const left = rect.x + (rect.width - 1920 * scale) * x / 100;
     const top = rect.y + (rect.height - 1080 * scale) * y / 100;
     return {
@@ -33,17 +35,15 @@ async function inspect(element) {
 function check(view) {
   // Canopy at y=164, outer steps x=347..1573, mat ends at y=890.
   assert(Math.abs(view.centerOffset) < 2, JSON.stringify(view));
-  assert.equal(view.sourceWidth,1920);
-  if(view.width < view.height){
-    assert(view.fill && view.left <= 780 && view.right >= 1140, JSON.stringify(view));
+  assert.equal(view.sourceWidth,view.width <= 844 ? 1280 : 1920);
+  if(view.width <= 844){
+    assert(view.fill && view.left <= 1 && view.right >= 1919, JSON.stringify(view));
     assert(view.top <= 1 && view.bottom >= 1079, JSON.stringify(view));
-  } else if (view.width <= 844) {
-    assert(view.fill && view.top <= 220 && view.bottom >= 907, JSON.stringify(view));
   } else {
     assert(view.left <= 347 && view.right >= 1573, JSON.stringify(view));
     assert(view.top <= 163 && view.bottom >= 945, JSON.stringify(view));
   }
-  assert.equal(view.y,54);
+  assert.equal(view.y,view.width <= 844 ? 50 : 54);
 }
 
 (async()=>{
@@ -71,6 +71,7 @@ function check(view) {
         assert.equal(await canvas.count(),0);
       } else await page.waitForSelector('#home canvas[data-frame="1"]');
       const live = reduce ? null : await inspect(canvas);
+      await page.locator('[data-tour-intro]').waitFor({state:'hidden'});
       await page.screenshot({path: out+"/opening-"+tag+".jpg", type:"jpeg",quality:94});
       check(still);
       if(live) {
@@ -84,8 +85,9 @@ function check(view) {
           },f);
           await page.waitForSelector('#home canvas[data-frame="'+f+'"]',{timeout:8000});
           const now = await inspect(canvas);
-          if (f === 38) assert.equal(now.y, width/height >= 2 ? 15 : 33);
-          if (f === 21) assert(now.y < 54 && now.y > 33);
+          if (mobile) check(now);
+          else if (f === 38) assert.equal(now.y, width/height >= 2 ? 15 : 33);
+          else if (f === 21) assert(now.y < 54 && now.y > 33);
           if (f === 1) check(now);
         }
       }

@@ -1,10 +1,11 @@
-import { frameUrl } from "./tourFrames";
+import { frameUrl, LIVE_TOUR, MOBILE_PACKS, PHONE_MEDIA } from "./tourFrames";
 import styles from "./CinematicExperience.module.css";
 
 export default function ShowroomStill({ take }: { take?: string }) {
   return (
-    <figure className={styles.stillPhoto} data-showroom-still>
-      {/* The versioned Cycles renders are already encoded in both sizes. */}
+    <picture className={styles.stillPhoto} data-showroom-still>
+      {MOBILE_PACKS && take === LIVE_TOUR &&
+        <source media={PHONE_MEDIA} srcSet={frameUrl(1, true, take)} />}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={frameUrl(1, false, take)}
@@ -14,6 +15,6 @@ export default function ShowroomStill({ take }: { take?: string }) {
         fetchPriority="high"
         decoding="async"
       />
-    </figure>
+    </picture>
   );
 }

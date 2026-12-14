@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { ArrowDown, ChevronDown, RotateCcw, X } from "lucide-react";
+import { ArrowDown, ChevronDown, Maximize, Minimize, RotateCcw, X } from "lucide-react";
 import { seekFrame, useTourScroll } from "./useTourScroll";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import {
@@ -56,6 +56,7 @@ export default function CinematicExperience() {
   const [renderStatus, setRenderStatus] = useState<"loading" | "live" | "unavailable">("loading");
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [inView, setInView] = useState(true);
+  const [fillScreen, setFillScreen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<ACPartId | null>(null);
   const [hoveredPart, setHoveredPart] = useState<ACPartId | null>(null);
   const [powerOn, setPowerOn] = useState(true);
@@ -152,9 +153,13 @@ export default function CinematicExperience() {
     <section id="home" data-take={take} ref={trackRef} className={styles.track} data-static={still} aria-label="Showroom experience">
       <h1 className="sr-only">Gautam Air Condition showroom</h1>
       <div className={styles.stage} data-showroom-stage>
-        <div className={styles.visual} data-showroom-visual data-mode={still ? "still" : inspect ? renderStatus : "tour"}>
+        <div className={styles.visual} data-showroom-visual data-fill={fillScreen} data-mode={still ? "still" : inspect ? renderStatus : "tour"}>
           <ShowroomStill key={take + "-poster"} take={take} />
           {!still && <ShowroomSequence key={take} take={take} active={inView && !(inspect && renderStatus === "live")} progress={progressRef} invalidate={redraw} />}
+          {!inspect && <button className={styles.framing} type="button" onClick={() => setFillScreen(fill => !fill)}>
+            {fillScreen ? <Minimize size={16} aria-hidden /> : <Maximize size={16} aria-hidden />}
+            {fillScreen ? "Show full view" : "Fill screen"}
+          </button>}
           {!inspect && <div className={styles.guide} data-tour-guide>
             <SceneGuide original={original} still={still}
               current={() => 1 + Math.round(progressRef.current * (FRAME_COUNT - 1))}

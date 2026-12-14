@@ -11,7 +11,10 @@ const results = {errors:[],requests:[],pages:[]}
 async function run(){
   const browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || undefined,args:['--enable-unsafe-swiftshader']})
   try {
-    for(const mode of ['home','review','mobile','still']){
+    // On production builds /showroom-review is intentionally gated. Exercise
+    // that original sequence through the public gallery switch instead.
+    const legacy = process.env.TEST_PUBLIC_TOUR === '1' ? 'original' : 'review'
+    for(const mode of ['home',legacy,'mobile','still']){
       const mobile=mode==='mobile', review=mode==='review'
       const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1440,height:900},deviceScaleFactor:mobile?2:1,isMobile:mobile,hasTouch:mobile,reducedMotion:mode==='still'?'reduce':'no-preference'})
       page.on('pageerror',e=>results.errors.push(String(e)))
@@ -34,14 +37,20 @@ async function run(){
         continue
       }
       await page.waitForSelector('#home canvas[data-frame="1"]')
-      if (!review) assert.equal(await page.getAttribute("#home","data-take"),release)
+      await page.locator('[data-tour-intro]').waitFor({state:'hidden'})
+      if (mode === 'original') {
+        await page.getByRole('button',{name:'Explore showroom'}).click()
+        await page.getByRole('button',{name:'Original tour'}).click()
+        await page.waitForSelector('#home[data-take="full-fd48e48297"] canvas[data-frame="1"]')
+      } else if (!review) assert.equal(await page.getAttribute("#home","data-take"),release)
       const c=page.locator('#home canvas[data-frame]')
       const dims=await c.evaluate(el=>[el.width,el.height])
-      assert.deepEqual(dims,[1920,1080])
+      const phone = mobile && release === "front-16a5cd8e79"
+      assert.deepEqual(dims,phone?[1280,720]:[1920,1080])
       await page.screenshot({path:log+'full-'+mode+'-first.png'})
       // Settle deliberately on every pose to prove none is omitted, even on reversal.
       const order = Array.from({length:601},(_,i)=>301-Math.abs(300-i))
-      const measurements=await page.evaluate(async order=>{
+      const measurements=await page.evaluate(async ({order,width})=>{
         const track=document.querySelector('#home')
         const surface=track.querySelector('canvas[data-frame]')
         const span=track.offsetHeight-innerHeight
@@ -49,16 +58,21 @@ async function run(){
         for (const f of order){
           const start=performance.now()
           scrollTo({top:Math.round(span*(f-1)/300),behavior:'instant'})
-          while(+surface.dataset.frame!==f || +surface.dataset.quality !== 1920){
+          while(+surface.dataset.frame!==f || +surface.dataset.quality !== width){
             if(performance.now()-start>6000)throw Error('Did not settle on '+f+' at '+scrollY+' of '+span+' last '+surface.dataset.frame)
             await new Promise(requestAnimationFrame)
           }
           data.push([f,performance.now()-start])
         }
         return data
-      },order)
+      },{order,width:dims[0]})
       results.pages.push({mode,dims,brand,measurements})
       console.log(mode,dims,measurements.length,'verified')
+      if(mode==='original'){
+        await page.getByRole('button',{name:'Explore showroom'}).click()
+        await page.getByRole('button',{name:'New tour'}).click()
+        await page.waitForSelector('#home[data-take="'+release+'"] canvas[data-frame="1"]')
+      }
       if(mode==='home'){
         const frame=gallery?182:226
         await page.evaluate(f=>scrollTo({top:Math.round((document.querySelector('#home').offsetHeight-innerHeight)*(f-1)/300),behavior:"instant"}),frame)

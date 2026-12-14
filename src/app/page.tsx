@@ -1,4 +1,5 @@
-import { frameUrl, LIVE_TOUR, ORIGINAL_TOUR } from "@/components/cinematic/tourFrames";
+import { frameUrl, LIVE_TOUR, ORIGINAL_TOUR, MOBILE_PACKS, PHONE_MEDIA } from "@/components/cinematic/tourFrames";
+import TourIntro from "@/components/cinematic/TourIntro";
 import { packetCache } from "@/components/cinematic/tourPackets.mjs";
 import HeroSection from "@/components/sections/HeroSection";
 import AboutSection from "@/components/sections/AboutSection";
@@ -36,10 +37,27 @@ export const metadata = buildPageMetadata({
 // worker so it can start decoding before the rest of either response arrives.
 const openingScript = `(() => {
   const n = navigator, c = n.connection;
+  const script = document.currentScript, options = script.dataset;
+  const phone = options.mobile && matchMedia(options.media).matches;
+  const folder = phone ? options.mobile : options.packs;
+  const cacheName = phone ? options.mobileCache : options.cacheName;
   if (!window.VideoDecoder || !window.Worker || !window.TransformStream ||
-      !window.AbortSignal?.timeout || n.hardwareConcurrency < 4 || (n.deviceMemory || 4) < 4 ||
+      !window.AbortSignal?.timeout || (!phone && (n.hardwareConcurrency < 2 || (n.deviceMemory || 4) < 2)) ||
       c?.saveData || /2g/.test(c?.effectiveType) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const { opening, entrance, cacheName } = document.currentScript.dataset;
+  let warm = false;
+  try { warm = Date.now() - Number(localStorage.getItem(cacheName)) < 86400000; } catch {}
+  if (!warm && !location.hash && !scrollY && !document.hidden) {
+    // Start before hydration. Dismiss on intent even if the app is still loading.
+    options.tourStart = 'true';
+    const events = ['wheel','touchmove','scroll','keydown','click','pagehide','tour-ready'];
+    const end = () => {
+      delete options.tourStart;
+      events.forEach(type => window.removeEventListener(type, end, true));
+      clearTimeout(timer);
+    };
+    const timer = setTimeout(end, 4000);
+    events.forEach(type => window.addEventListener(type, end, {capture:true, passive:true}));
+  }
   async function read(url, priority) {
     try {
       const saved = await caches.match(url, { cacheName });
@@ -47,13 +65,14 @@ const openingScript = `(() => {
     } catch { /* Storage may be disabled. */ }
     return fetch(url, { cache: 'force-cache', priority, signal: AbortSignal.timeout(120000) });
   }
-  window.__showroomOpening = [opening, entrance].map((url, i) => {
+  window.__showroomOpening = { folder, streams: ['002','008'].map((id, i) => {
+    const url = '/showroom/' + folder + '/' + id + '.bin';
     const { readable, writable } = new TransformStream();
     read(url, i ? 'low' : 'auto')
       .then(r => r.ok && r.body ? r.body.pipeTo(writable) : writable.abort())
       .catch(() => writable.abort()).catch(() => {});
     return readable;
-  });
+  })};
 })();`;
 
 export default function HomePage() {
@@ -61,8 +80,12 @@ export default function HomePage() {
   return (
     <main className="relative">
       {packs && LIVE_TOUR.startsWith("front-") &&
-        <script data-opening={`/showroom/${packs}/002.bin`} data-entrance={`/showroom/${packs}/008.bin`}
-          data-cache-name={packetCache(packs)} dangerouslySetInnerHTML={{ __html: openingScript }} />}
+        <>
+          <script suppressHydrationWarning data-packs={packs} data-mobile={MOBILE_PACKS} data-media={PHONE_MEDIA}
+            data-cache-name={packetCache(packs)} data-mobile-cache={packetCache(MOBILE_PACKS)}
+            dangerouslySetInnerHTML={{ __html: openingScript }} />
+          <TourIntro />
+        </>}
       <JsonLd data={buildOrganizationJsonLd()} />
       <JsonLd data={buildWebsiteJsonLd()} />
       <JsonLd data={buildLocalBusinessJsonLd(verifiedReviews)} />

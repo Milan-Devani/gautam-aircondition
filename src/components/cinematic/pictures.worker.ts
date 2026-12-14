@@ -5,7 +5,7 @@ import { readGroup } from "./packetStream";
 import { packetCache, packetFor, packetFrames, packetIds, packetPath } from "./tourPackets.mjs";
 
 type Aim = {
-  folder: string; count: number; at: number; dir: number; speed: number;
+  folder: string; count: number; at: number; dir: number; speed: number; width: number; lean: boolean;
   from: number; shown: number; touch: boolean; prefetch: boolean;
   opening?: ReadableStream<Uint8Array>[];
 };
@@ -43,7 +43,7 @@ const fail = (reason: string) => {
   if (!failed) channel.postMessage({ fallback: reason });
   failed = true;
 };
-let decoder = openDecoder(recover, 220);
+let decoder: ReturnType<typeof openDecoder>;
 let restarts = 0;
 function recover() {
   if (failed) return;
@@ -53,7 +53,7 @@ function recover() {
   if (++restarts > 2) return fail("decoder");
   capacity = 6;
   release(Array.from(sent));
-  decoder = openDecoder(recover, 500, restarts === 2 ? "no-preference" : "prefer-hardware");
+  decoder = openDecoder(recover, 500, restarts === 2 ? "no-preference" : "prefer-hardware", aim.width);
   if (!decoder) return fail("unsupported");
   channel.postMessage({ restarts });
   // The old decoder rejects its jobs in microtasks. Let those finish before
@@ -137,7 +137,7 @@ async function fetchGroup(id: number) {
     complete.add(id);
     if (!hit && cache && !failed) void remember(cache, key, ids);
     slow = performance.now() - time > 320;
-    channel.postMessage({ buffered: complete.size * 6 + 1 });
+    channel.postMessage({ buffered: complete.size * 6 + 1, stored: !!cache });
   } catch {
     controller.abort();
     if (retries.has(id)) return fail("packet-" + id);
@@ -259,7 +259,7 @@ async function prepare(i: number, bytes: Uint8Array<ArrayBuffer>) {
 
 function pump() {
   if (failed) return;
-  const limit = aim.speed > .38 ? 2 : 3;
+  const limit = aim.lean || aim.speed > .38 ? 2 : 3;
   // If the network is still catching up, keep presenting available frames
   // along the path instead of starving playback chasing a moving target.
   if (!frames.has(aim.at) && aim.shown && aim.at !== aim.shown) {
@@ -310,7 +310,13 @@ function plan() {
            (stride === 1 || speed > stride * .126 || speed < (stride - 1) * .083)) {
     stride = Math.min(12, Math.max(2, Math.round(speed * 10)));
   }
-  if (from) {
+  if (!started && at === 1) {
+    // Retain the first transition and wheel landing even in the six-surface
+    // pool. The rest of the positions remain independently seekable.
+    add(2);
+    add(8);
+    for (let i = 3; i <= capacity + 1; i++) add(i);
+  } else if (from) {
     add(at);
     const distance = Math.abs(at - from);
     const steps = Math.min(7, distance);
@@ -353,7 +359,8 @@ function plan() {
     order.add(2);
     order.add(8);
   }
-  const eager = aim.prefetch && (!aim.touch || started);
+  // Touch visitors need the same cross-tour coverage before their first swipe.
+  const eager = aim.prefetch;
   if (!eager) {
     if (at === 1 && !started) order.add(14);
     else for (const i of list) order.add(group(i));
@@ -376,6 +383,10 @@ function plan() {
 }
 
 channel.onmessage = e => {
+  if (!aim) {
+    if (e.data.lean) capacity = 6;
+    decoder = openDecoder(recover, e.data.lean ? 450 : 220, "prefer-hardware", e.data.width);
+  }
   if (!decoder) return fail("unsupported");
   aim = e.data;
   lastAim = performance.now();

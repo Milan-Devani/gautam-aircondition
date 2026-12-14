@@ -112,7 +112,7 @@ function record(cache, rate, run) {
   console.log(JSON.stringify(summary));
   save();
   assert(summary.settled && shown.length && !reverseMs.includes(null), "Motion or landing failed");
-  assert.deepEqual(run.sources, ["1920/1080/1920"]);
+  assert.deepEqual(run.sources, ["1280/720/1280"]);
   if (typeof rate === "number") assert.equal(last[1], 1);
   else assert(shown.some(([,d]) => d === 1), "No forward touch movement");
   if (process.env.EXPECT_TOUR) assert.equal(run.take, process.env.EXPECT_TOUR);
@@ -134,7 +134,7 @@ async function inspect(page, n) {
     await page.screenshot({path: path.join(out, view.width + "-" + n + ".jpg"), type:"jpeg", quality:94});
   }
   assert(view.edges.every(v => Math.abs(v) <= 2), JSON.stringify(view));
-  assert.equal(view.fit, "cover");
+  assert.equal(view.fit, "contain");
   assert.equal(view.filter, "none");
   const region = page.locator(stage);
   assert.equal(await region.locator('input[type="range"]:visible, [aria-label*="showroom view"]:visible').count(), 0);
@@ -154,6 +154,7 @@ async function inspect(page, n) {
         page.on("response", r => { if (r.url().includes("/showroom/") && r.status() >= 400) report.errors.push(r.url()); });
         await page.goto(url, {waitUntil:"domcontentloaded"});
         await page.waitForSelector(frame(1));
+        await page.locator('[data-tour-intro]').waitFor({state:'hidden'});
         const probe = await page.evaluateHandle(install);
         record(cache, rate, await probe.evaluate((p, r) => p.sweep(r), rate));
         if (rate === 180) {

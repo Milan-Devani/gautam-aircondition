@@ -11,13 +11,14 @@ function smooth(value: number) {
 }
 
 // Follow the outlet as the camera pulls back over the last 20 tour frames.
-// The canvas uses object-fit: cover, so its bitmap can extend past the box.
+// The mobile player can fit the whole view or fill the screen.
 function outlet(tour: HTMLCanvasElement, frame: number) {
   const box = tour.getBoundingClientRect();
-  const width = Math.max(box.width, box.height * 16 / 9);
+  const style = getComputedStyle(tour);
+  const width = (style.objectFit === "contain" ? Math.min : Math.max)(box.width, box.height * 16 / 9);
   const height = width * 9 / 16;
   const zoom = smooth((frame - 281) / 20);
-  const alignment = parseFloat(getComputedStyle(tour).objectPosition.split(" ")[1]) / 100;
+  const alignment = parseFloat(style.objectPosition.split(" ")[1]) / 100;
   return {
     x: box.left + box.width / 2 - width * (0.077 + 0.02 * zoom),
     y: box.top + (box.height - height) * alignment + height * 0.42,

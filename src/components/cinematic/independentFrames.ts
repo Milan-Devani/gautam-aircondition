@@ -1,7 +1,8 @@
-// Each Annex B file is one closed, independently seekable 1080p keyframe.
+// Each Annex B file is one closed, independently seekable keyframe.
 // No seek history, predictive frames, blob URLs or secondary animation loop.
 export function openDecoder(fallback: () => void, runningTimeout = 600,
-  hardwareAcceleration: HardwareAcceleration = "prefer-hardware") {
+  hardwareAcceleration: HardwareAcceleration = "prefer-hardware", width = 1920) {
+  const height = width * 9 / 16;
   if (typeof VideoDecoder === "undefined" || typeof EncodedVideoChunk === "undefined") return null;
   let serial = 0;
   let watchdog = 0;
@@ -35,7 +36,7 @@ export function openDecoder(fallback: () => void, runningTimeout = 600,
       output(frame) {
         const job = jobs.get(frame.timestamp);
         if (!job) { frame.close(); return; }
-        if (frame.displayWidth !== 1920 || frame.displayHeight !== 1080) {
+        if (frame.displayWidth !== width || frame.displayHeight !== height) {
           frame.close();
           fail();
           return;
@@ -48,7 +49,7 @@ export function openDecoder(fallback: () => void, runningTimeout = 600,
       error: fail,
     });
     decoder.configure({
-      codec: "avc1.641028", codedWidth: 1920, codedHeight: 1080,
+      codec: "avc1.641028", codedWidth: width, codedHeight: height,
       optimizeForLatency: true, hardwareAcceleration,
     });
   } catch {

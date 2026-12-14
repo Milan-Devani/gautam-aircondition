@@ -9,8 +9,8 @@ fs.mkdirSync(dir,{recursive:true});
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL || undefined});
   const report=[];
   try {
-    for (const mode of ["desktop","mobile","fallback"]){
-      const mobile=mode==="mobile", width=1920;
+    for (const mode of ["desktop","mobile","fallback","mobile-fallback"]){
+      const mobile=mode.startsWith("mobile"), width=mobile?1280:1920;
       const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1440,height:900},isMobile:mobile,deviceScaleFactor:mobile?2:1,hasTouch:mobile});
       const errors=[];
       page.on("pageerror",err=>errors.push(err.message));
@@ -25,7 +25,7 @@ fs.mkdirSync(dir,{recursive:true});
           if(this.canvas.closest("#home"))draws.push([performance.now(),image.displayWidth||image.naturalWidth||image.width,this.canvas.width,image.constructor.name]);
           return draw.call(this,image,...args);
         };
-      },mode==="fallback");
+      },mode.endsWith("fallback"));
       await page.goto(base,{waitUntil:"domcontentloaded"});
       await page.waitForSelector('#home canvas[data-frame="1"]');
       const data=await page.evaluate(async()=>{
@@ -44,7 +44,9 @@ fs.mkdirSync(dir,{recursive:true});
           const start=performance.now();
           scrollTo({top:span*(index-1)/300,behavior:"instant"});
           while(+canvas.dataset.frame!==index){
-            if(performance.now()-start>4500)throw Error("Failed to reach "+index);
+            if(performance.now()-start>4500)throw Error("Failed to reach "+index+" at "+scrollY+"/"+span+
+              " after "+Math.round(performance.now()-start)+"ms, canvas "+JSON.stringify({...canvas.dataset})+
+              " recent draws "+JSON.stringify(draws.slice(-4)));
             await raf();
           }
           const first=pixelSample(),ms=Math.round(performance.now()-start);

@@ -259,9 +259,52 @@
   color: var(--color-muted);
 }
 
-/* The same full-height stage is used for the poster and for every frame.
-   The focal point changes only when an actual source picture is presented. */
+.framing { display: none; }
+
+/* A 16:9 camera cannot cover a tall screen without clipping. Keep the
+   whole scene visible by default. Only track the subject in optional fill. */
+@media (orientation: portrait), (pointer: coarse) and (max-height: 767px) {
+  .visual[data-fill="false"] {
+    background: linear-gradient(165deg, #081521, #153247 45%, #101f2b 72%, #081521);
+  }
+  .track .visual[data-fill="false"] .sequence,
+  .track .visual[data-fill="false"] .stillPhoto img {
+    object-fit: contain;
+    object-position: center;
+  }
+  .framing {
+    position: absolute;
+    top: max(14px, env(safe-area-inset-top));
+    right: max(14px, env(safe-area-inset-right));
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgb(12 29 42 / 90%);
+    color: #fff;
+    border: 1px solid #ffffff54;
+    border-radius: 7px;
+    min-height: 44px;
+    padding-inline: 12px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+}
+
 @media (orientation: portrait) {
+  /* Continue the brand's airflow lines in the margins. Keep the picture
+     itself untouched and avoid a second full-screen canvas or blur filter. */
+  .visual[data-fill="false"]::before,
+  .visual[data-fill="false"]::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-inline: 0;
+    height: calc(50% - 28.125vw);
+    background: url("/images/brand/air-lines.svg") center / 100% 70% no-repeat;
+  }
+  .visual[data-fill="false"]::before { top: 0; transform: rotate(180deg); }
+  .visual[data-fill="false"]::after { bottom: 0; }
   .track[data-take^="front-"] .sequence {
     object-position: var(--focus-x, 50%) calc(54% - 21% * var(--entry-progress, 0));
   }

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { buildProgressivePackets } from "./scripts/showroom-packets.mjs";
+import { buildMobilePackets, buildProgressivePackets } from "./scripts/showroom-packets.mjs";
 
 // The publisher installs the packet folder first and the manifest last.
 // Never select a partially rendered edition.
@@ -17,6 +17,8 @@ const expectedScene = take === atelier ? atelierScene : useFront
   : "fcfcfc7dfa0e2c3155d0a8c9f0edcf09a50922411ebf67bb6fc0a4d11873d772";
 const dir = fileURLToPath(new URL(`./public/showroom/${take}/`, import.meta.url));
 const packets = take + "-g6b";
+const mobile = take === atelier ? take + "-720-v1" : "";
+const mobileDir = fileURLToPath(new URL(`./public/showroom/${mobile}/`, import.meta.url));
 const packetDir = fileURLToPath(new URL(`./public/showroom/${packets}/`, import.meta.url));
 const avcDir = useFront ? packetDir : fileURLToPath(new URL("./public/showroom/avc-fcfcfc7dfa-v1/", import.meta.url));
 const packed = existsSync(packetDir + "index.json");
@@ -63,10 +65,11 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   env: { NEXT_PUBLIC_SHOWROOM_TAKE: complete ? take : "full-fd48e48297",
+    NEXT_PUBLIC_SHOWROOM_MOBILE: mobile,
     NEXT_PUBLIC_SHOWROOM_PACKS: complete && packed ? packets : "" },
   async headers() {
     return ["full-fd48e48297", gallery, gallery + "-g6b", previous, previous + "-g6b",
-      ...(take === atelier ? [front, packets] : []),
+      ...(take === atelier ? [front, packets, mobile] : []),
       "collection-85f3aa82", "avc-fd48e48297-v1", "avc-fcfcfc7dfa-v1"].map(folder => ({
       source: `/showroom/${folder}/:path*`,
       headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
@@ -80,6 +83,7 @@ const nextConfig = {
 export default function configure(phase) {
   if (complete && useFront && (phase === "phase-production-build" || phase === "phase-development-server")) {
     buildProgressivePackets(packetDir);
+    if (mobile) buildMobilePackets(mobileDir, expectedScene);
   }
   return nextConfig;
 }

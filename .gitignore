@@ -52,6 +52,9 @@ next-env.d.ts
 /.next-before-front/
 /.next-front/
 /.next-final/
+/.next-smart*/
+/public/showroom/front-*-720-v1/*.h264
+/public/showroom/front-*-720-v1/progressive-v1/
 /.next-gallery/
 
 # Local browser traces, repeated phone captures and timing probes

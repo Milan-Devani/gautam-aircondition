@@ -1,5 +1,5 @@
 // Each group consists of six little-endian lengths followed by six unchanged
-// 1080p AVC access units. Release each complete unit to the player immediately.
+// AVC access units. Release each complete unit to the player immediately.
 // The response does not need Content-Length (CDNs can use Brotli or chunking).
 export async function readGroup(
   response: Response,
