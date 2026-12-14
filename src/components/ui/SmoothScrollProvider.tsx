@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, type MutableRefObject, type ReactNode } from "react";
 import Lenis from "lenis";
+import { usePathname } from "next/navigation";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -26,10 +27,14 @@ export default function SmoothScrollProvider({
   children: ReactNode;
 }) {
   const reducedMotion = useReducedMotion();
+  const path = usePathname();
+  const nativeTour = path === "/" || path === "/showroom-review";
   const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
-    if (reducedMotion) return;
+    // Let the compositor handle wheel inertia, trackpad reversals and touch.
+    // Even smoothWheel:false would install non-passive wheel/touch listeners.
+    if (reducedMotion || nativeTour) return;
 
     const lenis = new Lenis({
       lerp: 0.19,
@@ -54,7 +59,7 @@ export default function SmoothScrollProvider({
       gsap.ticker.remove(updateLenis);
       lenis.destroy();
     };
-  }, [reducedMotion]);
+  }, [reducedMotion, nativeTour]);
 
   return <ScrollContext.Provider value={lenisRef}>{children}</ScrollContext.Provider>;
 }

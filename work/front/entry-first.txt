@@ -1,0 +1,6 @@
+file '../../blender/front/frames/001.png'
+file '../../blender/front/frames/004.png'
+file '../../blender/front/frames/008.png'
+file '../../blender/front/frames/012.png'
+file '../../blender/front/frames/015.png'
+file '../../blender/front/frames/018.png'

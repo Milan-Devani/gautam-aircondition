@@ -1,0 +1,8 @@
+# Local traces and discarded trial assets stay out of the website and source history.
+motion-fd48e48297-v1/
+encode-showroom-motion.ps1
+views.txt
+logs/*
+!logs/measurements.json
+!logs/sharpness.json
+!logs/final-views.jpg

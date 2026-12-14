@@ -1,0 +1,202 @@
+{
+  "inventory": "../refinement/asset_manifest.json",
+  "materials": "Poly Haven CC0 sources and checksums are in the base inventory. Additional quartz, metal, glass and light finishes are authored in Blender.",
+  "reference_notes": "../../work/showroom-approval/REVIEW.md",
+  "files": [
+    {
+      "file": "gautam_showroom.blend",
+      "sha256": "fcfcfc7dfa0e2c3155d0a8c9f0edcf09a50922411ebf67bb6fc0a4d11873d772",
+      "source": "../refinement/gautam_showroom_review.blend",
+      "usage": "Project geometry, custom fit-out, camera and animation via build.py. Products are illustrative.",
+      "rights": "Existing client project with dependencies listed in the base inventory."
+    },
+    {
+      "file": "marks/gautam.png",
+      "sha256": "f4f649b46c0b1668055423cee60188805d90205d0bcca373dbee82cc7f62a5d2",
+      "source": "../../public/images/brand/gautam-official.png",
+      "usage": "User-supplied artwork with transparent background. Used in the navigation and on physical signs.",
+      "rights": "Client-supplied Gautam artwork for this site.",
+      "size": [
+        763,
+        405
+      ],
+      "alpha_range": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "marks/daikin.png",
+      "sha256": "05c3093c42ec5a3ee7f4a4b746c3d2117189a35af4f149724269586325d1a957",
+      "source": "../../work/showroom-approval/brand/DAIKIN_logo.svg",
+      "usage": "Product identification",
+      "rights": "Manufacturer trademark. Source and rights notice on the file page. No endorsement or additional marketing clearance established.",
+      "size": [
+        1024,
+        221
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "source_page": "https://commons.wikimedia.org/wiki/File:DAIKIN_logo.svg"
+    },
+    {
+      "file": "marks/mitsubishi.png",
+      "sha256": "f259c8fb04f4891b6280d80ed296c8a1b45ebf62e1f78935a6f8098d1ae1b840",
+      "source": "../../work/showroom-approval/brand/Mitsubishi_Electric_logo.svg",
+      "usage": "Product identification",
+      "rights": "Manufacturer trademark. Source and rights notice on the file page. No endorsement or additional marketing clearance established.",
+      "size": [
+        1024,
+        313
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "source_page": "https://commons.wikimedia.org/wiki/File:Mitsubishi_Electric_logo.svg"
+    },
+    {
+      "file": "marks/bluestar.png",
+      "sha256": "990844c57061922c0a3b35a72e234d822e65ae600f7187b1fbd21be9722714b5",
+      "source": "../../work/showroom-approval/brand/Blue_Star_primary_logo.png",
+      "usage": "Product identification",
+      "rights": "Manufacturer trademark. Source and rights notice on the file page. No endorsement or additional marketing clearance established.",
+      "size": [
+        4147,
+        830
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "source_page": "https://commons.wikimedia.org/wiki/File:Blue_Star_primary_logo.png"
+    },
+    {
+      "file": "marks/temp.png",
+      "sha256": "3397ec150e39be988ea92afc7418a6078b34a56ca604744dedf1aeb6e777f0f1",
+      "source": "../../work/showroom-approval/brand/temperature.svg",
+      "usage": "Illustrative display at 24 degrees Celsius",
+      "rights": "Project artwork.",
+      "size": [
+        1024,
+        475
+      ],
+      "alpha_range": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "../../public/showroom/collection-85f3aa82/01.webp",
+      "sha256": "f384138884f1048c6770d6be4c47dfec7a7e4c1d7e1e806679cebbbb6783b8e5",
+      "source": "../../work/showroom-approval/masters/01.png",
+      "usage": "Optional gallery only",
+      "rights": "Approved project design study with brand overlays. Manufacturer marks retain their separate rights.",
+      "size": [
+        1672,
+        941
+      ]
+    },
+    {
+      "file": "../../public/showroom/collection-85f3aa82/02.webp",
+      "sha256": "9c7e6714ddeafe436dc87ec8c0592cc01131a9659d6d3d2a0633604e11793a4d",
+      "source": "../../work/showroom-approval/masters/02.png",
+      "usage": "Optional gallery only",
+      "rights": "Approved project design study with brand overlays. Manufacturer marks retain their separate rights.",
+      "size": [
+        1672,
+        941
+      ]
+    },
+    {
+      "file": "../../public/showroom/collection-85f3aa82/03.webp",
+      "sha256": "0210c61eb20c9b82b213d2ba8d96cb20bb7a2653380b64e8584f1c8f2b05061f",
+      "source": "../../work/showroom-approval/masters/03.png",
+      "usage": "Optional gallery only",
+      "rights": "Approved project design study with brand overlays. Manufacturer marks retain their separate rights.",
+      "size": [
+        1672,
+        941
+      ]
+    },
+    {
+      "file": "../../public/showroom/collection-85f3aa82/04.webp",
+      "sha256": "3f5a9dfcd92bf68a6f9bf33b5cde1d8121168912ef21e3ae394d89440b2f8920",
+      "source": "../../work/showroom-approval/masters/04.png",
+      "usage": "Optional gallery only",
+      "rights": "Approved project design study with brand overlays. Manufacturer marks retain their separate rights.",
+      "size": [
+        1672,
+        941
+      ]
+    },
+    {
+      "file": "../../public/showroom/collection-85f3aa82/05.webp",
+      "sha256": "d52c37d8f630a42ccd4fce4e0553d2f28f721651065a9f17a1d13b8ea4760f3e",
+      "source": "../../work/showroom-approval/masters/05.png",
+      "usage": "Optional gallery only",
+      "rights": "Approved project design study with brand overlays. Manufacturer marks retain their separate rights.",
+      "size": [
+        1672,
+        941
+      ]
+    },
+    {
+      "file": "../../public/showroom/collection-85f3aa82/06.webp",
+      "sha256": "f73dd549c3c067434138a8959ed2122a0c2fe8c48f5389ff4efdb3ac121c1495",
+      "source": "../../work/showroom-approval/masters/06.png",
+      "usage": "Optional gallery only",
+      "rights": "Approved project design study with brand overlays. Manufacturer marks retain their separate rights.",
+      "size": [
+        1672,
+        941
+      ]
+    },
+    {
+      "file": "../../public/showroom/collection-85f3aa82/07.webp",
+      "sha256": "47d63982df5fe457f198249857ee8794ad1923c8d7c80cae182fdc163b589bf9",
+      "source": "../../work/showroom-approval/masters/07.png",
+      "usage": "Optional gallery only",
+      "rights": "Approved project design study with brand overlays. Manufacturer marks retain their separate rights.",
+      "size": [
+        1672,
+        941
+      ]
+    },
+    {
+      "file": "../../public/showroom/collection-85f3aa82/08.webp",
+      "sha256": "9ab33664414c0e0264c0de184e03baa0ce6754d70b28f779d12a25354ffa0e34",
+      "source": "../../work/showroom-approval/masters/08.png",
+      "usage": "Optional gallery only",
+      "rights": "Approved project design study with brand overlays. Manufacturer marks retain their separate rights.",
+      "size": [
+        1672,
+        941
+      ]
+    },
+    {
+      "file": "../../public/showroom/collection-85f3aa82/09.webp",
+      "sha256": "e6018555435f68cc5dda4d5bd1bbc27640cb50d73a22056dad090e67e0e8ee65",
+      "source": "../../work/showroom-approval/masters/09.png",
+      "usage": "Optional gallery only",
+      "rights": "Approved project design study with brand overlays. Manufacturer marks retain their separate rights.",
+      "size": [
+        1672,
+        941
+      ]
+    },
+    {
+      "file": "../../public/showroom/collection-85f3aa82/10.webp",
+      "sha256": "ac103caa23387b12f57ba45b6c87a53e16b2fd07fa97fb5449520e636edf6545",
+      "source": "../../work/showroom-approval/masters/10.png",
+      "usage": "Optional gallery only",
+      "rights": "Approved project design study with brand overlays. Manufacturer marks retain their separate rights.",
+      "size": [
+        1672,
+        941
+      ]
+    }
+  ]
+}

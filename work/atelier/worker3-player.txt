@@ -1,0 +1,642 @@
+"use client";
+
+import { useEffect, useRef, type MutableRefObject } from "react";
+import { animate, cancelFrame, frame, motionValue } from "framer-motion/dom";
+import styles from "./CinematicExperience.module.css";
+import { FRAME_COUNT, frameUrl, LIVE_TOUR, ORIGINAL_TOUR } from "./tourFrames";
+import { openDecoder } from "./independentFrames";
+
+interface Props {
+  progress: MutableRefObject<number>;
+  invalidate: MutableRefObject<(() => void) | null>;
+  active: boolean;
+  take?: string;
+}
+
+type Frame = VideoFrame | ImageBitmap | HTMLImageElement;
+type FrameBytes = ArrayBuffer | Uint8Array<ArrayBuffer>;
+type Connection = EventTarget & { saveData?: boolean; effectiveType?: string; downlink?: number };
+const MiB = 1024 * 1024;
+
+async function decode(bytes: FrameBytes, webCodecs: boolean): Promise<Frame> {
+  if (webCodecs) {
+    let decoder: ImageDecoder | undefined;
+    try {
+      decoder = new ImageDecoder({ data: bytes, type: "image/webp" });
+      return (await decoder.decode()).image;
+    } catch {
+      // Some browsers expose WebCodecs without a WebP codec.
+    } finally {
+      decoder?.close();
+    }
+  }
+  const blob = new Blob([bytes], { type: "image/webp" });
+  if (typeof createImageBitmap === "function") {
+    try { return await createImageBitmap(blob); } catch { /* HTML image fallback */ }
+  }
+  const image = new Image();
+  image.src = URL.createObjectURL(blob);
+  try {
+    await image.decode();
+    return image;
+  } finally {
+    URL.revokeObjectURL(image.src);
+  }
+}
+
+function release(frame: Frame) {
+  if ("close" in frame) frame.close();
+}
+
+export default function ShowroomSequence({ progress, invalidate, active, take }: Props) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const surface = canvas.current;
+    if (!surface || !active || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const context = surface.getContext("2d", { alpha: false });
+    if (!context) return;
+    const poster = surface.parentElement?.querySelector<HTMLImageElement>("[data-showroom-still] img");
+    const device = navigator as Navigator & { deviceMemory?: number; connection?: Connection };
+    const connection = device.connection;
+    const lean = (device.deviceMemory ?? 8) <= 2 || (device.hardwareConcurrency || 4) <= 2;
+    const conserve = () => connection?.saveData || /2g/.test(connection?.effectiveType || "");
+    let webCodecs = typeof ImageDecoder !== "undefined";
+    let slowCopies = 0;
+    // A network speed estimate may change mid-gesture. Adjust lookahead, never
+    // replace a desktop image with a smaller one as a result of that estimate.
+    const chooseWidth = () => {
+      const fit = getComputedStyle(surface).objectFit === "contain" ? Math.min : Math.max;
+      const pixels = fit(surface.clientWidth, surface.clientHeight * 16 / 9) * Math.min(devicePixelRatio, 2);
+      if (connection?.saveData || pixels <= 1280) return 1280;
+      return surface.clientWidth >= 1200 || !lean ? 1920 : 1280;
+    };
+    let width = chooseWidth();
+    let epoch = 0;
+    let disposed = false;
+    let displayed = Number(surface.dataset.frame || 0);
+    let target = 1;
+    let direction = 1;
+    let speed = 0;
+    let previousTime = 0;
+    let decodeMs = 24;
+    let fetchMs = 10;
+    let measuredPoster = false;
+    let lastWheel = -Infinity;
+    let refreshMs = 1000 / 60;
+    let lastPaint = 0;
+    const wheelPosition = motionValue(1);
+    let wheelFrom = 0;
+    let settled = 0;
+    let retryTimer = 0;
+    let retries = 0;
+    let bytes = 0;
+    const files = new Map<number, FrameBytes>();
+    const ready = new Map<number, Frame>();
+    const requests = new Map<number, AbortController>();
+    const decoding = new Set<number>();
+    const failed = new Set<number>();
+    const edition = take || LIVE_TOUR;
+    const frontEntry = edition.startsWith("front-");
+    const canRetainTour = frontEntry && !lean && (device.deviceMemory ?? 0) >= 4 &&
+      device.hardwareConcurrency >= 6 && matchMedia("(pointer: fine)").matches;
+    const packets = edition === ORIGINAL_TOUR ? "" : process.env.NEXT_PUBLIC_SHOWROOM_PACKS;
+    const avcFolder = packets || (edition === ORIGINAL_TOUR ? "avc-fd48e48297-v1" : "avc-fcfcfc7dfa-v1");
+    let batches = !!packets;
+    let fastResponses = 0;
+    const groupStart = (i: number) => i - ((i - 2) % 6);
+    const grouped = new Set<number>();
+    let avc: ReturnType<typeof openDecoder> = null;
+    let reader: Worker | undefined;
+    let readerFailed = false;
+    let readerTimer = 0;
+    let unsupported = false;
+
+    function aimReader() {
+      reader?.postMessage({ at: target, speed, dir: direction, from: wheelFrom,
+        folder: packets, count: FRAME_COUNT });
+    }
+
+    function disconnectReader() {
+      if (disposed || !reader) return;
+      readerFailed = true;
+      reset();
+      selectDecoder();
+      schedule();
+    }
+
+    function startReader() {
+      if (readerFailed || !packets || !canRetainTour || typeof Worker === "undefined" ||
+          typeof VideoDecoder === "undefined" || connection?.effectiveType === "3g") return false;
+      try {
+        const worker = new Worker(new URL("./pictures.worker.ts", import.meta.url), { type: "module" });
+        reader = worker;
+        surface.dataset.pipeline = "worker";
+        worker.onerror = () => { if (worker === reader) disconnectReader(); };
+        worker.onmessage = ({ data }) => {
+          if (disposed || reader !== worker) return data.picture?.close();
+          if (data.fallback) return disconnectReader();
+          if (data.release) {
+            for (const i of data.release) {
+              const existing = ready.get(i);
+              if (existing) release(existing);
+              ready.delete(i);
+            }
+            return;
+          }
+          clearTimeout(readerTimer);
+          ready.set(data.id, data.picture);
+          if (!displayed || (data.id - target) * (data.id - displayed) <= 0) schedule();
+        };
+        readerTimer = window.setTimeout(disconnectReader, 1800);
+        aimReader();
+        return true;
+      } catch {
+        reader?.terminate();
+        reader = undefined;
+        return false;
+      }
+    }
+
+    function fallback() {
+      unsupported = true;
+      reset();
+      // Keep the last complete picture while the same-size WebP arrives.
+      schedule();
+    }
+    function selectDecoder() {
+      surface.dataset.pipeline = "local";
+      if (width === 1920 && !lean && !conserve() && !unsupported && !startReader()) avc = openDecoder(fallback);
+    }
+
+    function schedule() {
+      // Motion deduplicates the render step. A tween update and a decoder
+      // callback can share the same paint without nesting animation frames.
+      if (!disposed && !document.hidden) frame.render(draw);
+    }
+
+    function stopWheel() {
+      if (wheelFrom) wheelPosition.stop();
+      wheelFrom = 0;
+      lastWheel = -Infinity;
+    }
+
+    function reverseBuffer(moving: boolean) {
+      return avc || lean ? 2 : moving ? 3 : 6;
+    }
+
+    function trim() {
+      // Budget in RGBA bytes even for YUV frames. Include in-flight decodes.
+      // A hardware decoder owns a small pool of display surfaces. Release
+      // the oldest before decoding another instead of stalling the whole pool.
+      const slots = avc ? 9 : Math.floor((lean ? 56 : width === 1920 ? 128 : 56) * MiB / (width * width * 2.25));
+      const keepBehind = reverseBuffer(performance.now() - previousTime < 90);
+      while (ready.size + decoding.size > slots && ready.size) {
+        let discard = 0;
+        let worst = -1;
+        ready.forEach((_, i) => {
+          if (i === target) return;
+          const offset = direction * (i - target);
+          const enRoute = wheelFrom && (i - displayed) * (i - target) < 0;
+          // Expire anything outside fill's reverse buffer first. Otherwise
+          // each incoming frame can evict the one immediately in front of it.
+          const score = enRoute ? Math.abs(i - displayed) / 30 :
+            Math.abs(offset) + (offset < -keepBehind ? FRAME_COUNT : 0);
+          if (score > worst) { discard = i; worst = score; }
+        });
+        if (!discard) break;
+        release(ready.get(discard)!);
+        ready.delete(discard);
+      }
+    }
+
+    function failure(i: number) {
+      failed.add(i);
+      if (i === target && !retryTimer && retries < 2) {
+        retryTimer = window.setTimeout(retry, 350 * ++retries);
+      }
+    }
+
+    function remember(i: number, data: FrameBytes) {
+      const old = files.get(i);
+      if (old) bytes -= old.byteLength;
+      files.delete(i);
+      files.set(i, data);
+      bytes += data.byteLength;
+      // The 301 independent AVC frames total 59.6 MiB. On capable desktops
+      // retain only what the visitor has already requested, so a reversal
+      // doesn't re-fetch the same packets after browser cache eviction.
+      // The decoded frame pool is still capped at nine surfaces.
+      const retainTour = avc && canRetainTour && !conserve();
+      const budget = (lean ? 6 : retainTour ? 64 : width === 1920 ? 24 : 14) * MiB;
+      while (bytes > budget && files.size > 1) {
+        const oldest = files.keys().next().value!;
+        bytes -= files.get(oldest)!.byteLength;
+        files.delete(oldest);
+      }
+    }
+
+    async function fetchFrame(i: number, generation: number, batch = false) {
+      const controller = new AbortController();
+      const start = performance.now();
+      requests.set(i, controller);
+      if (batch) grouped.add(i);
+      try {
+        const id = String(i).padStart(3, "0");
+        const url = batch ? `/showroom/${avcFolder}/${id}.bin`
+          : avc ? `/showroom/${avcFolder}/${id}.h264` : frameUrl(i, width === 1280, take);
+        const res = await fetch(url, {
+          signal: controller.signal, cache: "force-cache", priority: i === target || (batch && i === groupStart(target)) ? "high" : "low",
+        } as RequestInit);
+        if (!res.ok) throw Error(String(res.status));
+        const data = await res.arrayBuffer();
+        if (controller.signal.aborted || disposed || generation !== epoch) return;
+        const elapsed = performance.now() - start;
+        fetchMs = .85 * fetchMs + .15 * Math.min(400, elapsed / (batch ? 6 : 1));
+        if (batch) {
+          // Each packet carries six unmodified, independently decodable AVC
+          // frames. The first 24 bytes contain their little-endian lengths.
+          const header = new DataView(data, 0, 24);
+          let offset = 24;
+          for (let k = 0; k < 6; k++) {
+            const length = header.getUint32(4 * k, true);
+            if (!length || offset + length > data.byteLength) throw Error("Frame length");
+            // A view passes the exact segment through to WebCodecs without
+            // allocating six additional full-image copies on the main thread.
+            remember(i + k, new Uint8Array(data, offset, length));
+            offset += length;
+          }
+          if (elapsed > 450) batches = false;
+          return;
+        }
+        if (avc && data.byteLength > 100000 && elapsed < 75) fastResponses++;
+        remember(i, data);
+        // On a slow connection, the user's position can advance before even
+        // the first response arrives. A frame on the route is still useful.
+        if (i !== target && (i - displayed) * (i - target) < 0 &&
+            decoding.size < 2 && !ready.has(i) && !decoding.has(i)) {
+          void prepare(i, data, generation);
+        }
+      } catch {
+        if (!controller.signal.aborted && !disposed && generation === epoch) {
+          if (batch) batches = false;
+          else if (avc && i === target) fallback();
+          else failure(i);
+        }
+      } finally {
+        if (generation === epoch && !disposed) {
+          requests.delete(i);
+          if (batch) grouped.delete(i);
+          fill();
+        }
+      }
+    }
+
+    async function prepare(i: number, data: FrameBytes, generation: number) {
+      decoding.add(i);
+      trim();
+      files.delete(i);
+      files.set(i, data);
+      const start = performance.now();
+      try {
+        const frame = avc ? await avc.decode(data) : await decode(data, webCodecs);
+        if (disposed || generation !== epoch) return release(frame);
+        decodeMs = .82 * decodeMs + .18 * Math.min(120, performance.now() - start);
+        ready.set(i, frame);
+      } catch {
+        if (!disposed && generation === epoch) {
+          if (files.delete(i)) bytes -= data.byteLength;
+          failure(i);
+        }
+      } finally {
+        if (!disposed && generation === epoch) {
+          decoding.delete(i);
+          trim();
+          // Decoding ahead of the camera is background work. Don't start a
+          // Motion render cycle for a picture past the user's destination.
+          if (!displayed || i === target || (i - displayed) * (i - target) < 0) schedule();
+          fill();
+        }
+      }
+    }
+
+    function queue(i: number, prepareNow: boolean) {
+      if (i < 1 || i > FRAME_COUNT || failed.has(i) || ready.has(i) || decoding.has(i) || requests.has(i)) return;
+      if (i === 1 && poster && (!poster.complete || poster.naturalWidth)) return;
+      const data = files.get(i);
+      if (!data) {
+        if (i > 1 && grouped.has(groupStart(i))) return;
+        // Group transfers for sustained playback. A seek can still fetch
+        // the exact frame, avoiding unrelated downloads during a big jump.
+        if ((i >= 14 || direction < 0 && i > 1) && batches && avc && fastResponses >= 2 && !conserve() &&
+            fetchMs < 100 && (speed < .2 || wheelFrom)) {
+          const first = groupStart(i);
+          if (!requests.has(first) && grouped.size < 3) void fetchFrame(first, epoch, true);
+          return;
+        }
+        const limit = conserve() || fetchMs > 120 ? 2 : 6;
+        if (requests.size < (i === target ? limit : limit - 1)) void fetchFrame(i, epoch);
+        return;
+      }
+      const workers = avc ? 4 : lean ? 2 : webCodecs && navigator.hardwareConcurrency >= 6 ? 4 : 3;
+      // Reserve one decode for a suddenly reversed gesture on busy machines.
+      if (i !== target && decodeMs > 28 && decoding.size >= workers - 1) return;
+      if (prepareNow && decoding.size < workers) void prepare(i, data, epoch);
+    }
+
+    function fill() {
+      if (disposed || document.hidden) return;
+      if (reader) {
+        if (poster?.complete && !poster.naturalWidth) disconnectReader();
+        return;
+      }
+      if (!measuredPoster && poster?.complete && poster.naturalWidth) {
+        measuredPoster = true;
+        const [entry] = performance.getEntriesByName(poster.currentSrc, "resource");
+        if (entry && !files.size) {
+          fetchMs = Math.min(400, entry.duration);
+          // On bandwidth-limited links a 1080p WebP is substantially smaller
+          // than a full intra frame. Decide once, before starting the tour.
+          if (avc && target === 1 && fetchMs > 200) {
+            fallback();
+            return;
+          }
+        }
+      }
+      const age = performance.now() - previousTime;
+      const slow = fetchMs > 120;
+      // During continuous input on a constrained link let one useful download
+      // finish. Avoid requesting and cancelling a new WebP on every scroll event.
+      if (slow && age < 15 && requests.size && !files.has(target)) return;
+      queue(target, true);
+      if (conserve()) return;
+      if (target === 1 && !previousTime) {
+        // The first mouse detent covers roughly ten source frames.
+        const first = slow ? [2, 8, 6, 4, 9] : [2, 3, 4, 6, 9, 11, 5, 7, 8, 10];
+        for (const i of lean ? [2, 3] : first) queue(i, !avc || i <= 8);
+        // On fast links warm the gap between the first notch and the first
+        // six-frame packet. Keep these compressed and inside the same LRU.
+        if (avc && batches && fastResponses >= 8 && fetchMs < 45 &&
+            (connection?.downlink ?? 10) >= 5 && !requests.size) {
+          for (const i of [12, 13, 14]) queue(i, false);
+        }
+        return;
+      }
+      const moving = age < 90;
+      if (moving && slow) return;
+      if (moving && !wheelFrom && speed > .36) {
+        // A rapid scrub can cross 20+ positions per refresh. Drop speculative
+        // work, keep the exact seek and one predicted frame on moderate jumps.
+        if (speed < .7 && decoding.size < 2) {
+          const ahead = Math.round(speed * Math.max(refreshMs, Math.min(decodeMs, 30)));
+          queue(target + direction * ahead, true);
+        }
+        return;
+      }
+      if (wheelFrom) {
+        // Reserve space for the next visual steps before looking beyond the
+        // landing. Space them out if a second notch arrives mid-transition.
+        const distance = target - wheelFrom;
+        const steps = Math.min(lean ? 4 : avc ? 7 : decodeMs > 34 ? 6 : 10, Math.abs(distance));
+        for (let i = 1; i < steps; i++) {
+          const index = wheelFrom + Math.round(distance * i / steps);
+          if ((index - displayed) * direction > 0) queue(index, true);
+        }
+        for (let i = 1; i <= (lean ? 1 : 4); i++) queue(target + direction * i, !avc || i <= 2);
+        return;
+      }
+      const stride = moving ? Math.min(20, Math.max(1, Math.round(speed * refreshMs))) : 1;
+      const slowNetwork = connection?.effectiveType === "3g" || (connection?.downlink ?? 10) < 3;
+      const horizon = lean ? 3 : avc ? 6 : slowNetwork && fetchMs > 80 ? 5 : moving ? 10 : 7;
+      const lead = moving ? Math.min(horizon, Math.round(speed * decodeMs)) : 0;
+      // The desktop trace showed occasional 200 ms cold reads, even when
+      // typical responses took under 10 ms. Buffer compressed files for a
+      // quarter second at a steady pace without occupying more GPU surfaces.
+      const cruise = moving && avc && !slowNetwork && stride === 1 && fetchMs < 65;
+      const aheadMs = cruise ? Math.max(fetchMs, 250) : fetchMs;
+      const lookahead = Math.min(slowNetwork ? 12 : 22, horizon + Math.ceil(speed * aheadMs));
+      if (stride > 3) {
+        // Very large flings cross whole chapters in milliseconds. Reserve
+        // the bandwidth and decode slots for the latest actual positions.
+        if (speed < .8) {
+          queue(target + direction * stride, true);
+          queue(target + direction * stride * 2, false);
+        }
+        return;
+      }
+      if (lead > 1 && lead % stride === 0) queue(target + direction * lead, true);
+      // Keep a short reverse buffer. Speculative transfers beyond the decoded
+      // window remain compressed until a frame is likely to be drawn.
+      for (let j = 1; j <= lookahead; j++) {
+        const offset = j * stride;
+        if (offset > lookahead) break;
+        queue(target + direction * offset, offset <= horizon);
+        if (j <= reverseBuffer(moving)) queue(target - direction * j, true);
+      }
+    }
+
+    function finishSeek() {
+      if (target !== 1 && fetchMs > 120 && !files.has(target)) {
+        requests.forEach((controller, i) => { if (i !== target) controller.abort(); });
+        queue(target, true);
+      }
+      settled = window.setTimeout(fill, 80);
+    }
+
+    function draw({ timestamp: now }: { timestamp: number }) {
+      if (disposed || document.hidden) return;
+      const interval = now - lastPaint;
+      if (interval >= 5 && interval < 19) refreshMs = .75 * refreshMs + .25 * interval;
+      lastPaint = now;
+      // Only animate frame numbers. Never blend or scale down the pictures.
+      const desired = wheelFrom ? Math.round(wheelPosition.get()) : target;
+      if (wheelFrom && desired === target) stopWheel();
+      let best = displayed;
+      let gap = displayed ? Math.abs(displayed - desired) : Infinity;
+      ready.forEach((_, index) => {
+        if (!displayed && index !== desired) return;
+        if (displayed && (index - desired) * (index - displayed) > 0) return;
+        const d = Math.abs(index - desired);
+        if (d < gap) { gap = d; best = index; }
+      });
+      let image = ready.get(best);
+      if (desired === 1 && poster?.complete && poster.naturalWidth) {
+        best = 1;
+        image = poster;
+      }
+      if (image && (best !== displayed || surface.width !== width)) {
+        if (surface.width !== width) {
+          surface.width = width;
+          surface.height = width * 9 / 16;
+        }
+        try {
+          const before = performance.now();
+          context.drawImage(image, 0, 0, surface.width, surface.height);
+          // Software compositors can block for a full refresh converting
+          // VideoFrame pixels. Switch the decoder, never the resolution.
+          if (!reader && !avc && webCodecs && image !== poster && "displayWidth" in image) {
+            slowCopies = performance.now() - before > 9 ? slowCopies + 1 : Math.max(0, slowCopies - 1);
+            if (slowCopies >= 4) webCodecs = false;
+          }
+          // Use the picture actually on screen, including on a slow reverse
+          // seek. The poster and canvas start with identical framing.
+          if (frontEntry && (displayed < 38 || best < 38)) {
+            const u = Math.min(1, Math.max(0, (best - 12) / 26));
+            surface.style.setProperty("--entry-progress", String(u * u * (3 - 2 * u)));
+          }
+          surface.dataset.frame = String(best);
+          const format = (reader || avc) && image !== poster ? "avc" : "webp";
+          if (surface.dataset.quality !== String(width)) surface.dataset.quality = String(width);
+          if (surface.dataset.format !== format) surface.dataset.format = format;
+          displayed = best;
+        } catch {
+          if (image !== poster) {
+            if (reader) return disconnectReader();
+            if (avc) return fallback();
+            webCodecs = false;
+            release(image);
+            ready.delete(best);
+            failure(best);
+          }
+        }
+      }
+      fill();
+    }
+
+    function change() {
+      if (document.hidden) return stopWheel();
+      const next = 1 + Math.round(progress.current * (FRAME_COUNT - 1));
+      const delta = next - target;
+      if (delta) {
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = 0; }
+        const now = performance.now();
+        const dt = now - previousTime;
+        const distance = Math.abs(delta);
+        const travel = Math.abs(next - displayed);
+        const coarse = now - lastWheel < 70 && distance >= 3 && distance <= 10 && dt > 44;
+        // Start at the last frame actually shown, even on a reversal. Direct
+        // seeks, touch and continuous trackpad input need no added momentum.
+        stopWheel();
+        if (coarse && displayed && travel >= 3 && travel <= 24 && (next - displayed) * delta > 0) {
+          wheelFrom = displayed;
+          wheelPosition.jump(displayed + Math.sign(delta));
+          animate(wheelPosition, next, {
+            type: "tween", ease: "linear", duration: Math.min(.106, Math.max(.056, (travel - 1) / 60)),
+          });
+        }
+        const rate = distance / Math.max(8, Math.min(100, dt));
+        speed = dt > 100 || direction !== Math.sign(delta) ? rate : speed * .55 + rate * .45;
+        direction = Math.sign(delta);
+        previousTime = now;
+        target = next;
+        if (reader) {
+          aimReader();
+          schedule();
+          return;
+        }
+        // Rebuild both sides of the window when a fling ends. Do not repaint
+        // or replace the held image as part of this idle work.
+        clearTimeout(settled);
+        settled = fetchMs > 120 ? window.setTimeout(finishSeek, 16) : window.setTimeout(fill, 115);
+        // A speculative failure must not blacklist a later explicit stop.
+        failed.delete(next);
+        retries = 0;
+        // A flick can request a new target every 8–16 ms. Let up to three
+        // useful responses finish in parallel so that changing the target
+        // does not repeatedly cancel the work closest to the new position.
+        const jumping = !wheelFrom && distance > 10;
+        const remaining = fetchMs > 120 || conserve() ? 1 : 3;
+        let retained = 0;
+        requests.forEach((controller, i) => {
+          if (grouped.has(i) && (groupStart(target) === i || Math.abs(i - next) < 12)) return;
+          const ahead = direction * (i - next);
+          const onRoute = (i - displayed) * (i - target) < 0;
+          if ((fetchMs > 120 || jumping) && i !== next) {
+            if (onRoute && retained < remaining && !controller.signal.aborted) retained++;
+            else controller.abort();
+            return;
+          }
+          if (!onRoute && (ahead < -Math.max(12, distance * 2) || ahead > 24)) controller.abort();
+        });
+        // Start urgent work during the passive event, before the next paint.
+        fill();
+      }
+      schedule();
+    }
+
+    function wheel(event: WheelEvent) {
+      // A large fling already has native momentum. Expanding it into a
+      // wheel notch consumes the decode slots needed by the latest position.
+      const dy = Math.abs(event.deltaY);
+      const coarse = event.deltaMode === WheelEvent.DOM_DELTA_LINE || (dy >= 40 && dy <= 150);
+      lastWheel = coarse && !event.ctrlKey ? performance.now() : -Infinity;
+    }
+
+    function retry() {
+      clearTimeout(retryTimer);
+      retryTimer = 0;
+      failed.clear();
+      schedule();
+    }
+
+    function reset() {
+      stopWheel();
+      epoch++;
+      clearTimeout(readerTimer);
+      reader?.terminate();
+      reader = undefined;
+      avc?.close();
+      avc = null;
+      requests.forEach(controller => controller.abort());
+      requests.clear();
+      grouped.clear();
+      fastResponses = 0;
+      decoding.clear();
+      ready.forEach(release);
+      ready.clear();
+      files.clear();
+      bytes = 0;
+      failed.clear();
+    }
+
+    function resize() {
+      const next = chooseWidth();
+      if (next === width) return;
+      width = next;
+      reset();
+      selectDecoder();
+      // Retain the old canvas pixels until the new source is ready.
+      displayed = 0;
+      schedule();
+    }
+
+    const observer = new ResizeObserver(resize);
+    observer.observe(surface);
+    document.addEventListener("visibilitychange", change);
+    window.addEventListener("wheel", wheel, { passive: true });
+    window.addEventListener("online", retry);
+    poster?.addEventListener("load", schedule);
+    poster?.addEventListener("error", schedule);
+    wheelPosition.on("change", schedule);
+    selectDecoder();
+    invalidate.current = change;
+    change();
+    return () => {
+      disposed = true;
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", change);
+      window.removeEventListener("wheel", wheel);
+      window.removeEventListener("online", retry);
+      poster?.removeEventListener("load", schedule);
+      poster?.removeEventListener("error", schedule);
+      clearTimeout(retryTimer);
+      clearTimeout(settled);
+      cancelFrame(draw);
+      invalidate.current = null;
+      reset();
+      wheelPosition.destroy();
+    };
+  }, [active, invalidate, progress, take]);
+
+  return <canvas ref={canvas} width={1920} height={1080} className={styles.sequence}
+    role="img" aria-label="Gautam showroom tour from the entrance to the air conditioning displays and cooling demonstration" />;
+}

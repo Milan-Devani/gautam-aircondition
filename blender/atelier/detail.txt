@@ -1,0 +1,6 @@
+file '../production/frames/071.png'
+file '../production/frames/097.png'
+file '../production/frames/157.png'
+file '../production/frames/182.png'
+file '../production/frames/247.png'
+file '../production/frames/265.png'

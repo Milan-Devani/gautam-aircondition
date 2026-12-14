@@ -17,15 +17,24 @@ export default function FloatingWhatsAppButton() {
       return;
     }
 
-    const onScroll = () => {
-      const hero = document.getElementById("home");
-      setVisible(hero
-        ? hero.getBoundingClientRect().bottom < window.innerHeight - 24
-        : window.scrollY > window.innerHeight * 0.75);
+    const hero = document.getElementById("home");
+    let threshold = 0;
+    const onScroll = () => setVisible(window.scrollY > threshold);
+    const measure = () => {
+      threshold = hero ? hero.getBoundingClientRect().bottom + window.scrollY - window.innerHeight + 24
+        : window.innerHeight * .75;
+      onScroll();
     };
-    onScroll();
+    const observer = new ResizeObserver(measure);
+    if (hero) observer.observe(hero);
+    measure();
+    window.addEventListener("resize", measure);
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, [isHome]);
 
   if (!visible) return null;

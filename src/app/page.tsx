@@ -1,3 +1,4 @@
+import { frameUrl, LIVE_TOUR, ORIGINAL_TOUR } from "@/components/cinematic/tourFrames";
 import HeroSection from "@/components/sections/HeroSection";
 import AboutSection from "@/components/sections/AboutSection";
 import ServicesSection from "@/components/sections/ServicesSection";
@@ -27,7 +28,7 @@ export const metadata = buildPageMetadata({
   description:
     "Established in 2018, Gautam Air Condition offers AC Sales, Installation, Repairing & AMC across Ankleshwar, Bharuch & Gujarat. Split, Cassette, Ducted, Package, VRV / VRF & Air Cooled Chiller systems across 12 leading brands.",
   path: "/",
-  image: "/images/showroom/cinematic-storefront.webp",
+  image: LIVE_TOUR === ORIGINAL_TOUR ? "/images/showroom/cinematic-storefront.webp" : frameUrl(1),
 });
 
 export default function HomePage() {

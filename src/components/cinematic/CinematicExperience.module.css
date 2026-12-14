@@ -1,6 +1,7 @@
 .track {
-  min-height: 520vh;
-  min-height: 520dvh;
+  /* Give a typical wheel detent 6–7 camera positions at desktop sizes. */
+  min-height: 700vh;
+  min-height: calc(max(5100px, 600svh) + 100dvh);
   background: var(--color-paper);
 }
 
@@ -11,6 +12,7 @@
   flex-direction: column;
   height: 100vh;
   height: 100dvh;
+  padding-top: 72px;
   overflow: hidden;
   background: var(--color-paper);
 }
@@ -53,34 +55,51 @@
   top: 0;
   height: 100%;
   object-fit: cover;
-  object-position: center 30%;
+  object-position: center 33%;
 }
 
 .stillPhoto img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  object-position: center 30%;
+  object-position: center 33%;
 }
 
 .sequence:not([data-frame]) {
   visibility: hidden;
 }
 
-.visual::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  inset: 0 0 auto;
-  height: 108px;
-  background: linear-gradient(rgb(9 17 25 / 78%), transparent);
-}
-
-.visual[data-ceiling="true"]::after {
-  background: linear-gradient(rgb(255 255 255 / 88%), transparent);
+@media (max-width: 639px) {
+  .stage { padding-top: 64px; }
 }
 
 @media (min-aspect-ratio: 2/1) {
   .sequence, .stillPhoto img {
     object-position: center 15%;
+  }
+}
+
+/* Keep the entrance mat and the marble below it inside the opening shot.
+   Fade back to the original crop as the camera passes the doors. */
+.track[data-take^="front-"] .sequence,
+.track[data-take^="front-"] .stillPhoto img {
+  object-position: center calc(54% - 21% * var(--entry-progress, 0));
+}
+
+@media (min-aspect-ratio: 2/1) {
+  .track[data-take^="front-"] .sequence,
+  .track[data-take^="front-"] .stillPhoto img {
+    object-position: center calc(54% - 39% * var(--entry-progress, 0));
+  }
+}
+
+/* The visual excludes the navbar, so use its height on ultrawide screens. */
+@container (min-aspect-ratio: 12/5) {
+  .track[data-take^="front-"] .sequence,
+  .track[data-take^="front-"] .stillPhoto {
+    max-width: 240cqh;
+    inset-inline: 0;
+    margin-inline: auto;
   }
 }
 
@@ -94,14 +113,21 @@
   min-height: 100dvh;
 }
 
+.guide {
+  position: absolute;
+  z-index: 3;
+  left: clamp(16px, 3vw, 44px);
+  bottom: clamp(16px, 3vh, 32px);
+}
+
 .handoff {
   position: absolute;
   inset: 0;
   z-index: 3;
   display: grid;
   align-items: end;
-  justify-items: start;
-  padding: clamp(16px, 4vw, 64px);
+  justify-items: end;
+  padding: clamp(16px, 3vh, 32px) clamp(16px, 3vw, 44px);
   pointer-events: none;
 }
 
@@ -229,21 +255,35 @@
 @media (max-aspect-ratio: 1/1) {
   .sequence,
   .stillPhoto {
-    height: 67cqw;
-    top: 46%;
-  }
-
-  .visual::after {
-    display: none;
+    height: 56.25cqw;
+    top: 44%;
   }
 
   .tourTitle {
     position: absolute;
     display: block;
-    bottom: calc(54% + 33.5cqw + 22px);
+    bottom: calc(56% + 28.125cqw + 22px);
     left: 6%;
+    right: 6%;
     color: white;
   }
+
+  .chapterRow, .stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .stepper button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--color-paper);
+  }
+
+  .stepper button:disabled { opacity: .36; }
+  .stepper button:active { color: var(--color-on-dark); }
 
   .tourTitle p {
     font-size: 14px;
@@ -256,15 +296,12 @@
     font: 600 clamp(23px, 6vw, 36px)/1.1 var(--font-display);
   }
 
-  @media (min-width: 768px) {
-    .caption { display: grid; }
-  }
-
   .caption {
+    display: grid;
     position: absolute;
     left: 6%;
     right: 6%;
-    top: calc(46% + 33.5cqw + 2vh);
+    top: calc(44% + 28.125cqw + 1.5svh);
     gap: 10px;
     color: white;
   }
@@ -297,16 +334,33 @@
     color: var(--color-paper-3);
   }
 
-  .handoff {
-    display: none;
-  }
+  .handoff { display: none; }
+  .guide { left: 6%; bottom: max(12px, 3svh); }
+  .guide > button { padding-inline: 11px; font-size: 13px; }
+
+  .inspector:not([open]) { bottom: 12px; }
+  .partNote { bottom: auto; top: 10px; }
+  .caption a { width: fit-content; }
 }
 
+@media (min-aspect-ratio: 7/10) and (max-aspect-ratio: 1/1) {
+  .caption { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+  .seek { flex: 1; min-width: 220px; }
+  .inspector:not([open]) { top: 6px; bottom: auto; }
+}
+
+@media (min-aspect-ratio: 7/10) and (max-aspect-ratio: 1/1) and (max-height: 780px) {
+  .guide { top: 5px; bottom: auto; }
+}
+@media (min-aspect-ratio: 1/1) and (max-width: 660px) {
+  .handoff a { font-size: 12px; padding-inline: 8px; }
+}
+@media (max-width: 370px) {
+  .guide > button { font-size: 12px; padding-inline: 8px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .track {
     min-height: 100vh;
     min-height: 100dvh;
   }
 }
-
-

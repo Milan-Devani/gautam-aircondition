@@ -1,0 +1,170 @@
+{
+  "license_for_downloads": "CC0 https://polyhaven.com/license",
+  "downloads": [
+    {
+      "source": "https://polyhaven.com/a/urban_street_01",
+      "file": "assets\\hdri\\street.hdr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/urban_street_01_2k.hdr",
+      "md5": "4c1dc73cfc3991e00e168a5807eb72d1"
+    },
+    {
+      "source": "https://polyhaven.com/a/marble_01",
+      "file": "assets\\textures\\marble_01_Diffuse.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_01/marble_01_diff_2k.jpg",
+      "md5": "4eeefea16242cecb3b429ac0c8f88740"
+    },
+    {
+      "source": "https://polyhaven.com/a/marble_01",
+      "file": "assets\\textures\\marble_01_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_01/marble_01_nor_gl_2k.jpg",
+      "md5": "f25efb0b61ec7ac183b3b0f4d032ed17"
+    },
+    {
+      "source": "https://polyhaven.com/a/marble_01",
+      "file": "assets\\textures\\marble_01_Rough.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_01/marble_01_rough_2k.jpg",
+      "md5": "c4cf0375d84277c6020bf230823efdcc"
+    },
+    {
+      "source": "https://polyhaven.com/a/walnut_veneer",
+      "file": "assets\\textures\\walnut_veneer_Diffuse.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/walnut_veneer/walnut_veneer_diff_1k.jpg",
+      "md5": "70e160b3d44d414728a2fb4194fde2a6"
+    },
+    {
+      "source": "https://polyhaven.com/a/walnut_veneer",
+      "file": "assets\\textures\\walnut_veneer_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/walnut_veneer/walnut_veneer_nor_gl_1k.jpg",
+      "md5": "fc0df784c71c1cff9d80d4a6de0b2ab4"
+    },
+    {
+      "source": "https://polyhaven.com/a/walnut_veneer",
+      "file": "assets\\textures\\walnut_veneer_Rough.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/walnut_veneer/walnut_veneer_rough_1k.jpg",
+      "md5": "bc27156b65a17eb96f3aef9548584a66"
+    },
+    {
+      "source": "https://polyhaven.com/a/painted_plaster_wall",
+      "file": "assets\\textures\\painted_plaster_wall_Diffuse.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_plaster_wall/painted_plaster_wall_diff_1k.jpg",
+      "md5": "15ba8c1f63a5ab412b1eabe31728540a"
+    },
+    {
+      "source": "https://polyhaven.com/a/painted_plaster_wall",
+      "file": "assets\\textures\\painted_plaster_wall_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_plaster_wall/painted_plaster_wall_nor_gl_1k.jpg",
+      "md5": "43fff290583dbdfc9bfa088a2750e840"
+    },
+    {
+      "source": "https://polyhaven.com/a/painted_plaster_wall",
+      "file": "assets\\textures\\painted_plaster_wall_Rough.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_plaster_wall/painted_plaster_wall_rough_1k.jpg",
+      "md5": "e076a6360329a2bc18c7397dc50c074a"
+    },
+    {
+      "source": "https://polyhaven.com/a/concrete_tiles_02",
+      "file": "assets\\textures\\concrete_tiles_02_Diffuse.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_tiles_02/concrete_tiles_02_diff_2k.jpg",
+      "md5": "7db6f974b91e94c395ecdcdb96329e75"
+    },
+    {
+      "source": "https://polyhaven.com/a/concrete_tiles_02",
+      "file": "assets\\textures\\concrete_tiles_02_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_tiles_02/concrete_tiles_02_nor_gl_2k.jpg",
+      "md5": "2da0bec51e41be940d85629f8d1ff426"
+    },
+    {
+      "source": "https://polyhaven.com/a/concrete_tiles_02",
+      "file": "assets\\textures\\concrete_tiles_02_Rough.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_tiles_02/concrete_tiles_02_rough_2k.jpg",
+      "md5": "0e54945f4f4a451687d58d3395612ce4"
+    },
+    {
+      "source": "https://polyhaven.com/a/poly_wool_herringbone",
+      "file": "assets\\textures\\poly_wool_herringbone_Diffuse.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/poly_wool_herringbone/poly_wool_herringbone_diff_1k.jpg",
+      "md5": "5c0981092ba0129d5951720ea23d50c2"
+    },
+    {
+      "source": "https://polyhaven.com/a/poly_wool_herringbone",
+      "file": "assets\\textures\\poly_wool_herringbone_nor_gl.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/poly_wool_herringbone/poly_wool_herringbone_nor_gl_1k.jpg",
+      "md5": "a6371d03b033a1c20e1c2758136ac757"
+    },
+    {
+      "source": "https://polyhaven.com/a/poly_wool_herringbone",
+      "file": "assets\\textures\\poly_wool_herringbone_Rough.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/poly_wool_herringbone/poly_wool_herringbone_rough_1k.jpg",
+      "md5": "9f85f667517ee9c7f3cc85214058a7d8"
+    },
+    {
+      "source": "https://polyhaven.com/a/potted_plant_02",
+      "file": "assets\\models\\plant.blend",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/potted_plant_02/potted_plant_02_1k.blend",
+      "md5": "163df1645574fbc0f35e72ee6d212552"
+    },
+    {
+      "source": "https://polyhaven.com/a/potted_plant_02",
+      "file": "assets\\models\\textures\\potted_plant_02_pot_rough_1k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/potted_plant_02/potted_plant_02_pot_rough_1k.png",
+      "md5": "2713c7b90a4f901d887482a708167858"
+    },
+    {
+      "source": "https://polyhaven.com/a/potted_plant_02",
+      "file": "assets\\models\\textures\\potted_plant_02_pot_diff_1k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/potted_plant_02/potted_plant_02_pot_diff_1k.png",
+      "md5": "550416d1c00b0ce2c8eba7de8aa5975d"
+    },
+    {
+      "source": "https://polyhaven.com/a/potted_plant_02",
+      "file": "assets\\models\\textures\\potted_plant_02_leaves_rough_1k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/potted_plant_02/potted_plant_02_leaves_rough_1k.png",
+      "md5": "e88115c549f8d1ed38448311c5564d6f"
+    },
+    {
+      "source": "https://polyhaven.com/a/potted_plant_02",
+      "file": "assets\\models\\textures\\potted_plant_02_leaves_nor_gl_1k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/potted_plant_02/potted_plant_02_leaves_nor_gl_1k.png",
+      "md5": "5cb84d09b303078b74e161db2fa4009b"
+    },
+    {
+      "source": "https://polyhaven.com/a/potted_plant_02",
+      "file": "assets\\models\\textures\\potted_plant_02_leaves_alpha_1k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/potted_plant_02/potted_plant_02_leaves_alpha_1k.png",
+      "md5": "257cbcf74e428dc583a1d66511f2b3c0"
+    },
+    {
+      "source": "https://polyhaven.com/a/potted_plant_02",
+      "file": "assets\\models\\textures\\potted_plant_02_pot_nor_gl_1k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/potted_plant_02/potted_plant_02_pot_nor_gl_1k.png",
+      "md5": "8dfc5af0b07401346b2a02c705c14558"
+    },
+    {
+      "source": "https://polyhaven.com/a/potted_plant_02",
+      "file": "assets\\models\\textures\\potted_plant_02_leaves_diff_1k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/potted_plant_02/potted_plant_02_leaves_diff_1k.png",
+      "md5": "e40343a5d93db54caba5469b59cff76a"
+    }
+  ],
+  "geometry": "Original conceptual product assemblies and joinery built on the existing project. References guide appearance only. No manufacturer meshes, third party brand decals or efficiency ratings imported.",
+  "branding": {
+    "supplied": "GAUTAM AIR CONDITION.png",
+    "sha256": "855d57e5c45e8b53a7befcbe8ae507ddfed3d3c850aeaab9c8752bb03e1f9de8",
+    "rights": "Owner supplied for this project only. Original retained as public/images/brand/gautam-air-condition.png.",
+    "web": "public/images/brand/gautam-official.png",
+    "blender": "Packed transparent PNG on matching raised outlines. White-composited original coverage MAE 0.000132 per channel at native size.",
+    "curves": "blender/refinement/review/paths.json",
+    "check": "Chromium at 763 by 405, mean absolute channel difference 0.321, thresholded mask IoU 0.99417."
+  },
+  "type": "Local Windows Segoe UI regular and bold, installed font files excluded",
+  "references": [
+    "Screen Recording 2026-12-12 194521.mp4",
+    "Daikin Split AC Showcase-2.png",
+    "Modern Air Conditioning Showroom-1.png",
+    "Modern HVAC Showroom Interior-3.png",
+    "ChatGPT Image Dec 12, 2026, 08_10_45 PM.webp",
+    "ChatGPT Image Dec 12, 2026, 08_10_51 PM.webp",
+    "ChatGPT Image Dec 12, 2026, 08_10_57 PM.webp"
+  ],
+  "dimensions": "Larger exhibition split unit and installations are conceptual. Proportion and filter reference only https://www.daikin.eu/content/dam/document-library/catalogues/ac/split/ftxm-r/FTXM-R%2C%20RXM-R_Product%20flyer_ECPEN21-022_English.pdf"
+}

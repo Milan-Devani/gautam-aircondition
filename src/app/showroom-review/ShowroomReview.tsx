@@ -1,13 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
-import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
-import { useGsapContext } from "@/hooks/useGsapContext";
+import { useCallback, useRef, useState } from "react";
+import { seekFrame, useTourScroll } from "@/components/cinematic/useTourScroll";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
-import { useSmoothScroll } from "@/components/ui/SmoothScrollProvider";
 import ShowroomSequence from "@/components/cinematic/ShowroomSequence";
-import { FRAME_COUNT, frameUrl } from "@/components/cinematic/tourFrames";
+import { FRAME_COUNT, frameUrl, ORIGINAL_TOUR } from "@/components/cinematic/tourFrames";
 import css from "./review.module.css";
 
 const stills = [
@@ -42,45 +40,32 @@ export default function ShowroomReview() {
   const [selection, select] = useState(2);
   const [old, showOld] = useState(false);
   const reduced = useReducedMotion();
-  const smooth = useSmoothScroll();
   const [id, title] = stills[selection];
   const still = old && Number(id) > 0 ? original(Number(id)) : `/showroom/review/stills/${id}.webp`;
-  useGsapContext(() => {
-    if (!track.current || reduced) return;
-    ScrollTrigger.create({
-      trigger: track.current, start: "top top", end: "bottom bottom",
-      onUpdate({ progress }) {
-        const next = Math.round(progress * (count - 1));
-        const previous = Math.round(position.current * (count - 1));
-        if (next === previous) return;
-        position.current = progress;
-        if (seek.current) seek.current.value = String(next);
-        const nextChapter = chapterFor(next + 1);
-        if (chapterFor(previous + 1) !== nextChapter) setChapter(nextChapter);
-        refresh.current?.();
-      },
-    });
-  }, { scope: track, dependencies: [reduced] });
-  function jump(n: number) {
-    if (!track.current) return;
-    const top = track.current.getBoundingClientRect().top + window.scrollY;
-    const dest = top + (track.current.offsetHeight - innerHeight) * n / (count - 1);
-    if (smooth?.current) smooth.current.scrollTo(dest, { immediate: true });
-    else window.scrollTo(0, dest);
-  }
+  const update = useCallback((progress: number) => {
+    const next = Math.round(progress * (count - 1));
+    const previous = Math.round(position.current * (count - 1));
+    if (next === previous) return;
+    position.current = progress;
+    if (seek.current) seek.current.value = String(next);
+    const nextChapter = chapterFor(next + 1);
+    if (chapterFor(previous + 1) !== nextChapter) setChapter(nextChapter);
+    refresh.current?.();
+  }, []);
+  useTourScroll(track, reduced, update);
   return <main className={css.page}>
     <section id="home" ref={track} className={css.track} data-static={reduced}>
-      <div className={css.stage}>
+      <div className={css.stage} data-showroom-stage>
         <div className={css.picture}>
           <figure data-showroom-still>
-            <Image src={frameUrl(1)} alt="Gautam Air Condition storefront" fill priority unoptimized />
+            <Image src={frameUrl(1, false, ORIGINAL_TOUR)} alt="Gautam Air Condition storefront" fill priority unoptimized />
           </figure>
-          {!reduced && <ShowroomSequence active progress={position} invalidate={refresh} />}
+          {!reduced && <ShowroomSequence take={ORIGINAL_TOUR} active progress={position} invalidate={refresh} />}
         </div>
         <div className={css.toolbar}>
           <strong>{String(chapter + 1).padStart(2, "0")}   /   {chapters[chapter][1]}</strong>
           {!reduced && <input aria-label="Scrub the complete showroom tour" ref={seek} type="range" min={0}
-            max={count-1} defaultValue={0} onChange={e => jump(e.currentTarget.valueAsNumber)} />}
+            max={count-1} defaultValue={0} onChange={e => seekFrame(track.current, e.currentTarget.valueAsNumber)} />}
           <a href="#stills">View stills ↓</a>
         </div>
       </div>

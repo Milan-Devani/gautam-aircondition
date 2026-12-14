@@ -30,31 +30,25 @@ export default function Navbar() {
   const isHome = pathname === "/";
   const [isOpen, setIsOpen] = useState(false);
   const [showGlass, setShowGlass] = useState(false);
-  const [overDarkScene, setOverDarkScene] = useState(true);
   const [activeSection, setActiveSection] = useState("home");
 
   useEffect(() => {
     const showroom = isHome ? document.getElementById("home") : null;
     const stage = showroom?.querySelector<HTMLElement>("[data-showroom-stage]");
-    let distance = 1;
     let end = 1;
     const handleScroll = () => {
       if (!showroom || !stage) {
         setShowGlass(true);
         return;
       }
-      // Match the cinematic timeline's "bottom bottom" end point.
-      // Static fallbacks stay transparent until the showroom leaves view.
-      const progress = Math.max(0, window.scrollY / distance);
-      // The navigation crosses the light ceiling before reaching the dark product wall.
-      setOverDarkScene(showroom.dataset.static === "true" || progress < 0.15 || progress >= 0.345);
       setShowGlass(window.scrollY >= end);
     };
     // The showroom starts at document y=0. Read layout only when its size changes.
     const measure = () => {
       if (showroom && stage) {
-        distance = Math.max(1, showroom.offsetHeight - stage.offsetHeight);
-        end = showroom.offsetHeight - (showroom.dataset.static === "true" ? 72 : stage.offsetHeight) - 1;
+        // Keep the solid header until the next section reaches it. Applying
+        // a large backdrop filter at the last frame stalls the turnaround.
+        end = showroom.offsetHeight - 72;
       }
       handleScroll();
     };
@@ -127,7 +121,6 @@ export default function Navbar() {
 
   return (
     <header
-      data-scene-tone={overDarkScene ? "dark" : "light"}
       className={cn(
         "liquid-nav fixed top-0 inset-x-0 z-50",
         !isHome || showGlass || isOpen ? "liquid-nav-scrolled" : "liquid-nav-transparent"

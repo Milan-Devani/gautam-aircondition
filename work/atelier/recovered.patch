@@ -1,0 +1,1708 @@
+diff --git a/next.config.mjs b/next.config.mjs
+index 1c0bfbf..78647d7 100644
+--- a/next.config.mjs
++++ b/next.config.mjs
+@@ -1,13 +1,70 @@
++import { existsSync, readFileSync, statSync } from "node:fs";
++import { createHash } from "node:crypto";
++import { fileURLToPath } from "node:url";
++
++// assemble.py publishes the packet folder first and the manifest folder
++// last. Keep serving the approved gallery until the new edition is complete.
++const gallery = "gallery-fcfcfc7dfa";
++const front = "front-909aa73dc4";
++const useFront = existsSync(new URL(`./public/showroom/${front}/manifest.json`, import.meta.url));
++const take = useFront ? front : gallery;
++const expectedScene = useFront
++  ? "909aa73dc4cc21c63a00d997e5343b767383ca655de0a313987791c0d1f19e41"
++  : "fcfcfc7dfa0e2c3155d0a8c9f0edcf09a50922411ebf67bb6fc0a4d11873d772";
++const dir = fileURLToPath(new URL(`./public/showroom/${take}/`, import.meta.url));
++const packets = take + "-g6b";
++const packetDir = fileURLToPath(new URL(`./public/showroom/${packets}/`, import.meta.url));
++const avcDir = useFront ? packetDir : fileURLToPath(new URL("./public/showroom/avc-fcfcfc7dfa-v1/", import.meta.url));
++const packed = existsSync(packetDir + "index.json");
++const complete = existsSync(dir + "manifest.json");
++if (complete) {
++  const { frames, count, quality, samples, scene } = JSON.parse(readFileSync(dir + "manifest.json", "utf8"));
++  if (scene !== expectedScene || count !== 301 || frames.length !== count || quality !== 92 || samples !== 128) throw Error("Invalid showroom manifest");
++  if (useFront && !packed) throw Error("Missing front entry packs");
++  if (packed) {
++    const index = JSON.parse(readFileSync(packetDir + "index.json", "utf8"));
++    if (index.scene !== scene || index.crf !== 19) throw Error("Stale showroom packs");
++    for (let i = 2; i <= count; i += 6) {
++      const name = String(i).padStart(3, "0") + ".bin";
++      const packet = readFileSync(packetDir + name);
++      if (createHash("sha256").update(packet).digest("hex") !== index.groups[name]) throw Error("Invalid packet " + name);
++      let offset = 24;
++      for (let k = 0; k < 6; k++) {
++        const end = offset + packet.readUInt32LE(k * 4);
++        const file = readFileSync(packetDir + String(i + k).padStart(3, "0") + ".h264");
++        if (!file.equals(packet.subarray(offset, end))) throw Error("Mismatched seek frame " + (i + k));
++        offset = end;
++      }
++      if (offset !== packet.length) throw Error("Incomplete packet " + name);
++    }
++  }
++  for (const [i, frame] of frames.entries()) {
++    if (frame.frame !== i + 1) throw Error("Invalid showroom order");
++    const name = String(i + 1).padStart(3, "0");
++    for (const size of ["hd", "small", "avc"]) {
++      const file = size === "avc" ? avcDir + name + ".h264" : dir + size + "/" + name + ".webp";
++      if (statSync(file).size !== frame[size + "Bytes"] ||
++          createHash("sha256").update(readFileSync(file)).digest("hex") !== frame[size]) {
++        throw Error("Invalid showroom frame " + file);
++      }
++    }
++  }
++}
++
+ /** @type {import('next').NextConfig} */
+ const nextConfig = {
+   distDir: process.env.NEXT_BUILD_DIR || ".next",
++  ...(process.env.LOW_MEMORY_BUILD === "1" ? { experimental: { cpus: 1 } } : {}),
+   reactStrictMode: true,
+   poweredByHeader: false,
++  env: { NEXT_PUBLIC_SHOWROOM_TAKE: complete ? take : "full-fd48e48297",
++    NEXT_PUBLIC_SHOWROOM_PACKS: complete && packed ? packets : "" },
+   async headers() {
+-    return [{
+-      source: "/showroom/full-fd48e48297/:path*",
++    return ["full-fd48e48297", gallery, gallery + "-g6b", ...(useFront ? [front, packets] : []),
++      "collection-85f3aa82", "avc-fd48e48297-v1", "avc-fcfcfc7dfa-v1"].map(folder => ({
++      source: `/showroom/${folder}/:path*`,
+       headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+-    }];
++    }));
+   },
+   images: {
+     formats: ["image/avif", "image/webp"],
+diff --git a/src/app/globals.css b/src/app/globals.css
+index b8bd727..5b32b80 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -191,7 +191,7 @@ body[data-scroll-locked]:has(.site-select-content) { overflow: visible !importan
+   }
+ 
+   .liquid-nav-transparent {
+-    background: transparent;
++    background: var(--color-paper);
+     border-bottom-color: transparent;
+     box-shadow: none;
+     -webkit-backdrop-filter: none;
+@@ -202,13 +202,8 @@ body[data-scroll-locked]:has(.site-select-content) { overflow: visible !importan
+     --nav-text: var(--color-ink);
+   }
+ 
+-  .liquid-nav-transparent[data-scene-tone="dark"] {
+-    --nav-text: #fff;
+-  }
+-
+-  .liquid-nav-transparent[data-scene-tone="dark"] .brand-art,
+   .site-footer .brand-art {
+-    filter: drop-shadow(0 0 0.8px rgb(255 255 255 / 95%)) drop-shadow(0 0 2px rgb(255 255 255 / 56%));
++    filter: drop-shadow(0 0 0.7px rgb(255 255 255 / 85%));
+   }
+ 
+   .nav-brand,
+@@ -217,11 +212,6 @@ body[data-scroll-locked]:has(.site-select-content) { overflow: visible !importan
+     transition: color 240ms ease, text-shadow 240ms ease, box-shadow 240ms ease;
+   }
+ 
+-  .liquid-nav-transparent[data-scene-tone="dark"] .nav-brand,
+-  .liquid-nav-transparent[data-scene-tone="dark"] .nav-section-link {
+-    text-shadow: 0 1px 2px rgb(0 0 0 / 55%);
+-  }
+-
+   .nav-section-link {
+     position: relative;
+   }
+diff --git a/src/app/page.tsx b/src/app/page.tsx
+index 13b0474..ec24af6 100644
+--- a/src/app/page.tsx
++++ b/src/app/page.tsx
+@@ -1,3 +1,4 @@
++import { frameUrl, LIVE_TOUR, ORIGINAL_TOUR } from "@/components/cinematic/tourFrames";
+ import HeroSection from "@/components/sections/HeroSection";
+ import AboutSection from "@/components/sections/AboutSection";
+ import ServicesSection from "@/components/sections/ServicesSection";
+@@ -27,7 +28,7 @@ export const metadata = buildPageMetadata({
+   description:
+     "Established in 2018, Gautam Air Condition offers AC Sales, Installation, Repairing & AMC across Ankleshwar, Bharuch & Gujarat. Split, Cassette, Ducted, Package, VRV / VRF & Air Cooled Chiller systems across 12 leading brands.",
+   path: "/",
+-  image: "/images/showroom/cinematic-storefront.webp",
++  image: LIVE_TOUR === ORIGINAL_TOUR ? "/images/showroom/cinematic-storefront.webp" : frameUrl(1),
+ });
+ 
+ export default function HomePage() {
+diff --git a/src/app/showroom-review/ShowroomReview.tsx b/src/app/showroom-review/ShowroomReview.tsx
+index 44ce179..8eca8bf 100644
+--- a/src/app/showroom-review/ShowroomReview.tsx
++++ b/src/app/showroom-review/ShowroomReview.tsx
+@@ -1,13 +1,11 @@
+ "use client";
+ 
+ import Image from "next/image";
+-import { useRef, useState } from "react";
+-import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
+-import { useGsapContext } from "@/hooks/useGsapContext";
++import { useCallback, useRef, useState } from "react";
++import { seekFrame, useTourScroll } from "@/components/cinematic/useTourScroll";
+ import { useReducedMotion } from "@/hooks/useReducedMotion";
+-import { useSmoothScroll } from "@/components/ui/SmoothScrollProvider";
+ import ShowroomSequence from "@/components/cinematic/ShowroomSequence";
+-import { FRAME_COUNT, frameUrl } from "@/components/cinematic/tourFrames";
++import { FRAME_COUNT, frameUrl, ORIGINAL_TOUR } from "@/components/cinematic/tourFrames";
+ import css from "./review.module.css";
+ 
+ const stills = [
+@@ -42,45 +40,32 @@ export default function ShowroomReview() {
+   const [selection, select] = useState(2);
+   const [old, showOld] = useState(false);
+   const reduced = useReducedMotion();
+-  const smooth = useSmoothScroll();
+   const [id, title] = stills[selection];
+   const still = old && Number(id) > 0 ? original(Number(id)) : `/showroom/review/stills/${id}.webp`;
+-  useGsapContext(() => {
+-    if (!track.current || reduced) return;
+-    ScrollTrigger.create({
+-      trigger: track.current, start: "top top", end: "bottom bottom",
+-      onUpdate({ progress }) {
+-        const next = Math.round(progress * (count - 1));
+-        const previous = Math.round(position.current * (count - 1));
+-        if (next === previous) return;
+-        position.current = progress;
+-        if (seek.current) seek.current.value = String(next);
+-        const nextChapter = chapterFor(next + 1);
+-        if (chapterFor(previous + 1) !== nextChapter) setChapter(nextChapter);
+-        refresh.current?.();
+-      },
+-    });
+-  }, { scope: track, dependencies: [reduced] });
+-  function jump(n: number) {
+-    if (!track.current) return;
+-    const top = track.current.getBoundingClientRect().top + window.scrollY;
+-    const dest = top + (track.current.offsetHeight - innerHeight) * n / (count - 1);
+-    if (smooth?.current) smooth.current.scrollTo(dest, { immediate: true });
+-    else window.scrollTo(0, dest);
+-  }
++  const update = useCallback((progress: number) => {
++    const next = Math.round(progress * (count - 1));
++    const previous = Math.round(position.current * (count - 1));
++    if (next === previous) return;
++    position.current = progress;
++    if (seek.current) seek.current.value = String(next);
++    const nextChapter = chapterFor(next + 1);
++    if (chapterFor(previous + 1) !== nextChapter) setChapter(nextChapter);
++    refresh.current?.();
++  }, []);
++  useTourScroll(track, reduced, update);
+   return <main className={css.page}>
+     <section id="home" ref={track} className={css.track} data-static={reduced}>
+-      <div className={css.stage}>
++      <div className={css.stage} data-showroom-stage>
+         <div className={css.picture}>
+           <figure data-showroom-still>
+-            <Image src={frameUrl(1)} alt="Gautam Air Condition storefront" fill priority unoptimized />
++            <Image src={frameUrl(1, false, ORIGINAL_TOUR)} alt="Gautam Air Condition storefront" fill priority unoptimized />
+           </figure>
+-          {!reduced && <ShowroomSequence active progress={position} invalidate={refresh} />}
++          {!reduced && <ShowroomSequence take={ORIGINAL_TOUR} active progress={position} invalidate={refresh} />}
+         </div>
+         <div className={css.toolbar}>
+           <strong>{String(chapter + 1).padStart(2, "0")}   /   {chapters[chapter][1]}</strong>
+           {!reduced && <input aria-label="Scrub the complete showroom tour" ref={seek} type="range" min={0}
+-            max={count-1} defaultValue={0} onChange={e => jump(e.currentTarget.valueAsNumber)} />}
++            max={count-1} defaultValue={0} onChange={e => seekFrame(track.current, e.currentTarget.valueAsNumber)} />}
+           <a href="#stills">View stills ↓</a>
+         </div>
+       </div>
+diff --git a/src/components/cinematic/CinematicExperience.module.css b/src/components/cinematic/CinematicExperience.module.css
+index 8245479..72e027d 100644
+--- a/src/components/cinematic/CinematicExperience.module.css
++++ b/src/components/cinematic/CinematicExperience.module.css
+@@ -1,6 +1,7 @@
+ .track {
+-  min-height: 520vh;
+-  min-height: 520dvh;
++  /* Give a typical wheel detent 6–7 camera positions at desktop sizes. */
++  min-height: 700vh;
++  min-height: calc(max(5100px, 600svh) + 100dvh);
+   background: var(--color-paper);
+ }
+ 
+@@ -11,6 +12,7 @@
+   flex-direction: column;
+   height: 100vh;
+   height: 100dvh;
++  padding-top: 72px;
+   overflow: hidden;
+   background: var(--color-paper);
+ }
+@@ -53,29 +55,22 @@
+   top: 0;
+   height: 100%;
+   object-fit: cover;
+-  object-position: center 30%;
++  object-position: center 33%;
+ }
+ 
+ .stillPhoto img {
++  width: 100%;
++  height: 100%;
+   object-fit: cover;
+-  object-position: center 30%;
++  object-position: center 33%;
+ }
+ 
+ .sequence:not([data-frame]) {
+   visibility: hidden;
+ }
+ 
+-.visual::after {
+-  content: "";
+-  position: absolute;
+-  pointer-events: none;
+-  inset: 0 0 auto;
+-  height: 108px;
+-  background: linear-gradient(rgb(9 17 25 / 78%), transparent);
+-}
+-
+-.visual[data-ceiling="true"]::after {
+-  background: linear-gradient(rgb(255 255 255 / 88%), transparent);
++@media (max-width: 639px) {
++  .stage { padding-top: 64px; }
+ }
+ 
+ @media (min-aspect-ratio: 2/1) {
+@@ -84,6 +79,30 @@
+   }
+ }
+ 
++/* Keep the entrance mat and the marble below it inside the opening shot.
++   Fade back to the original crop as the camera passes the doors. */
++.track[data-take^="front-"] .sequence,
++.track[data-take^="front-"] .stillPhoto img {
++  object-position: center calc(54% - 21% * var(--entry-progress, 0));
++}
++
++@media (min-aspect-ratio: 2/1) {
++  .track[data-take^="front-"] .sequence,
++  .track[data-take^="front-"] .stillPhoto img {
++    object-position: center calc(54% - 39% * var(--entry-progress, 0));
++  }
++}
++
++/* The visual excludes the navbar, so use its height on ultrawide screens. */
++@container (min-aspect-ratio: 12/5) {
++  .track[data-take^="front-"] .sequence,
++  .track[data-take^="front-"] .stillPhoto {
++    max-width: 240cqh;
++    inset-inline: 0;
++    margin-inline: auto;
++  }
++}
++
+ .tourTitle,
+ .caption {
+   display: none;
+@@ -94,14 +113,21 @@
+   min-height: 100dvh;
+ }
+ 
++.guide {
++  position: absolute;
++  z-index: 3;
++  left: clamp(16px, 3vw, 44px);
++  bottom: clamp(16px, 3vh, 32px);
++}
++
+ .handoff {
+   position: absolute;
+   inset: 0;
+   z-index: 3;
+   display: grid;
+   align-items: end;
+-  justify-items: start;
+-  padding: clamp(16px, 4vw, 64px);
++  justify-items: end;
++  padding: clamp(16px, 3vh, 32px) clamp(16px, 3vw, 44px);
+   pointer-events: none;
+ }
+ 
+@@ -229,22 +255,36 @@
+ @media (max-aspect-ratio: 1/1) {
+   .sequence,
+   .stillPhoto {
+-    height: 67cqw;
+-    top: 46%;
+-  }
+-
+-  .visual::after {
+-    display: none;
++    height: 56.25cqw;
++    top: 44%;
+   }
+ 
+   .tourTitle {
+     position: absolute;
+     display: block;
+-    bottom: calc(54% + 33.5cqw + 22px);
++    bottom: calc(56% + 28.125cqw + 22px);
+     left: 6%;
++    right: 6%;
+     color: white;
+   }
+ 
++  .chapterRow, .stepper {
++    display: flex;
++    align-items: center;
++    justify-content: space-between;
++  }
++
++  .stepper button {
++    display: grid;
++    place-items: center;
++    width: 44px;
++    height: 44px;
++    color: var(--color-paper);
++  }
++
++  .stepper button:disabled { opacity: .36; }
++  .stepper button:active { color: var(--color-on-dark); }
++
+   .tourTitle p {
+     font-size: 14px;
+     color: var(--color-paper-3);
+@@ -256,15 +296,12 @@
+     font: 600 clamp(23px, 6vw, 36px)/1.1 var(--font-display);
+   }
+ 
+-  @media (min-width: 768px) {
+-    .caption { display: grid; }
+-  }
+-
+   .caption {
++    display: grid;
+     position: absolute;
+     left: 6%;
+     right: 6%;
+-    top: calc(46% + 33.5cqw + 2vh);
++    top: calc(44% + 28.125cqw + 1.5svh);
+     gap: 10px;
+     color: white;
+   }
+@@ -297,16 +334,33 @@
+     color: var(--color-paper-3);
+   }
+ 
+-  .handoff {
+-    display: none;
+-  }
++  .handoff { display: none; }
++  .guide { left: 6%; bottom: max(12px, 3svh); }
++  .guide > button { padding-inline: 11px; font-size: 13px; }
++
++  .inspector:not([open]) { bottom: 12px; }
++  .partNote { bottom: auto; top: 10px; }
++  .caption a { width: fit-content; }
++}
++
++@media (min-aspect-ratio: 7/10) and (max-aspect-ratio: 1/1) {
++  .caption { display: flex; flex-wrap: wrap; gap: 4px 24px; }
++  .seek { flex: 1; min-width: 220px; }
++  .inspector:not([open]) { top: 6px; bottom: auto; }
+ }
+ 
++@media (min-aspect-ratio: 7/10) and (max-aspect-ratio: 1/1) and (max-height: 780px) {
++  .guide { top: 5px; bottom: auto; }
++}
++@media (min-aspect-ratio: 1/1) and (max-width: 660px) {
++  .handoff a { font-size: 12px; padding-inline: 8px; }
++}
++@media (max-width: 370px) {
++  .guide > button { font-size: 12px; padding-inline: 8px; }
++}
+ @media (prefers-reduced-motion: reduce) {
+   .track {
+     min-height: 100vh;
+     min-height: 100dvh;
+   }
+ }
+-
+-
+diff --git a/src/components/cinematic/CinematicExperience.tsx b/src/components/cinematic/CinematicExperience.tsx
+index 2924aec..61e68fd 100644
+--- a/src/components/cinematic/CinematicExperience.tsx
++++ b/src/components/cinematic/CinematicExperience.tsx
+@@ -2,19 +2,18 @@
+ 
+ import { useCallback, useEffect, useRef, useState } from "react";
+ import dynamic from "next/dynamic";
+-import { gsap } from "gsap";
+-import { ArrowDown, ChevronDown, RotateCcw, X } from "lucide-react";
+-import { useGsapContext } from "@/hooks/useGsapContext";
++import { ArrowDown, ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X } from "lucide-react";
++import { seekFrame, useTourScroll } from "./useTourScroll";
+ import { useReducedMotion } from "@/hooks/useReducedMotion";
+-import { useSmoothScroll } from "@/components/ui/SmoothScrollProvider";
+ import {
+-  CINEMATIC_SCENES, GALLERY_PRODUCTS, getGalleryIndex, getSceneIndex, SHOWROOM,
++  GALLERY_PRODUCTS, getGalleryIndex, SHOWROOM,
+ } from "@/components/animations/scrollTimelines";
+ import type { ACCoolingMode } from "@/components/three/ACFan";
+ import type { ACLouverAngle } from "@/components/three/Airflow";
+ import type { ACPartId } from "@/components/three/ACFilters";
+ import ShowroomSequence from "./ShowroomSequence";
+-import { FRAME_COUNT } from "./tourFrames";
++import { FRAME_COUNT, galleryChapter, galleryStops, inspectorPosition, LIVE_TOUR, ORIGINAL_TOUR } from "./tourFrames";
++import SceneGuide from "./SceneGuide";
+ import ShowroomStill from "./ShowroomPhotos";
+ import SelectField from "@/components/ui/SelectField";
+ import CoolingLoader from "@/components/ui/CoolingLoader";
+@@ -44,8 +43,17 @@ function getStory(progress: number) {
+ 
+ const MODES: ACCoolingMode[] = ["quiet", "cool", "turbo"];
+ const ANGLES: ACLouverAngle[] = ["auto", "high", "direct"];
++// Zero-based slider positions of the original camera holds.
++const ORIGINAL_STOPS = [0, 59, 93, 110, 127, 146, 196, 225, 276, 300];
++
++const NEW_STOPS = galleryStops.map(([frame]) => frame - 1);
+ 
+ export default function CinematicExperience() {
++  const [take, setTake] = useState(LIVE_TOUR);
++  const original = take === ORIGINAL_TOUR;
++  const stops = original ? ORIGINAL_STOPS : NEW_STOPS;
++  const [tourChapter, setTourChapter] = useState(0);
++  const inspectorProgress = useRef(0);
+   const trackRef = useRef<HTMLElement>(null);
+   const progressRef = useRef(0);
+   const requestFrameRef = useRef<(() => void) | null>(null);
+@@ -67,7 +75,6 @@ export default function CinematicExperience() {
+   const [panelAutomatic, setPanelAutomatic] = useState(false);
+   const [cameraRevision, setCameraRevision] = useState(0);
+   const reducedMotion = useReducedMotion();
+-  const smoothScroll = useSmoothScroll();
+   const still = reducedMotion;
+ 
+   const applyProgress = useCallback((p: number) => {
+@@ -79,13 +86,24 @@ export default function CinematicExperience() {
+       if (scrubber.current) scrubber.current.value = String(frame);
+     }
+     requestFrameRef.current?.();
+-    const chapter = getStory(p);
+-    if (chapter !== getStory(previous)) {
+-      setStory(chapter);
+-      if (p < SHOWROOM.closeUp || p >= .978) setInspect(false);
++    const before = inspectorProgress.current;
++    const position = original ? p : inspectorPosition(frame + 1);
++    inspectorProgress.current = position;
++    if (original) {
++      const chapter = getStory(p);
++      if (chapter !== getStory(previous)) {
++        setStory(chapter);
++        if (p < SHOWROOM.closeUp || p >= .978) setInspect(false);
++      }
++    } else {
++      const chapter = galleryChapter(frame + 1);
++      if (chapter !== galleryChapter(1 + Math.round(previous * (FRAME_COUNT - 1)))) {
++        setTourChapter(chapter);
++        if (chapter < 7 || chapter > 9) setInspect(false);
++      }
+     }
+-    const panel = p >= 0.689 && p < 0.823;
+-    if (panel !== (previous >= 0.689 && previous < 0.823)) setPanelAutomatic(panel);
++    const panel = position >= 0.689 && position < 0.823;
++    if (panel !== (before >= 0.689 && before < 0.823)) setPanelAutomatic(panel);
+ 
+     if (inspectionProgressRef.current !== null && Math.abs(p - inspectionProgressRef.current) >= 0.018) {
+       inspectionProgressRef.current = null;
+@@ -94,7 +112,7 @@ export default function CinematicExperience() {
+       setSelectedPart(null);
+     }
+ 
+-  }, []);
++  }, [original]);
+ 
+   useEffect(() => {
+     const track = trackRef.current;
+@@ -104,21 +122,7 @@ export default function CinematicExperience() {
+     return () => intersectionObserver.disconnect();
+   }, []);
+ 
+-  useGsapContext((_context, { prefersReducedMotion }) => {
+-    if (!trackRef.current) return;
+-    if (prefersReducedMotion || still) {
+-      applyProgress(CINEMATIC_SCENES[getSceneIndex(progressRef.current)].progress);
+-      return;
+-    }
+-
+-    const playhead = { position: 0 };
+-    const timeline = gsap.timeline({
+-      scrollTrigger: { trigger: trackRef.current, start: "top top", end: "bottom bottom", scrub: true },
+-      onUpdate: () => applyProgress(playhead.position),
+-    });
+-    timeline.to(playhead, { position: 1, duration: 1, ease: "none" });
+-    applyProgress(timeline.scrollTrigger?.progress ?? 0);
+-  }, { scope: trackRef, dependencies: [still, applyProgress] });
++  useTourScroll(trackRef, still, applyProgress);
+ 
+   const onAvailability = useCallback((available: boolean) => {
+     setRenderStatus(available ? "live" : "unavailable");
+@@ -128,20 +132,6 @@ export default function CinematicExperience() {
+     setLoadingProgress((previous) => Math.max(previous, percent));
+   }, []);
+ 
+-  const seek = (frame: number) => {
+-    const track = trackRef.current;
+-    if (!track) return;
+-    const top = track.getBoundingClientRect().top + window.scrollY;
+-    const offset = top + (track.offsetHeight - window.innerHeight) * frame / (FRAME_COUNT - 1);
+-    const lenis = smoothScroll?.current;
+-    if (lenis) lenis.scrollTo(offset, { immediate: true });
+-    else window.scrollTo({ top: offset, behavior: "instant" });
+-  };
+-
+-  const finishScroll = () => {
+-    smoothScroll?.current?.scrollTo(window.scrollY, { immediate: true, force: true });
+-  };
+-
+   const inspectPart = (part: ACPartId) => {
+     inspectionProgressRef.current = progressRef.current;
+     setSelectedPart(part);
+@@ -157,42 +147,75 @@ export default function CinematicExperience() {
+     setManualExplode((open) => !open);
+   };
+ 
+-  const modelChapter = story === "split" || story === "wings" || story === "airflow";
++  const modelChapter = original ? story === "split" || story === "wings" || story === "airflow"
++    : tourChapter >= 7 && tourChapter <= 9;
++  const finalView = original ? story === "handoff" : tourChapter === NEW_STOPS.length - 1;
+   const part = selectedPart ? PARTS[selectedPart] : null;
+   const hasControls = inspect && renderStatus === "live" && !still;
+-  const caption = typeof story === "number" ? GALLERY_PRODUCTS[story].title : {
++  const caption = !original ? galleryStops[tourChapter][1] : typeof story === "number" ? GALLERY_PRODUCTS[story].title : {
+     exterior: "Gautam Air Condition", reception: "Inside the showroom", split: "Split AC",
+     wings: "Inside the unit", airflow: "Cooling airflow", handoff: "Cooling airflow",
+   }[story];
+   const panelOpen = panelOverride ?? panelAutomatic;
++  const chapter = !original ? tourChapter : typeof story === "number" ? story + 2 :
++    { exterior: 0, reception: 1, split: 6, wings: 7, airflow: 8, handoff: 9 }[story];
++
++  function toggleTour() {
++    setInspect(false);
++    setPanelOverride(null);
++    setPanelAutomatic(false);
++    setManualExplode(false);
++    setSelectedPart(null);
++    setStory("exterior");
++    setTourChapter(0);
++    inspectionProgressRef.current = null;
++    progressRef.current = inspectorProgress.current = 0;
++    if (scrubber.current) scrubber.current.value = "0";
++    seekFrame(trackRef.current, 0);
++    setTake(original ? LIVE_TOUR : ORIGINAL_TOUR);
++  }
+ 
+   return (
+-    <section id="home" ref={trackRef} className={styles.track} data-static={still} aria-label="Showroom experience">
++    <section id="home" data-take={take} ref={trackRef} className={styles.track} data-static={still} aria-label="Showroom experience">
+       <h1 className="sr-only">Gautam Air Condition showroom</h1>
+       <div className={styles.stage} data-showroom-stage>
+-        <div className={styles.visual} data-showroom-visual data-ceiling={story === "reception" || story === 0} data-mode={still ? "still" : inspect ? renderStatus : "tour"}>
++        <div className={styles.visual} data-showroom-visual data-mode={still ? "still" : inspect ? renderStatus : "tour"}>
+           <div className={styles.tourTitle}>
+-            <p>Showroom tour</p>
++            <div className={styles.chapterRow}>
++              <p>Showroom tour</p>
++              {!still && <div className={styles.stepper}>
++                <button type="button" aria-label="Previous showroom view" disabled={chapter === 0}
++                  onClick={() => seekFrame(trackRef.current, stops[chapter - 1])}><ChevronLeft size={21} /></button>
++                <button type="button" aria-label="Next showroom view" disabled={chapter === stops.length - 1}
++                  onClick={() => seekFrame(trackRef.current, stops[chapter + 1])}><ChevronRight size={21} /></button>
++              </div>}
++            </div>
+             <h2>{caption}</h2>
+           </div>
+-          <ShowroomStill />
+-          {!still && <ShowroomSequence active={inView && !(inspect && renderStatus === "live")} progress={progressRef} invalidate={redraw} />}
++          <ShowroomStill key={take + "-poster"} take={take} />
++          {!still && <ShowroomSequence key={take} take={take} active={inView && !(inspect && renderStatus === "live")} progress={progressRef} invalidate={redraw} />}
+           <div className={styles.caption}>
+             {!still && (
+               <label className={styles.seek}>
+                 <span>Entrance</span>
+                 <input ref={scrubber} type="range" min="0" max={FRAME_COUNT - 1} defaultValue="0"
+                   aria-label="Showroom tour position"
+-                  onChange={event => seek(event.currentTarget.valueAsNumber)} />
+-                <span>Cooling</span>
++                  onChange={event => seekFrame(trackRef.current, event.currentTarget.valueAsNumber)} />
++                <span>{original ? "Cooling" : "Lounge"}</span>
+               </label>
+             )}
+-            <a href="#about" onClick={finishScroll}>Continue to the website <ArrowDown size={17} /></a>
++            <a href="#about">Continue to the website <ArrowDown size={17} /></a>
+           </div>
++          {!inspect && <div className={styles.guide}>
++            <SceneGuide original={original} still={still}
++              current={() => 1 + Math.round(progressRef.current * (FRAME_COUNT - 1))}
++              seek={frame => seekFrame(trackRef.current, frame - 1)}
++              onToggle={LIVE_TOUR === ORIGINAL_TOUR ? undefined : toggleTour} />
++          </div>}
+           {inspect && modelChapter && !still && renderStatus !== "unavailable" && (
+             <div className={styles.model} data-interactive={modelChapter && hasControls}>
+               <Scene
+-                progressRef={progressRef}
++                progressRef={inspectorProgress}
+                 requestFrameRef={requestFrameRef}
+                 isVisible={inView}
+                 powerOn={powerOn}
+@@ -261,9 +284,11 @@ export default function CinematicExperience() {
+               <p>{part.description}</p>
+             </aside>
+           )}
+-          {(story === "handoff" || still) && (
++          {(finalView || still) && (
+             <div className={styles.handoff}>
+-              <a href="#about" onClick={finishScroll}>Continue to the website <ArrowDown size={20} aria-hidden="true" /></a>
++              <a href={still || original ? "#about" : "#contact"}>
++                {still || original ? "Continue to the website" : "Plan a consultation"} <ArrowDown size={18} aria-hidden="true" />
++              </a>
+             </div>
+           )}
+         </div>
+diff --git a/src/components/cinematic/ShowroomPhotos.tsx b/src/components/cinematic/ShowroomPhotos.tsx
+index ae9100f..22a3aba 100644
+--- a/src/components/cinematic/ShowroomPhotos.tsx
++++ b/src/components/cinematic/ShowroomPhotos.tsx
+@@ -1,17 +1,22 @@
+-import Image from "next/image";
+ import { frameUrl } from "./tourFrames";
+ import styles from "./CinematicExperience.module.css";
+ 
+-export default function ShowroomStill() {
++export default function ShowroomStill({ take }: { take?: string }) {
+   return (
+     <figure className={styles.stillPhoto} data-showroom-still>
+-      <Image
+-        src={frameUrl(1)}
+-        alt="Gautam Air Condition storefront with glass doors and the showroom behind them"
+-        fill
+-        priority
+-        unoptimized
+-      />
++      <picture>
++        <source media="(max-width: 600px) and (orientation: portrait)" srcSet={frameUrl(1, true, take)} />
++        {/* The versioned Cycles renders are already encoded in both sizes. */}
++        {/* eslint-disable-next-line @next/next/no-img-element */}
++        <img
++          src={frameUrl(1, false, take)}
++          alt="Gautam Air Condition storefront with glass doors and the showroom behind them"
++          width={1920}
++          height={1080}
++          fetchPriority="high"
++          decoding="async"
++        />
++      </picture>
+     </figure>
+   );
+ }
+diff --git a/src/components/cinematic/ShowroomSequence.tsx b/src/components/cinematic/ShowroomSequence.tsx
+index 8a71a42..2939417 100644
+--- a/src/components/cinematic/ShowroomSequence.tsx
++++ b/src/components/cinematic/ShowroomSequence.tsx
+@@ -1,20 +1,39 @@
+ "use client";
+ 
+ import { useEffect, useRef, type MutableRefObject } from "react";
++import { animate, cancelFrame, frame, motionValue } from "framer-motion/dom";
+ import styles from "./CinematicExperience.module.css";
+-import { FRAME_COUNT, frameUrl } from "./tourFrames";
++import { FRAME_COUNT, frameUrl, LIVE_TOUR, ORIGINAL_TOUR } from "./tourFrames";
++import { openDecoder } from "./independentFrames";
+ 
+ interface Props {
+   progress: MutableRefObject<number>;
+   invalidate: MutableRefObject<(() => void) | null>;
+   active: boolean;
++  take?: string;
+ }
+ 
+-type Frame = ImageBitmap | HTMLImageElement;
++type Frame = VideoFrame | ImageBitmap | HTMLImageElement;
++type FrameBytes = ArrayBuffer | Uint8Array<ArrayBuffer>;
++type Connection = EventTarget & { saveData?: boolean; effectiveType?: string; downlink?: number };
+ const MiB = 1024 * 1024;
+ 
+-async function decode(blob: Blob): Promise<Frame> {
+-  if (typeof createImageBitmap === "function") return createImageBitmap(blob);
++async function decode(bytes: FrameBytes, webCodecs: boolean): Promise<Frame> {
++  if (webCodecs) {
++    let decoder: ImageDecoder | undefined;
++    try {
++      decoder = new ImageDecoder({ data: bytes, type: "image/webp" });
++      return (await decoder.decode()).image;
++    } catch {
++      // Some browsers expose WebCodecs without a WebP codec.
++    } finally {
++      decoder?.close();
++    }
++  }
++  const blob = new Blob([bytes], { type: "image/webp" });
++  if (typeof createImageBitmap === "function") {
++    try { return await createImageBitmap(blob); } catch { /* HTML image fallback */ }
++  }
+   const image = new Image();
+   image.src = URL.createObjectURL(blob);
+   try {
+@@ -29,198 +48,530 @@ function release(frame: Frame) {
+   if ("close" in frame) frame.close();
+ }
+ 
+-export default function ShowroomSequence({ progress, invalidate, active }: Props) {
++export default function ShowroomSequence({ progress, invalidate, active, take }: Props) {
+   const canvas = useRef<HTMLCanvasElement>(null);
+   useEffect(() => {
+     const surface = canvas.current;
+     if (!surface || !active || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+     const context = surface.getContext("2d", { alpha: false });
+     if (!context) return;
+-
+-    // Pick one stream per visit. CSS handles cover/cropping without reallocating on scroll.
+-    const device = navigator as Navigator & {
+-      deviceMemory?: number;
+-      connection?: { saveData?: boolean; effectiveType?: string };
++    const poster = surface.parentElement?.querySelector<HTMLImageElement>("[data-showroom-still] img");
++    const device = navigator as Navigator & { deviceMemory?: number; connection?: Connection };
++    const connection = device.connection;
++    const lean = (device.deviceMemory ?? 8) <= 2 || (device.hardwareConcurrency || 4) <= 2;
++    const conserve = () => connection?.saveData || /2g/.test(connection?.effectiveType || "");
++    let webCodecs = typeof ImageDecoder !== "undefined";
++    let slowCopies = 0;
++    // A network speed estimate may change mid-gesture. Adjust lookahead, never
++    // replace a desktop image with a smaller one as a result of that estimate.
++    const chooseWidth = () => {
++      const fit = getComputedStyle(surface).objectFit === "contain" ? Math.min : Math.max;
++      const pixels = fit(surface.clientWidth, surface.clientHeight * 16 / 9) * Math.min(devicePixelRatio, 2);
++      if (connection?.saveData || pixels <= 1280) return 1280;
++      return surface.clientWidth >= 1200 || !lean ? 1920 : 1280;
+     };
+-    const limited = device.connection?.saveData || /2g/.test(device.connection?.effectiveType || "") ||
+-      (device.deviceMemory ?? 8) <= 2;
+-    const size = getComputedStyle(surface).objectFit === "contain" ? Math.min : Math.max;
+-    const compact = limited || size(surface.clientWidth, surface.clientHeight * 16/9) *
+-      Math.min(devicePixelRatio, 2) <= 1280;
+-    const width = compact ? 1280 : 1920;
+-    const height = width * 9/16;
+-    const slots = Math.floor((compact ? 44 : 120) * MiB / (width * height * 4));
+-    const fileBudget = (limited ? 12 : compact ? 26 : 48) * MiB;
+-    const ahead = limited ? 5 : compact ? 12 : 18;
+-    const files = new Map<number, Blob>();
+-    const requests = new Map<number, AbortController>();
+-    const ready = new Map<number, Frame>();
+-    const decoding = new Set<number>();
+-    const failed = new Set<number>();
+-    let bytes = 0;
++    let width = chooseWidth();
++    let epoch = 0;
++    let disposed = false;
++    let displayed = Number(surface.dataset.frame || 0);
+     let target = 1;
+     let direction = 1;
+-    let displayed = Number(surface.dataset.frame || 0);
+-    let animation = 0;
+-    let disposed = false;
+-    let lastMove = 0;
+     let speed = 0;
+-    let latency = 24;
+-    // The SSR poster also covers the first decode and reduced-motion fallback.
+-    const poster = surface.parentElement?.querySelector<HTMLImageElement>("[data-showroom-still] img");
++    let previousTime = 0;
++    let decodeMs = 24;
++    let fetchMs = 10;
++    let measuredPoster = false;
++    let lastWheel = -Infinity;
++    let refreshMs = 1000 / 60;
++    let lastPaint = 0;
++    const wheelPosition = motionValue(1);
++    let wheelFrom = 0;
++    let settled = 0;
++    let retryTimer = 0;
++    let retries = 0;
++    let bytes = 0;
++    const files = new Map<number, FrameBytes>();
++    const ready = new Map<number, Frame>();
++    const requests = new Map<number, AbortController>();
++    const decoding = new Set<number>();
++    const failed = new Set<number>();
++    const edition = take || LIVE_TOUR;
++    const frontEntry = edition.startsWith("front-");
++    const canRetainTour = frontEntry && !lean && (device.deviceMemory ?? 0) >= 4 &&
++      device.hardwareConcurrency >= 6 && matchMedia("(pointer: fine)").matches;
++    const packets = edition === ORIGINAL_TOUR ? "" : process.env.NEXT_PUBLIC_SHOWROOM_PACKS;
++    const avcFolder = packets || (edition === ORIGINAL_TOUR ? "avc-fd48e48297-v1" : "avc-fcfcfc7dfa-v1");
++    let batches = !!packets;
++    let fastResponses = 0;
++    const groupStart = (i: number) => i - ((i - 2) % 6);
++    const grouped = new Set<number>();
++    let avc: ReturnType<typeof openDecoder> = null;
++    let unsupported = false;
++
++    function fallback() {
++      unsupported = true;
++      reset();
++      // Keep the last complete picture while the same-size WebP arrives.
++      schedule();
++    }
++    function selectDecoder() {
++      if (width === 1920 && !lean && !conserve() && !unsupported) avc = openDecoder(fallback);
++    }
+ 
+     function schedule() {
+-      if (!animation && !disposed) animation = requestAnimationFrame(update);
++      // Motion deduplicates the render step. A tween update and a decoder
++      // callback can share the same paint without nesting animation frames.
++      if (!disposed && !document.hidden) frame.render(draw);
++    }
++
++    function stopWheel() {
++      if (wheelFrom) wheelPosition.stop();
++      wheelFrom = 0;
++      lastWheel = -Infinity;
+     }
+ 
+-    async function fetchFrame(index: number) {
++    function reverseBuffer(moving: boolean) {
++      return avc || lean ? 2 : moving ? 3 : 6;
++    }
++
++    function trim() {
++      // Budget in RGBA bytes even for YUV frames. Include in-flight decodes.
++      // A hardware decoder owns a small pool of display surfaces. Release
++      // the oldest before decoding another instead of stalling the whole pool.
++      const slots = avc ? 9 : Math.floor((lean ? 56 : width === 1920 ? 128 : 56) * MiB / (width * width * 2.25));
++      const keepBehind = reverseBuffer(performance.now() - previousTime < 90);
++      while (ready.size + decoding.size > slots && ready.size) {
++        let discard = 0;
++        let worst = -1;
++        ready.forEach((_, i) => {
++          if (i === target) return;
++          const offset = direction * (i - target);
++          const enRoute = wheelFrom && (i - displayed) * (i - target) < 0;
++          // Expire anything outside fill's reverse buffer first. Otherwise
++          // each incoming frame can evict the one immediately in front of it.
++          const score = enRoute ? Math.abs(i - displayed) / 30 :
++            Math.abs(offset) + (offset < -keepBehind ? FRAME_COUNT : 0);
++          if (score > worst) { discard = i; worst = score; }
++        });
++        if (!discard) break;
++        release(ready.get(discard)!);
++        ready.delete(discard);
++      }
++    }
++
++    function failure(i: number) {
++      failed.add(i);
++      if (i === target && !retryTimer && retries < 2) {
++        retryTimer = window.setTimeout(retry, 350 * ++retries);
++      }
++    }
++
++    function remember(i: number, data: FrameBytes) {
++      const old = files.get(i);
++      if (old) bytes -= old.byteLength;
++      files.delete(i);
++      files.set(i, data);
++      bytes += data.byteLength;
++      // The 301 independent AVC frames total 59.6 MiB. On capable desktops
++      // retain only what the visitor has already requested, so a reversal
++      // doesn't re-fetch the same packets after browser cache eviction.
++      // The decoded frame pool is still capped at nine surfaces.
++      const retainTour = avc && canRetainTour && !conserve();
++      const budget = (lean ? 6 : retainTour ? 64 : width === 1920 ? 24 : 14) * MiB;
++      while (bytes > budget && files.size > 1) {
++        const oldest = files.keys().next().value!;
++        bytes -= files.get(oldest)!.byteLength;
++        files.delete(oldest);
++      }
++    }
++
++    async function fetchFrame(i: number, generation: number, batch = false) {
+       const controller = new AbortController();
+-      requests.set(index, controller);
++      const start = performance.now();
++      requests.set(i, controller);
++      if (batch) grouped.add(i);
+       try {
+-        const res = await fetch(frameUrl(index, compact), { signal: controller.signal, cache: "force-cache" });
+-        if (!res.ok) throw new Error(String(res.status));
+-        const blob = await res.blob();
+-        if (controller.signal.aborted) return;
+-        files.set(index, blob);
+-        bytes += blob.size;
+-        while (bytes > fileBudget && files.size > 1) {
+-          const oldest = files.keys().next().value!;
+-          bytes -= files.get(oldest)!.size;
+-          files.delete(oldest);
++        const id = String(i).padStart(3, "0");
++        const url = batch ? `/showroom/${avcFolder}/${id}.bin`
++          : avc ? `/showroom/${avcFolder}/${id}.h264` : frameUrl(i, width === 1280, take);
++        const res = await fetch(url, {
++          signal: controller.signal, cache: "force-cache", priority: i === target || (batch && i === groupStart(target)) ? "high" : "low",
++        } as RequestInit);
++        if (!res.ok) throw Error(String(res.status));
++        const data = await res.arrayBuffer();
++        if (controller.signal.aborted || disposed || generation !== epoch) return;
++        const elapsed = performance.now() - start;
++        fetchMs = .85 * fetchMs + .15 * Math.min(400, elapsed / (batch ? 6 : 1));
++        if (batch) {
++          // Each packet carries six unmodified, independently decodable AVC
++          // frames. The first 24 bytes contain their little-endian lengths.
++          const header = new DataView(data, 0, 24);
++          let offset = 24;
++          for (let k = 0; k < 6; k++) {
++            const length = header.getUint32(4 * k, true);
++            if (!length || offset + length > data.byteLength) throw Error("Frame length");
++            // A view passes the exact segment through to WebCodecs without
++            // allocating six additional full-image copies on the main thread.
++            remember(i + k, new Uint8Array(data, offset, length));
++            offset += length;
++          }
++          if (elapsed > 450) batches = false;
++          return;
++        }
++        if (avc && data.byteLength > 100000 && elapsed < 75) fastResponses++;
++        remember(i, data);
++        // On a slow connection, the user's position can advance before even
++        // the first response arrives. A frame on the route is still useful.
++        if (i !== target && (i - displayed) * (i - target) < 0 &&
++            decoding.size < 2 && !ready.has(i) && !decoding.has(i)) {
++          void prepare(i, data, generation);
+         }
+       } catch {
+-        if (!controller.signal.aborted) failed.add(index);
++        if (!controller.signal.aborted && !disposed && generation === epoch) {
++          if (batch) batches = false;
++          else if (avc && i === target) fallback();
++          else failure(i);
++        }
+       } finally {
+-        requests.delete(index);
+-        fill();
++        if (generation === epoch && !disposed) {
++          requests.delete(i);
++          if (batch) grouped.delete(i);
++          fill();
++        }
+       }
+     }
+ 
+-    async function prepare(index: number, blob: Blob) {
+-      decoding.add(index);
++    async function prepare(i: number, data: FrameBytes, generation: number) {
++      decoding.add(i);
++      trim();
++      files.delete(i);
++      files.set(i, data);
+       const start = performance.now();
+       try {
+-        const image = await decode(blob);
+-        latency = .75 * latency + .25 * Math.min(100, performance.now() - start);
+-        if (disposed) release(image);
+-        else ready.set(index, image);
++        const frame = avc ? await avc.decode(data) : await decode(data, webCodecs);
++        if (disposed || generation !== epoch) return release(frame);
++        decodeMs = .82 * decodeMs + .18 * Math.min(120, performance.now() - start);
++        ready.set(i, frame);
+       } catch {
+-        failed.add(index);
+-        if (files.delete(index)) bytes -= blob.size;
++        if (!disposed && generation === epoch) {
++          if (files.delete(i)) bytes -= data.byteLength;
++          failure(i);
++        }
+       } finally {
+-        decoding.delete(index);
+-        schedule();
+-        fill();
++        if (!disposed && generation === epoch) {
++          decoding.delete(i);
++          trim();
++          // Decoding ahead of the camera is background work. Don't start a
++          // Motion render cycle for a picture past the user's destination.
++          if (!displayed || i === target || (i - displayed) * (i - target) < 0) schedule();
++          fill();
++        }
+       }
+     }
+ 
+-    function queue(index: number, shouldDecode: boolean) {
+-      if (index < 1 || index > FRAME_COUNT || failed.has(index) || ready.has(index) ||
+-          decoding.has(index) || requests.has(index)) return;
+-      if (index === 1 && poster && (!poster.complete || poster.naturalWidth)) return;
+-      const blob = files.get(index);
+-      if (!blob) {
+-        if (requests.size < (limited ? 2 : 5)) void fetchFrame(index);
++    function queue(i: number, prepareNow: boolean) {
++      if (i < 1 || i > FRAME_COUNT || failed.has(i) || ready.has(i) || decoding.has(i) || requests.has(i)) return;
++      if (i === 1 && poster && (!poster.complete || poster.naturalWidth)) return;
++      const data = files.get(i);
++      if (!data) {
++        if (i > 1 && grouped.has(groupStart(i))) return;
++        // Group transfers for sustained playback. A seek can still fetch
++        // the exact frame, avoiding unrelated downloads during a big jump.
++        if ((i >= 14 || direction < 0 && i > 1) && batches && avc && fastResponses >= 2 && !conserve() &&
++            fetchMs < 100 && (speed < .2 || wheelFrom)) {
++          const first = groupStart(i);
++          if (!requests.has(first) && grouped.size < 3) void fetchFrame(first, epoch, true);
++          return;
++        }
++        const limit = conserve() || fetchMs > 120 ? 2 : 6;
++        if (requests.size < (i === target ? limit : limit - 1)) void fetchFrame(i, epoch);
+         return;
+       }
+-      if (!shouldDecode || decoding.size >= 2) return;
+-      // LRU with a protected target. In-flight bitmaps count toward the budget too.
+-      if (ready.size + decoding.size >= slots) {
+-        const oldest = Array.from(ready.keys()).find(i => Math.abs(i - target) > 4);
+-        if (oldest === undefined) return;
+-        release(ready.get(oldest)!);
+-        ready.delete(oldest);
+-      }
+-      files.delete(index);
+-      files.set(index, blob);
+-      void prepare(index, blob);
++      const workers = avc ? 4 : lean ? 2 : webCodecs && navigator.hardwareConcurrency >= 6 ? 4 : 3;
++      // Reserve one decode for a suddenly reversed gesture on busy machines.
++      if (i !== target && decodeMs > 28 && decoding.size >= workers - 1) return;
++      if (prepareNow && decoding.size < workers) void prepare(i, data, epoch);
+     }
+ 
+     function fill() {
+-      if (disposed) return;
+-      const moving = performance.now() - lastMove < 70;
+-      const lead = moving ? Math.min(ahead - 1, Math.round(speed * latency)) : 0;
+-      // Predict only decoding. Never advance the displayed image ahead of scroll.
++      if (disposed || document.hidden) return;
++      if (!measuredPoster && poster?.complete && poster.naturalWidth) {
++        measuredPoster = true;
++        const [entry] = performance.getEntriesByName(poster.currentSrc, "resource");
++        if (entry && !files.size) {
++          fetchMs = Math.min(400, entry.duration);
++          // On bandwidth-limited links a 1080p WebP is substantially smaller
++          // than a full intra frame. Decide once, before starting the tour.
++          if (avc && target === 1 && fetchMs > 200) {
++            fallback();
++            return;
++          }
++        }
++      }
++      const age = performance.now() - previousTime;
++      const slow = fetchMs > 120;
++      // During continuous input on a constrained link let one useful download
++      // finish. Avoid requesting and cancelling a new WebP on every scroll event.
++      if (slow && age < 15 && requests.size && !files.has(target)) return;
+       queue(target, true);
+-      if (lead > 1) queue(target + direction * lead, true);
+-      const limit = target === 1 ? 4 : ahead;
+-      for (let i = 1; i <= limit; i++) {
+-        queue(target + direction * i, i <= 4 && lead < 3);
+-        if (i <= 3) queue(target - direction * i, !moving && i <= 2);
+-      }
+-    }
+-
+-    function update(now: number) {
+-      animation = 0;
+-      const frame = 1 + Math.round(progress.current * (FRAME_COUNT - 1));
+-      const step = frame - target;
+-      if (step) {
+-        direction = Math.sign(step);
+-        speed = Math.abs(step) / Math.max(12, now - lastMove);
+-        lastMove = now;
+-        target = frame;
+-        failed.forEach(i => { if (Math.abs(i - target) > ahead) failed.delete(i); });
+-        requests.forEach((controller, i) => {
+-          if (Math.abs(i - target) > ahead) controller.abort();
+-        });
++      if (conserve()) return;
++      if (target === 1 && !previousTime) {
++        // The first mouse detent covers roughly ten source frames.
++        const first = slow ? [2, 8, 6, 4, 9] : [2, 3, 4, 6, 9, 11, 5, 7, 8, 10];
++        for (const i of lean ? [2, 3] : first) queue(i, !avc || i <= 8);
++        // On fast links warm the gap between the first notch and the first
++        // six-frame packet. Keep these compressed and inside the same LRU.
++        if (avc && batches && fastResponses >= 8 && fetchMs < 45 &&
++            (connection?.downlink ?? 10) >= 5 && !requests.size) {
++          for (const i of [12, 13, 14]) queue(i, false);
++        }
++        return;
+       }
+-      let best = displayed;
+-      let distance = displayed ? Math.abs(displayed - target) : Infinity;
+-      ready.forEach((_, i) => {
+-        const delta = Math.abs(i - target);
+-        if (delta < distance && (!displayed || (i - target) * (displayed - target) >= 0 || failed.has(target))) {
+-          best = i;
+-          distance = delta;
++      const moving = age < 90;
++      if (moving && slow) return;
++      if (moving && !wheelFrom && speed > .36) {
++        // A rapid scrub can cross 20+ positions per refresh. Drop speculative
++        // work, keep the exact seek and one predicted frame on moderate jumps.
++        if (speed < .7 && decoding.size < 2) {
++          const ahead = Math.round(speed * Math.max(refreshMs, Math.min(decodeMs, 30)));
++          queue(target + direction * ahead, true);
+         }
+-      });
+-      let image = ready.get(best);
+-      if (target === 1 && poster) {
+-        if (!poster.complete) {
+-          fill();
+-          return;
++        return;
++      }
++      if (wheelFrom) {
++        // Reserve space for the next visual steps before looking beyond the
++        // landing. Space them out if a second notch arrives mid-transition.
++        const distance = target - wheelFrom;
++        const steps = Math.min(lean ? 4 : avc ? 7 : decodeMs > 34 ? 6 : 10, Math.abs(distance));
++        for (let i = 1; i < steps; i++) {
++          const index = wheelFrom + Math.round(distance * i / steps);
++          if ((index - displayed) * direction > 0) queue(index, true);
+         }
+-        if (poster.naturalWidth) {
+-          best = 1;
+-          image = poster;
++        for (let i = 1; i <= (lean ? 1 : 4); i++) queue(target + direction * i, !avc || i <= 2);
++        return;
++      }
++      const stride = moving ? Math.min(20, Math.max(1, Math.round(speed * refreshMs))) : 1;
++      const slowNetwork = connection?.effectiveType === "3g" || (connection?.downlink ?? 10) < 3;
++      const horizon = lean ? 3 : avc ? 6 : slowNetwork && fetchMs > 80 ? 5 : moving ? 10 : 7;
++      const lead = moving ? Math.min(horizon, Math.round(speed * decodeMs)) : 0;
++      // The desktop trace showed occasional 200 ms cold reads, even when
++      // typical responses took under 10 ms. Buffer compressed files for a
++      // quarter second at a steady pace without occupying more GPU surfaces.
++      const cruise = moving && avc && !slowNetwork && stride === 1 && fetchMs < 65;
++      const aheadMs = cruise ? Math.max(fetchMs, 250) : fetchMs;
++      const lookahead = Math.min(slowNetwork ? 12 : 22, horizon + Math.ceil(speed * aheadMs));
++      if (stride > 3) {
++        // Very large flings cross whole chapters in milliseconds. Reserve
++        // the bandwidth and decode slots for the latest actual positions.
++        if (speed < .8) {
++          queue(target + direction * stride, true);
++          queue(target + direction * stride * 2, false);
+         }
++        return;
++      }
++      if (lead > 1 && lead % stride === 0) queue(target + direction * lead, true);
++      // Keep a short reverse buffer. Speculative transfers beyond the decoded
++      // window remain compressed until a frame is likely to be drawn.
++      for (let j = 1; j <= lookahead; j++) {
++        const offset = j * stride;
++        if (offset > lookahead) break;
++        queue(target + direction * offset, offset <= horizon);
++        if (j <= reverseBuffer(moving)) queue(target - direction * j, true);
++      }
++    }
++
++    function finishSeek() {
++      if (target !== 1 && fetchMs > 120 && !files.has(target)) {
++        requests.forEach((controller, i) => { if (i !== target) controller.abort(); });
++        queue(target, true);
++      }
++      settled = window.setTimeout(fill, 80);
++    }
++
++    function draw({ timestamp: now }: { timestamp: number }) {
++      if (disposed || document.hidden) return;
++      const interval = now - lastPaint;
++      if (interval >= 5 && interval < 19) refreshMs = .75 * refreshMs + .25 * interval;
++      lastPaint = now;
++      // Only animate frame numbers. Never blend or scale down the pictures.
++      const desired = wheelFrom ? Math.round(wheelPosition.get()) : target;
++      if (wheelFrom && desired === target) stopWheel();
++      let best = displayed;
++      let gap = displayed ? Math.abs(displayed - desired) : Infinity;
++      ready.forEach((_, index) => {
++        if (!displayed && index !== desired) return;
++        if (displayed && (index - desired) * (index - displayed) > 0) return;
++        const d = Math.abs(index - desired);
++        if (d < gap) { gap = d; best = index; }
++      });
++      let image = ready.get(best);
++      if (desired === 1 && poster?.complete && poster.naturalWidth) {
++        best = 1;
++        image = poster;
+       }
+-      if (best !== displayed && image) {
++      if (image && (best !== displayed || surface.width !== width)) {
+         if (surface.width !== width) {
+           surface.width = width;
+-          surface.height = height;
++          surface.height = width * 9 / 16;
+         }
+-        context.drawImage(image, 0, 0, width, height);
+-        surface.dataset.frame = String(best);
+-        displayed = best;
+-        if (image !== poster) {
+-          ready.delete(best);
+-          ready.set(best, image);
++        try {
++          const before = performance.now();
++          context.drawImage(image, 0, 0, surface.width, surface.height);
++          // Software compositors can block for a full refresh converting
++          // VideoFrame pixels. Switch the decoder, never the resolution.
++          if (!avc && webCodecs && image !== poster && "displayWidth" in image) {
++            slowCopies = performance.now() - before > 9 ? slowCopies + 1 : Math.max(0, slowCopies - 1);
++            if (slowCopies >= 4) webCodecs = false;
++          }
++          // Use the picture actually on screen, including on a slow reverse
++          // seek. The poster and canvas start with identical framing.
++          if (frontEntry && (displayed < 38 || best < 38)) {
++            const u = Math.min(1, Math.max(0, (best - 12) / 26));
++            surface.style.setProperty("--entry-progress", String(u * u * (3 - 2 * u)));
++          }
++          surface.dataset.frame = String(best);
++          surface.dataset.quality = String(width);
++          surface.dataset.format = avc && image !== poster ? "avc" : "webp";
++          displayed = best;
++        } catch {
++          if (image !== poster) {
++            if (avc) return fallback();
++            webCodecs = false;
++            release(image);
++            ready.delete(best);
++            failure(best);
++          }
+         }
+       }
+       fill();
+     }
+ 
++    function change() {
++      if (document.hidden) return stopWheel();
++      const next = 1 + Math.round(progress.current * (FRAME_COUNT - 1));
++      const delta = next - target;
++      if (delta) {
++        if (retryTimer) { clearTimeout(retryTimer); retryTimer = 0; }
++        const now = performance.now();
++        const dt = now - previousTime;
++        const distance = Math.abs(delta);
++        const travel = Math.abs(next - displayed);
++        const coarse = now - lastWheel < 70 && distance >= 3 && distance <= 10 && dt > 44;
++        // Start at the last frame actually shown, even on a reversal. Direct
++        // seeks, touch and continuous trackpad input need no added momentum.
++        stopWheel();
++        if (coarse && displayed && travel >= 3 && travel <= 24 && (next - displayed) * delta > 0) {
++          wheelFrom = displayed;
++          wheelPosition.jump(displayed + Math.sign(delta));
++          animate(wheelPosition, next, {
++            type: "tween", ease: "linear", duration: Math.min(.106, Math.max(.056, (travel - 1) / 60)),
++          });
++        }
++        const rate = distance / Math.max(8, Math.min(100, dt));
++        speed = dt > 100 || direction !== Math.sign(delta) ? rate : speed * .55 + rate * .45;
++        direction = Math.sign(delta);
++        previousTime = now;
++        target = next;
++        // Rebuild both sides of the window when a fling ends. Do not repaint
++        // or replace the held image as part of this idle work.
++        clearTimeout(settled);
++        settled = fetchMs > 120 ? window.setTimeout(finishSeek, 16) : window.setTimeout(fill, 115);
++        // A speculative failure must not blacklist a later explicit stop.
++        failed.delete(next);
++        retries = 0;
++        // A flick can request a new target every 8–16 ms. Let up to three
++        // useful responses finish in parallel so that changing the target
++        // does not repeatedly cancel the work closest to the new position.
++        const jumping = !wheelFrom && distance > 10;
++        const remaining = fetchMs > 120 || conserve() ? 1 : 3;
++        let retained = 0;
++        requests.forEach((controller, i) => {
++          if (grouped.has(i) && (groupStart(target) === i || Math.abs(i - next) < 12)) return;
++          const ahead = direction * (i - next);
++          const onRoute = (i - displayed) * (i - target) < 0;
++          if ((fetchMs > 120 || jumping) && i !== next) {
++            if (onRoute && retained < remaining && !controller.signal.aborted) retained++;
++            else controller.abort();
++            return;
++          }
++          if (!onRoute && (ahead < -Math.max(12, distance * 2) || ahead > 24)) controller.abort();
++        });
++        // Start urgent work during the passive event, before the next paint.
++        fill();
++      }
++      schedule();
++    }
++
++    function wheel(event: WheelEvent) {
++      // A large fling already has native momentum. Expanding it into a
++      // wheel notch consumes the decode slots needed by the latest position.
++      const dy = Math.abs(event.deltaY);
++      const coarse = event.deltaMode === WheelEvent.DOM_DELTA_LINE || (dy >= 40 && dy <= 150);
++      lastWheel = coarse && !event.ctrlKey ? performance.now() : -Infinity;
++    }
++
+     function retry() {
++      clearTimeout(retryTimer);
++      retryTimer = 0;
+       failed.clear();
+       schedule();
+     }
++
++    function reset() {
++      stopWheel();
++      epoch++;
++      avc?.close();
++      avc = null;
++      requests.forEach(controller => controller.abort());
++      requests.clear();
++      grouped.clear();
++      fastResponses = 0;
++      decoding.clear();
++      ready.forEach(release);
++      ready.clear();
++      files.clear();
++      bytes = 0;
++      failed.clear();
++    }
++
++    function resize() {
++      const next = chooseWidth();
++      if (next === width) return;
++      width = next;
++      reset();
++      selectDecoder();
++      // Retain the old canvas pixels until the new source is ready.
++      displayed = 0;
++      schedule();
++    }
++
++    const observer = new ResizeObserver(resize);
++    observer.observe(surface);
++    document.addEventListener("visibilitychange", change);
++    window.addEventListener("wheel", wheel, { passive: true });
+     window.addEventListener("online", retry);
+     poster?.addEventListener("load", schedule);
+     poster?.addEventListener("error", schedule);
+-    invalidate.current = schedule;
+-    schedule();
++    wheelPosition.on("change", schedule);
++    selectDecoder();
++    invalidate.current = change;
++    change();
+     return () => {
+       disposed = true;
++      observer.disconnect();
++      document.removeEventListener("visibilitychange", change);
++      window.removeEventListener("wheel", wheel);
+       window.removeEventListener("online", retry);
+       poster?.removeEventListener("load", schedule);
+       poster?.removeEventListener("error", schedule);
+-      cancelAnimationFrame(animation);
++      clearTimeout(retryTimer);
++      clearTimeout(settled);
++      cancelFrame(draw);
+       invalidate.current = null;
+-      requests.forEach(controller => controller.abort());
+-      ready.forEach(release);
+-      files.clear();
++      reset();
++      wheelPosition.destroy();
+     };
+-  }, [active, invalidate, progress]);
++  }, [active, invalidate, progress, take]);
+ 
+   return <canvas ref={canvas} width={1920} height={1080} className={styles.sequence}
+     role="img" aria-label="Gautam showroom tour from the entrance to the air conditioning displays and cooling demonstration" />;
+diff --git a/src/components/cinematic/tourFrames.ts b/src/components/cinematic/tourFrames.ts
+index 570bb75..d2bc921 100644
+--- a/src/components/cinematic/tourFrames.ts
++++ b/src/components/cinematic/tourFrames.ts
+@@ -1,6 +1,27 @@
+ export const FRAME_COUNT = 301;
++export const ORIGINAL_TOUR = "full-fd48e48297";
++export const LIVE_TOUR = process.env.NEXT_PUBLIC_SHOWROOM_TAKE || ORIGINAL_TOUR;
+ 
+-export function frameUrl(frame: number, compact = false) {
++export function frameUrl(frame: number, compact = false, take = LIVE_TOUR) {
+   const variant = compact ? "small" : "hd";
+-  return `/showroom/full-fd48e48297/${variant}/${String(frame).padStart(3, "0")}.webp`;
++  return `/showroom/${take}/${variant}/${String(frame).padStart(3, "0")}.webp`;
++}
++
++export const galleryStops = [
++  [1, "Glass storefront"], [37, "Entrance"], [55, "Main showroom"], [71, "Reception"],
++  [97, "Split AC display"], [121, "Consultation area"], [135, "Floor-standing AC"],
++  [157, "Split AC"], [182, "Inside the split AC"], [216, "Cooling airflow"],
++  [232, "Ducted AC"], [247, "Ceiling cassette"], [265, "Outdoor condenser"], [301, "The lounge"],
++] as const;
++
++export function galleryChapter(frame: number) {
++  let index = 0;
++  while (index + 1 < galleryStops.length &&
++    frame >= (galleryStops[index][0] + galleryStops[index + 1][0]) / 2) index++;
++  return index;
++}
++
++// The optional orbit inspector has its own, older 0–1 mechanical timeline.
++export function inspectorPosition(frame: number) {
++  return Math.max(.62, Math.min(.975, (189 + (frame - 156) / .638) / (FRAME_COUNT - 1)));
+ }
+diff --git a/src/components/layout/Navbar.tsx b/src/components/layout/Navbar.tsx
+index b8659a1..df311e2 100644
+--- a/src/components/layout/Navbar.tsx
++++ b/src/components/layout/Navbar.tsx
+@@ -30,31 +30,25 @@ export default function Navbar() {
+   const isHome = pathname === "/";
+   const [isOpen, setIsOpen] = useState(false);
+   const [showGlass, setShowGlass] = useState(false);
+-  const [overDarkScene, setOverDarkScene] = useState(true);
+   const [activeSection, setActiveSection] = useState("home");
+ 
+   useEffect(() => {
+     const showroom = isHome ? document.getElementById("home") : null;
+     const stage = showroom?.querySelector<HTMLElement>("[data-showroom-stage]");
+-    let distance = 1;
+     let end = 1;
+     const handleScroll = () => {
+       if (!showroom || !stage) {
+         setShowGlass(true);
+         return;
+       }
+-      // Match the cinematic timeline's "bottom bottom" end point.
+-      // Static fallbacks stay transparent until the showroom leaves view.
+-      const progress = Math.max(0, window.scrollY / distance);
+-      // The navigation crosses the light ceiling before reaching the dark product wall.
+-      setOverDarkScene(showroom.dataset.static === "true" || progress < 0.15 || progress >= 0.345);
+       setShowGlass(window.scrollY >= end);
+     };
+     // The showroom starts at document y=0. Read layout only when its size changes.
+     const measure = () => {
+       if (showroom && stage) {
+-        distance = Math.max(1, showroom.offsetHeight - stage.offsetHeight);
+-        end = showroom.offsetHeight - (showroom.dataset.static === "true" ? 72 : stage.offsetHeight) - 1;
++        // Keep the solid header until the next section reaches it. Applying
++        // a large backdrop filter at the last frame stalls the turnaround.
++        end = showroom.offsetHeight - 72;
+       }
+       handleScroll();
+     };
+@@ -127,7 +121,6 @@ export default function Navbar() {
+ 
+   return (
+     <header
+-      data-scene-tone={overDarkScene ? "dark" : "light"}
+       className={cn(
+         "liquid-nav fixed top-0 inset-x-0 z-50",
+         !isHome || showGlass || isOpen ? "liquid-nav-scrolled" : "liquid-nav-transparent"
+diff --git a/src/components/sections/AboutSection.tsx b/src/components/sections/AboutSection.tsx
+index 59951a0..35e90d1 100644
+--- a/src/components/sections/AboutSection.tsx
++++ b/src/components/sections/AboutSection.tsx
+@@ -1,5 +1,6 @@
+ "use client";
+ 
++import { frameUrl, LIVE_TOUR, ORIGINAL_TOUR } from "@/components/cinematic/tourFrames";
+ import { useRef } from "react";
+ import Image from "next/image";
+ import { gsap } from "gsap";
+@@ -84,7 +85,11 @@ export default function AboutSection() {
+             <div className="relative aspect-[5/4] w-full overflow-hidden rounded-panel bg-paper-2">
+               <div ref={imageParallaxRef} className="absolute -inset-3">
+                 <Image
+-                  src="/images/showroom/cinematic-reception.webp"
++                  // Both showroom sizes are already encoded. Avoid a cold AVIF
++                  // conversion on the server as About approaches the viewport.
++                  src={LIVE_TOUR === ORIGINAL_TOUR ? "/images/showroom/cinematic-reception.webp" : frameUrl(60, true)}
++                  unoptimized={LIVE_TOUR !== ORIGINAL_TOUR}
++                  fetchPriority="low"
+                   alt="Showroom visualization with the Gautam reception desk, seating, and air conditioner displays"
+                   fill
+                   sizes="(max-width: 1024px) 100vw, 50vw"
+diff --git a/src/components/ui/CoolingBreeze.tsx b/src/components/ui/CoolingBreeze.tsx
+index af1aa9c..e9b5350 100644
+--- a/src/components/ui/CoolingBreeze.tsx
++++ b/src/components/ui/CoolingBreeze.tsx
+@@ -1,6 +1,7 @@
+ "use client";
+ 
+ import { useEffect, useRef } from "react";
++import { ORIGINAL_TOUR } from "@/components/cinematic/tourFrames";
+ import { usePathname } from "next/navigation";
+ import { useReducedMotion } from "@/hooks/useReducedMotion";
+ 
+@@ -35,7 +36,8 @@ export default function CoolingBreeze() {
+     if (!canvas || !ctx || reduced) return;
+ 
+     const home = document.querySelector<HTMLElement>("#home[data-static]");
+-    const tour = home?.querySelector<HTMLCanvasElement>("[data-showroom-visual] canvas");
++    const getTour = () => home?.querySelector<HTMLCanvasElement>("[data-showroom-visual] > canvas");
++    let tour = getTour();
+     let animation = 0;
+     let last = 0;
+     let width = 0;
+@@ -44,7 +46,7 @@ export default function CoolingBreeze() {
+     const resize = () => {
+       width = canvas.clientWidth;
+       height = canvas.clientHeight;
+-      const scale = Math.min(window.devicePixelRatio, 1.5, 1800 / Math.max(width, height));
++      const scale = Math.min(window.devicePixelRatio, 1.25, 1200 / Math.max(width, height));
+       canvas.width = Math.round(width * scale);
+       canvas.height = Math.round(height * scale);
+       ctx.setTransform(scale, 0, 0, scale, 0, 0);
+@@ -56,7 +58,13 @@ export default function CoolingBreeze() {
+       const bottom = home?.getBoundingClientRect().bottom ?? 0;
+       const frame = Number(tour?.dataset.frame || 0);
+       const onTour = bottom > 0;
+-      const strength = onTour ? smooth((frame - 281) / 16) : 1;
++      // Cycles already rendered the airflow. Hand it over to the animated
++      // gutters only as the sticky showroom leaves the viewport.
++      // Only the original edition ends with the outlet in view. The new
++      // camera returns to the lounge and has no outlet to track here.
++      const original = home?.dataset.take === ORIGINAL_TOUR;
++      const strength = !onTour ? 1 : original
++        ? smooth((height - bottom) / (height * .19)) * smooth((frame - 281) / 16) : 0;
+       if (!strength || (onTour && tour?.parentElement?.dataset.mode === "live")) {
+         ctx.clearRect(0, 0, width, height);
+         return;
+@@ -72,7 +80,7 @@ export default function CoolingBreeze() {
+       const margin = Math.min(width * 0.022, 31);
+       const scroll = window.scrollY;
+       const length = Math.min(height * 0.57, width * 0.64);
+-      const strands = width < 768 ? 7 : 11;
++      const strands = width < 768 ? 5 : 8;
+       const mist = ctx.createLinearGradient(0, top, 0, top + length);
+       mist.addColorStop(0, "rgba(148,232,255,0)");
+       mist.addColorStop(0.32, "#92e6fc");
+@@ -96,6 +104,7 @@ export default function CoolingBreeze() {
+             path.lineTo(start + (edge - start) * blend, y);
+           }
+           // Soft overlapping wisps with a brighter current travelling down each one.
++          ctx.setLineDash([]);
+           ctx.globalAlpha = strength * 0.026;
+           ctx.lineWidth = margin * 0.88;
+           ctx.stroke(path);
+@@ -115,24 +124,40 @@ export default function CoolingBreeze() {
+     function schedule() {
+       if (!animation && !document.hidden) animation = requestAnimationFrame(draw);
+     }
+-    const observer = new MutationObserver(schedule);
+-    if (home) observer.observe(home, {
+-      subtree: true, attributes: true, attributeFilter: ["data-frame", "data-mode"],
+-    });
++    // Avoid clearing a full-viewport canvas on every frame of the tour.
++    let active = false;
++    const checkOutlet = () => {
++      const next = !home || (Number(tour?.dataset.frame || 0) > 281 &&
++        home.getBoundingClientRect().bottom < (home.dataset.take === ORIGINAL_TOUR ? height : 1));
++      if (active || next) schedule();
++      active = next;
++    };
++    const observer = new MutationObserver(checkOutlet);
++    const bind = () => {
++      observer.disconnect();
++      tour = getTour();
++      if (tour) observer.observe(tour, { attributes: true, attributeFilter: ["data-frame"] });
++      if (tour?.parentElement) observer.observe(tour.parentElement, { attributes: true, attributeFilter: ["data-mode"] });
++      checkOutlet();
++    };
++    const edition = new MutationObserver(bind);
++    if (home) edition.observe(home, { attributes: true, attributeFilter: ["data-take"] });
++    bind();
+     const sizing = new ResizeObserver(() => { resize(); schedule(); });
+     sizing.observe(canvas);
+-    window.addEventListener("scroll", schedule, { passive: true });
++    window.addEventListener("scroll", checkOutlet, { passive: true });
+     document.addEventListener("visibilitychange", schedule);
+     return () => {
+       cancelAnimationFrame(animation);
+       observer.disconnect();
+       sizing.disconnect();
+-      window.removeEventListener("scroll", schedule);
++      edition.disconnect();
++      window.removeEventListener("scroll", checkOutlet);
+       document.removeEventListener("visibilitychange", schedule);
+     };
+   }, [pathname, reduced]);
+ 
+   if (reduced || pathname === "/showroom-review") return null;
+-  return <canvas ref={ref} aria-hidden="true"
++  return <canvas ref={ref} data-cooling-breeze aria-hidden="true"
+     className="pointer-events-none fixed inset-0 z-[5] h-full w-full motion-reduce:hidden print:hidden" />;
+ }
+diff --git a/src/components/ui/DesktopCursor.tsx b/src/components/ui/DesktopCursor.tsx
+index a0641cd..3310ae6 100644
+--- a/src/components/ui/DesktopCursor.tsx
++++ b/src/components/ui/DesktopCursor.tsx
+@@ -33,15 +33,17 @@ export default function DesktopCursor() {
+ 
+       const el = e.target as HTMLElement | null;
+       enlarged = Boolean(el?.closest("a, button, summary, select, input, textarea"));
++      if (!rafId) rafId = window.requestAnimationFrame(tick);
+     };
+ 
+     const onLeave = () => {
+       visible = false;
++      ring.style.opacity = "0";
+     };
+ 
+     const tick = () => {
+-      rafId = window.requestAnimationFrame(tick);
+-      if (document.hidden) return;
++      rafId = 0;
++      if (document.hidden || !visible) return;
+ 
+       currentX += (targetX - currentX) * 0.22;
+       currentY += (targetY - currentY) * 0.22;
+@@ -49,11 +51,12 @@ export default function DesktopCursor() {
+       const scale = enlarged ? 1.45 : 1;
+       ring.style.opacity = visible ? "0.7" : "0";
+       ring.style.transform = `translate3d(${currentX - 14}px, ${currentY - 14}px, 0) scale(${scale})`;
++      if (Math.abs(currentX - targetX) + Math.abs(currentY - targetY) > .25)
++        rafId = window.requestAnimationFrame(tick);
+     };
+ 
+     window.addEventListener("mousemove", onMove, { passive: true });
+     document.addEventListener("mouseleave", onLeave);
+-    rafId = window.requestAnimationFrame(tick);
+ 
+     return () => {
+       window.cancelAnimationFrame(rafId);
+diff --git a/src/components/ui/SmoothScrollProvider.tsx b/src/components/ui/SmoothScrollProvider.tsx
+index 612dcab..64931cb 100644
+--- a/src/components/ui/SmoothScrollProvider.tsx
++++ b/src/components/ui/SmoothScrollProvider.tsx
+@@ -2,6 +2,7 @@
+ 
+ import { createContext, useContext, useEffect, useRef, type MutableRefObject, type ReactNode } from "react";
+ import Lenis from "lenis";
++import { usePathname } from "next/navigation";
+ import { gsap } from "gsap";
+ import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
+ import { useReducedMotion } from "@/hooks/useReducedMotion";
+@@ -26,10 +27,14 @@ export default function SmoothScrollProvider({
+   children: ReactNode;
+ }) {
+   const reducedMotion = useReducedMotion();
++  const path = usePathname();
++  const nativeTour = path === "/" || path === "/showroom-review";
+   const lenisRef = useRef<Lenis | null>(null);
+ 
+   useEffect(() => {
+-    if (reducedMotion) return;
++    // Let the compositor handle wheel inertia, trackpad reversals and touch.
++    // Even smoothWheel:false would install non-passive wheel/touch listeners.
++    if (reducedMotion || nativeTour) return;
+ 
+     const lenis = new Lenis({
+       lerp: 0.19,
+@@ -54,7 +59,7 @@ export default function SmoothScrollProvider({
+       gsap.ticker.remove(updateLenis);
+       lenis.destroy();
+     };
+-  }, [reducedMotion]);
++  }, [reducedMotion, nativeTour]);
+ 
+   return <ScrollContext.Provider value={lenisRef}>{children}</ScrollContext.Provider>;
+ }

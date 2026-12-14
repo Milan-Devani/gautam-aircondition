@@ -1,5 +1,6 @@
 "use client";
 
+import { frameUrl, LIVE_TOUR, ORIGINAL_TOUR } from "@/components/cinematic/tourFrames";
 import { useRef } from "react";
 import Image from "next/image";
 import { gsap } from "gsap";
@@ -84,7 +85,11 @@ export default function AboutSection() {
             <div className="relative aspect-[5/4] w-full overflow-hidden rounded-panel bg-paper-2">
               <div ref={imageParallaxRef} className="absolute -inset-3">
                 <Image
-                  src="/images/showroom/cinematic-reception.webp"
+                  // Both showroom sizes are already encoded. Avoid a cold AVIF
+                  // conversion on the server as About approaches the viewport.
+                  src={LIVE_TOUR === ORIGINAL_TOUR ? "/images/showroom/cinematic-reception.webp" : frameUrl(60, true)}
+                  unoptimized={LIVE_TOUR !== ORIGINAL_TOUR}
+                  fetchPriority="low"
                   alt="Showroom visualization with the Gautam reception desk, seating, and air conditioner displays"
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"

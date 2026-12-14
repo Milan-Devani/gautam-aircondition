@@ -33,15 +33,17 @@ export default function DesktopCursor() {
 
       const el = e.target as HTMLElement | null;
       enlarged = Boolean(el?.closest("a, button, summary, select, input, textarea"));
+      if (!rafId) rafId = window.requestAnimationFrame(tick);
     };
 
     const onLeave = () => {
       visible = false;
+      ring.style.opacity = "0";
     };
 
     const tick = () => {
-      rafId = window.requestAnimationFrame(tick);
-      if (document.hidden) return;
+      rafId = 0;
+      if (document.hidden || !visible) return;
 
       currentX += (targetX - currentX) * 0.22;
       currentY += (targetY - currentY) * 0.22;
@@ -49,11 +51,12 @@ export default function DesktopCursor() {
       const scale = enlarged ? 1.45 : 1;
       ring.style.opacity = visible ? "0.7" : "0";
       ring.style.transform = `translate3d(${currentX - 14}px, ${currentY - 14}px, 0) scale(${scale})`;
+      if (Math.abs(currentX - targetX) + Math.abs(currentY - targetY) > .25)
+        rafId = window.requestAnimationFrame(tick);
     };
 
     window.addEventListener("mousemove", onMove, { passive: true });
     document.addEventListener("mouseleave", onLeave);
-    rafId = window.requestAnimationFrame(tick);
 
     return () => {
       window.cancelAnimationFrame(rafId);
