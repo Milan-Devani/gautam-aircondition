@@ -1,0 +1,65 @@
+// node --test tests/showroom-stream.cjs
+// Exercise the actual browser stream parser on every published frame.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const ts = require('typescript');
+const root = path.join(__dirname, '..');
+const source = fs.readFileSync(path.join(root, 'src/components/cinematic/packetStream.ts'), 'utf8');
+const exportsOfStream = {};
+const compiled = ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+});
+new Function('exports', compiled.outputText)(exportsOfStream);
+const { readGroup } = exportsOfStream;
+const folder = path.join(root, 'public/showroom/front-16a5cd8e79-g6b');
+const file = (id, ext) => fs.readFileSync(path.join(folder, String(id).padStart(3,'0') + ext));
+
+test('each complete picture is available before the rest of the packet', async () => {
+  const group = file(2,'.bin');
+  let emitted = 0;
+  let send;
+  const pipe = new ReadableStream({start(controller) { send = controller; }});
+  const end = 24 + group.readUInt32LE(0);
+  const result = readGroup(new Response(pipe), i => assert.equal(i,emitted++));
+  send.enqueue(group.subarray(0, end - 1));
+  await new Promise(setImmediate);
+  assert.equal(emitted, 0);
+  send.enqueue(group.subarray(end - 1, end));
+  await new Promise(setImmediate);
+  assert.equal(emitted, 1);
+  send.enqueue(group.subarray(end));
+  send.close();
+  await result;
+  assert.equal(emitted, 6);
+});
+
+test('all 300 motion frames match the original bytes despite split headers and payloads', async () => {
+  let expected = 2;
+  for (let id = 2; id <= 296; id += 6) {
+    const group = file(id,'.bin');
+    const stream = new ReadableStream({
+      start(controller) {
+        for (let offset = 0, n = 1; offset < group.length; n = Math.min(32003, n * 3)) {
+          controller.enqueue(group.subarray(offset, offset + n));
+          offset += n;
+        }
+        controller.close();
+      },
+    });
+    await readGroup(new Response(stream), (i, data) => {
+      assert.equal(id+i, expected);
+      assert(file(expected++,'.h264').equals(data));
+    });
+  }
+  assert.equal(expected, 302);
+});
+
+test('damaged, short, and oversized groups fail without trusting length fields', async () => {
+  const group = file(2,'.bin');
+  for (const body of [group.subarray(0,13), group.subarray(0,-1), Buffer.alloc(24,255),
+                      Buffer.concat([group, Buffer.alloc(1)])]) {
+    await assert.rejects(readGroup(new Response(body), () => {}));
+  }
+});

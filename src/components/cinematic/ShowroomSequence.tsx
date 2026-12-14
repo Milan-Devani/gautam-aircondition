@@ -56,6 +56,7 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
     const context = surface.getContext("2d", { alpha: false });
     if (!context) return;
     const poster = surface.parentElement?.querySelector<HTMLImageElement>("[data-showroom-still] img");
+    const guide = surface.parentElement?.querySelector<HTMLElement>("[data-tour-guide]");
     const device = navigator as Navigator & { deviceMemory?: number; connection?: Connection };
     const connection = device.connection;
     const lean = (device.deviceMemory ?? 8) <= 2 || (device.hardwareConcurrency || 4) <= 2;
@@ -82,7 +83,6 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
     let refreshMs = 1000 / 60;
     let lastPaint = 0;
     let bridgeTouch = false;
-    let quick = false;
     const wheelPosition = motionValue(1);
     let wheelFrom = 0;
     let settled = 0;
@@ -121,12 +121,24 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
     let avc: ReturnType<typeof openDecoder> = null;
     let reader: Worker | undefined;
     let readerFailed = false;
-    let readerTimer = 0;
+    const prefetch = !conserve() && connection?.effectiveType !== "3g";
+    let bufferTimer = 0;
+    function updateProgress() {
+      if (!guide || !surface || !prefetch || !reader) return;
+      const count = Number(surface.dataset.buffered);
+      if (!count || count === FRAME_COUNT) {
+        guide.style.removeProperty("--loaded");
+        guide.removeAttribute("data-loading");
+        return;
+      }
+      guide.dataset.loading = "true";
+      guide.style.setProperty("--loaded", String(count / FRAME_COUNT));
+    }
     let unsupported = false;
 
     function aimReader() {
       reader?.postMessage({ at: target, speed, dir: direction, from: wheelFrom,
-        folder: packets, count: FRAME_COUNT, touch, quick });
+        folder: packets, count: FRAME_COUNT, touch, shown: displayed, prefetch });
     }
 
     function disconnectReader() {
@@ -139,15 +151,31 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
 
     function startReader() {
       if (readerFailed || !packets || !canRetainTour || typeof Worker === "undefined" ||
-          typeof VideoDecoder === "undefined" || connection?.effectiveType === "3g") return false;
+          typeof VideoDecoder === "undefined") return false;
       try {
         const worker = new Worker(new URL("./pictures.worker.ts", import.meta.url), { type: "module" });
         reader = worker;
         surface.dataset.pipeline = "worker";
-        worker.onerror = () => { if (worker === reader) disconnectReader(); };
+        surface.dataset.buffered = "1";
+        if (!touch && prefetch) bufferTimer = window.setTimeout(updateProgress, 700);
+        const onError = () => { if (worker === reader) disconnectReader(); };
+        worker.onerror = onError;
+        worker.onmessageerror = onError;
         worker.onmessage = ({ data }) => {
           if (disposed || reader !== worker) return data.picture?.close();
-          if (data.fallback) return disconnectReader();
+          if (data.fallback) {
+            surface.dataset.fallback = data.fallback;
+            return disconnectReader();
+          }
+          if (data.restarts) {
+            surface.dataset.decoderRestarts = String(data.restarts);
+            return;
+          }
+          if (data.buffered) {
+            surface.dataset.buffered = String(data.buffered);
+            if (guide?.dataset.loading) updateProgress();
+            return;
+          }
           if (data.release) {
             for (const i of data.release) {
               const existing = ready.get(i);
@@ -156,11 +184,9 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
             }
             return;
           }
-          clearTimeout(readerTimer);
           ready.set(data.id, data.picture);
           if (!displayed || (data.id - target) * (data.id - displayed) <= 0) schedule();
         };
-        readerTimer = window.setTimeout(disconnectReader, 1800);
         aimReader();
         return true;
       } catch {
@@ -178,18 +204,20 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
     }
     function selectDecoder() {
       surface.dataset.pipeline = "local";
+      delete surface.dataset.buffered;
+      const supported = !lean && !conserve() && !unsupported;
+      if (supported && startReader()) return;
       // A real, uncached poster download is a better startup signal than
       // navigator.connection. Don't queue a megabyte of future positions
       // before the first wheel step on an already constrained connection.
       if (poster?.currentSrc) {
         const entry = performance.getEntriesByName(poster.currentSrc, "resource")[0] as PerformanceResourceTiming | undefined;
-        quick = !!entry && entry.duration < 95 && entry.decodedBodySize > 100000;
         if (entry && entry.transferSize > 0 && entry.duration > 200 && entry.transferSize / entry.duration < 2500) {
           fetchMs = Math.min(400, entry.duration);
           return;
         }
       }
-      if (!lean && !conserve() && !unsupported && !startReader()) avc = openDecoder(fallback);
+      if (supported) avc = openDecoder(fallback);
     }
 
     function schedule() {
@@ -553,6 +581,7 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
       if (delta) {
         if (retryTimer) { clearTimeout(retryTimer); retryTimer = 0; }
         const now = performance.now();
+        const previouslyMoved = previousTime > 0;
         const dt = now - previousTime;
         const distance = Math.abs(delta);
         const travel = Math.abs(next - displayed);
@@ -580,6 +609,7 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
         previousTime = now;
         target = next;
         if (reader) {
+          if (touch && !previouslyMoved && prefetch) bufferTimer = window.setTimeout(updateProgress, 700);
           aimReader();
           schedule();
           return;
@@ -635,9 +665,11 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
 
     function reset() {
       stopWheel();
+      clearTimeout(bufferTimer);
+      guide?.style.removeProperty("--loaded");
+      guide?.removeAttribute("data-loading");
       bridgeTouch = false;
       epoch++;
-      clearTimeout(readerTimer);
       reader?.terminate();
       reader = undefined;
       avc?.close();

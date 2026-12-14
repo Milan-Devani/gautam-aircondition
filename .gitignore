@@ -44,6 +44,8 @@ next-env.d.ts
 .claude/settings.local.json
 /.next-atelier*/
 /.next-phone*/
+/.next-stream*/
+/.next-before-stream*/
 /.next-before-phone*/
 /.next-before-atelier*/
 /.next-before-front/

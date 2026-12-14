@@ -155,7 +155,7 @@ export default function CinematicExperience() {
         <div className={styles.visual} data-showroom-visual data-mode={still ? "still" : inspect ? renderStatus : "tour"}>
           <ShowroomStill key={take + "-poster"} take={take} />
           {!still && <ShowroomSequence key={take} take={take} active={inView && !(inspect && renderStatus === "live")} progress={progressRef} invalidate={redraw} />}
-          {!inspect && <div className={styles.guide}>
+          {!inspect && <div className={styles.guide} data-tour-guide>
             <SceneGuide original={original} still={still}
               current={() => 1 + Math.round(progressRef.current * (FRAME_COUNT - 1))}
               seek={frame => seekFrame(trackRef.current, frame - 1)}
