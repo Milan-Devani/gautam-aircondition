@@ -30,8 +30,11 @@ let slow = false;
 let settle = 0;
 let deliveryMs = 125;
 let lastAim = 0;
+let wheelUntil = 0;
+let wheelStep = 1;
 const predictions = new Set<number>();
 let priorityFetch: AbortController | undefined;
+let priorityId = 0;
 const byteLimit = 72 * 1024 * 1024;
 let capacity = 8;
 let pressure = 0;
@@ -65,11 +68,18 @@ const packetUrl = (id: number) => id < 14 ? url(id) + ".bin"
 // visits. Cache only validated packets for this immutable tour revision.
 let disk: Promise<Cache | undefined> | undefined;
 let writes = 0;
-let diskHits = 0;
+const cachedGroups = new Set<number>();
 function openPackets() {
   if (!disk) {
     try {
-      disk = self.caches.open(packetCache(aim.folder)).catch(() => undefined);
+      disk = self.caches.open(packetCache(aim.folder)).then(async cache => {
+        const keys = await cache.keys();
+        for (const key of keys) {
+          const match = /\/(\d+)\.bin$/.exec(key.url);
+          if (match) cachedGroups.add(Number(match[1]));
+        }
+        return cache;
+      }).catch(() => undefined);
     } catch { disk = Promise.resolve(undefined); }
   }
   return disk;
@@ -103,8 +113,13 @@ async function fetchGroup(id: number) {
   const controller = new AbortController();
   // A transfer can easily exceed a second. Only time out
   // on a sustained lack of progress, never discard other healthy packets.
-  const timeout = () => self.setTimeout(() => controller.abort(), 12000);
-  let timer = timeout();
+  let lastData = performance.now();
+  let timer = self.setTimeout(checkProgress, 12000);
+  function checkProgress() {
+    const remaining = 12000 - (performance.now() - lastData);
+    if (remaining > 0) timer = self.setTimeout(checkProgress, remaining);
+    else controller.abort();
+  }
   try {
     const time = performance.now();
     const opening = id < 14 ? aim.opening?.[(id - 2) / 6] : undefined;
@@ -115,15 +130,12 @@ async function fetchGroup(id: number) {
       priority: id === group(aim.at) || id <= 8 ? "high" : "low",
     } as RequestInit);
     await readGroup(res, (offset, bytes) => {
-      clearTimeout(timer);
-      timer = timeout();
       const pose = ids[offset];
       storeFrame(pose, bytes);
       if (wanted.includes(pose) || !frames.has(aim.at)) pump();
-    });
+    }, () => { lastData = performance.now(); }, controller.signal);
     complete.add(id);
-    if (hit) diskHits++;
-    else if (cache && !failed) void remember(cache, key, ids);
+    if (!hit && cache && !failed) void remember(cache, key, ids);
     slow = performance.now() - time > 320;
     channel.postMessage({ buffered: complete.size * 6 + 1 });
   } catch {
@@ -142,7 +154,7 @@ async function fetchGroup(id: number) {
 function predict() {
   // An uninterrupted cache read will beat a speculative network request.
   if (!aim.prefetch || predictions.size || !aim.speed || aim.from ||
-      (diskHits > 0 && diskHits === complete.size) ||
+      performance.now() < wheelUntil ||
       aim.speed > .6 || performance.now() - lastAim > 48 || frames.has(aim.at) ||
       Math.abs(aim.at - aim.shown) < 5 || failed) return;
   const lead = Math.min(44, Math.ceil(aim.speed * deliveryMs));
@@ -151,13 +163,16 @@ function predict() {
 }
 
 async function fetchSingle(id: number, speculative = false) {
-  if (id <= 1 || frames.has(id) || predictions.has(id) || failed) return;
+  if (id <= 1 || id > aim.count || frames.has(id) || predictions.has(id) ||
+      ((id <= 13 || cachedGroups.has(group(id))) && loading.has(group(id))) ||
+      (priorityFetch && priorityId === id) || failed) return;
   const controller = new AbortController();
   const time = performance.now();
   if (speculative) predictions.add(id);
   else {
     priorityFetch?.abort();
     priorityFetch = controller;
+    priorityId = id;
   }
   const timer = self.setTimeout(() => controller.abort(), 7000);
   try {
@@ -270,7 +285,8 @@ function pump() {
   }
   // Sharing the first few megabytes across too many requests delays the
   // first complete picture in every stream. Local packets need no such cap.
-  const parallel = !aim.prefetch ? 2 : diskHits ? 6 : complete.size < 5 ? 2 : 4;
+  const parallel = !aim.prefetch ? 2 : cachedGroups.size === packetIds.length ? 6
+    : complete.size < 5 || performance.now() < wheelUntil ? 2 : 4;
   for (const id of requests) {
     if (loading.size >= parallel) break;
     if (!complete.has(id) && !loading.has(id)) void fetchGroup(id);
@@ -345,6 +361,14 @@ function plan() {
     // During a sweep cover the entire trip, including a possible reversal,
     // before spending bandwidth on six consecutive poses just passed.
     if (at > 1 && (!speed || from || speed < .025)) order.add(group(at));
+    // Closely spaced detents need local poses before the far end of a sweep.
+    if (performance.now() < wheelUntil) {
+      const next = at + dir * wheelStep;
+      for (let i = 0; i < 16; i++) {
+        const pose = next + i * dir;
+        if (pose > 1 && pose <= count) order.add(group(pose));
+      }
+    }
     for (const id of packetIds) order.add(id);
   }
   requests = Array.from(order);
@@ -357,15 +381,35 @@ channel.onmessage = e => {
   lastAim = performance.now();
   started ||= aim.at !== 1;
   clearTimeout(settle);
-  priorityFetch?.abort();
+  if (aim.from) {
+    wheelStep = Math.abs(aim.at - aim.from);
+    wheelUntil = lastAim + 550;
+  } else if (aim.speed > .12 || Math.abs(aim.at - aim.shown) > 24) wheelUntil = 0;
+  if (priorityId !== aim.at) priorityFetch?.abort();
   plan();
   delete aim.opening;
-  predict();
+  if (aim.from && cachedGroups.size !== packetIds.length) {
+    // A detent has a known landing. Fetch it during the tween, without
+    // waiting for wheel silence or the other five poses in its packet.
+    void fetchSingle(aim.at);
+    if (aim.at <= 13 && aim.dir > 0 && frames.has(aim.at)) {
+      // Wheel distances are rounded to an integer camera position. At the
+      // boundary of the entrance buffer either neighbour can be next.
+      const next = aim.at + wheelStep;
+      for (const id of [next - 1, next]) {
+        if (id <= 13 || frames.has(id)) continue;
+        const packet = group(id);
+        if (cachedGroups.has(packet)) {
+          if (!loading.has(packet) && !complete.has(packet)) void fetchGroup(packet);
+        } else if (predictions.size < 2) void fetchSingle(id, true);
+      }
+    }
+  } else predict();
   if (aim.speed || aim.from) {
     settle = self.setTimeout(() => {
       aim = { ...aim, speed: 0, from: 0 };
       plan();
       void fetchSingle(aim.at);
-    }, aim.from ? 112 : 48);
+    }, 48);
   }
 };

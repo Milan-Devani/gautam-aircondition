@@ -45,7 +45,7 @@ const openingScript = `(() => {
       const saved = await caches.match(url, { cacheName });
       if (saved) return saved;
     } catch { /* Storage may be disabled. */ }
-    return fetch(url, { cache: 'force-cache', priority, signal: AbortSignal.timeout(15000) });
+    return fetch(url, { cache: 'force-cache', priority, signal: AbortSignal.timeout(120000) });
   }
   window.__showroomOpening = [opening, entrance].map((url, i) => {
     const { readable, writable } = new TransformStream();

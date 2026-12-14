@@ -64,6 +64,22 @@ test('each complete picture is available before the rest of the packet', async (
   assert.equal(emitted, 6);
 });
 
+test('partial bytes count as progress and a stalled stream can be cancelled', async () => {
+  const stop = new AbortController();
+  let progress = 0, cancelled = false;
+  const body = new ReadableStream({
+    start(controller) { controller.enqueue(file(2,'.bin').subarray(0, 64)); },
+    cancel() { cancelled = true; },
+  });
+  const pending = readGroup(new Response(body), () => assert.fail('partial frame'),
+    () => progress++, stop.signal);
+  await new Promise(setImmediate);
+  assert.equal(progress, 1);
+  stop.abort();
+  await assert.rejects(pending);
+  assert(cancelled);
+});
+
 test('all 300 motion frames match the original bytes despite split headers and payloads', async () => {
   let expected = 2;
   for (let id = 2; id <= 296; id += 6) {

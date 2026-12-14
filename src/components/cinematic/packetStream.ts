@@ -4,18 +4,24 @@
 export async function readGroup(
   response: Response,
   accept: (index: number, bytes: Uint8Array<ArrayBuffer>) => void,
+  progress?: () => void,
+  signal?: AbortSignal,
 ) {
   if (!response.ok || !response.body) throw Error("No tour packet");
   const stream = response.body.getReader();
+  const cancel = () => { void stream.cancel().catch(() => {}); };
+  signal?.addEventListener("abort", cancel, { once: true });
   const header = new Uint8Array(24);
   const sizes = new DataView(header.buffer);
   let index = -1;
   let part: Uint8Array<ArrayBuffer> = header;
   let used = 0;
   try {
+    if (signal?.aborted) { cancel(); throw Error("Aborted packet"); }
     for (;;) {
       const { value, done } = await stream.read();
       if (done) break;
+      if (value.byteLength) progress?.();
       let offset = 0;
       while (offset < value.byteLength) {
         if (index === 6) throw Error("Extra packet data");
@@ -39,6 +45,7 @@ export async function readGroup(
     }
     if (index !== 6) throw Error("Incomplete packet");
   } finally {
+    signal?.removeEventListener("abort", cancel);
     stream.releaseLock();
   }
 }
