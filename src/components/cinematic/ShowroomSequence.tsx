@@ -121,7 +121,7 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
     let avc: ReturnType<typeof openDecoder> = null;
     let reader: Worker | undefined;
     let readerFailed = false;
-    const prefetch = !conserve() && connection?.effectiveType !== "3g";
+    let prefetch = !conserve() && connection?.effectiveType !== "3g";
     let bufferTimer = 0;
     function updateProgress() {
       if (!guide || !surface || !prefetch || !reader) return;
@@ -136,9 +136,31 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
     }
     let unsupported = false;
 
-    function aimReader() {
-      reader?.postMessage({ at: target, speed, dir: direction, from: wheelFrom,
-        folder: packets, count: FRAME_COUNT, touch, shown: displayed, prefetch });
+    function aimReader(first = false) {
+      if (!reader) return;
+      // A 3G estimate can persist after the link recovers. Only expand the
+      // short buffer once the visitor has travelled beyond its first window.
+      if (!prefetch && target > 24 && !conserve()) {
+        prefetch = true;
+        bufferTimer = window.setTimeout(updateProgress, 700);
+      }
+      const aim = { at: target, speed, dir: direction, from: wheelFrom,
+        folder: packets, count: FRAME_COUNT, touch, shown: displayed, prefetch };
+      if (first && edition === LIVE_TOUR) {
+        const page = window as Window & { __showroomOpening?: ReadableStream<Uint8Array> };
+        const opening = page.__showroomOpening;
+        delete page.__showroomOpening;
+        if (opening) {
+          try {
+            reader.postMessage({ ...aim, opening }, [opening]);
+            return;
+          } catch {
+            // Older browsers cannot transfer a stream to a worker.
+            void opening.cancel().catch(() => {});
+          }
+        }
+      }
+      reader.postMessage(aim);
     }
 
     function disconnectReader() {
@@ -187,7 +209,7 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
           ready.set(data.id, data.picture);
           if (!displayed || (data.id - target) * (data.id - displayed) <= 0) schedule();
         };
-        aimReader();
+        aimReader(true);
         return true;
       } catch {
         reader?.terminate();

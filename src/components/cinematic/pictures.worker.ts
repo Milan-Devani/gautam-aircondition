@@ -6,6 +6,7 @@ import { readGroup } from "./packetStream";
 type Aim = {
   folder: string; count: number; at: number; dir: number; speed: number;
   from: number; shown: number; touch: boolean; prefetch: boolean;
+  opening?: ReadableStream<Uint8Array>;
 };
 const channel = self as unknown as {
   postMessage(value: unknown, transfers?: Transferable[]): void;
@@ -73,7 +74,9 @@ async function fetchGroup(id: number) {
   let timer = timeout();
   try {
     const time = performance.now();
-    const res = await fetch(url(id) + ".bin", {
+    const opening = id === 2 ? aim.opening : undefined;
+    if (opening) delete aim.opening;
+    const res = opening ? new Response(opening) : await fetch(url(id) + ".bin", {
       cache: "force-cache", signal: controller.signal,
       priority: id === group(aim.at) || id === 2 ? "high" : "low",
     } as RequestInit);
@@ -274,7 +277,9 @@ function plan() {
     for (let j = 3; j <= capacity; j++) add(at - dir * j);
   }
   wanted = list;
-  const order = new Set(list.map(group));
+  const order = new Set<number>();
+  if (aim.opening) order.add(2);
+  for (const i of list) order.add(group(i));
   // Fetch the opening first. Continue in the direction of travel, then
   // backfill the remaining HD groups for future direction changes.
   const eager = aim.prefetch && (!aim.touch || started);

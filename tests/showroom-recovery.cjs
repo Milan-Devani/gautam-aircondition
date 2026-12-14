@@ -9,6 +9,9 @@ assert(['localhost','127.0.0.1'].includes(url.hostname));
   const browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'chrome'});
   try {
     const page = await browser.newPage();
+    await page.addInitScript(() => Object.defineProperty(navigator, 'connection', {
+      value: {effectiveType:'3g',saveData:false}
+    }));
     let injected = false;
     const packets = new Map();
     await page.route('**/_next/static/chunks/*.js*', async route => {
@@ -33,10 +36,19 @@ assert(['localhost','127.0.0.1'].includes(url.hostname));
       return route.continue();
     });
     await page.goto(url.href,{waitUntil:'domcontentloaded'});
+    await page.waitForSelector('#home canvas[data-buffered="19"]',{timeout:20000});
+    const opening = await page.evaluate(() => performance.getEntriesByType('resource')
+      .filter(e => e.name.endsWith('/002.bin')).map(e => e.startTime));
+    assert.equal(opening.length, 1, 'The page should start the opening request before hydration');
+    assert.equal(packets.size,3,'Start with a short buffer on a slow network');
+    await page.evaluate(() => {
+      const home = document.getElementById('home');
+      scrollTo({top:(home.offsetHeight - home.querySelector('[data-showroom-stage]').offsetHeight)/10,behavior:'instant'});
+    });
     await page.waitForSelector('#home canvas[data-buffered="301"]',{timeout:20000});
     const canvas = page.locator('#home canvas[data-frame]');
     const state = await canvas.evaluate(el=>({...el.dataset}));
-    console.log({injected,state,groups:packets.size});
+    console.log({injected,state,groups:packets.size,openingMs:opening[0]});
     assert(injected);
     assert.equal(state.decoderRestarts,'1');
     assert.equal(state.pipeline,'worker');
@@ -49,6 +61,18 @@ assert(['localhost','127.0.0.1'].includes(url.hostname));
         scrollTo({top:travel*(index-1)/300,behavior:'instant'});
       },i);
       await page.waitForSelector('#home canvas[data-frame="'+i+'"][data-quality="1920"]',{timeout:3000});
+    }
+    for (const mode of ['saver','reduce']) {
+      const lean = await browser.newPage({reducedMotion:mode==='reduce'?'reduce':'no-preference'});
+      if(mode==='saver') await lean.addInitScript(() => Object.defineProperty(navigator, 'connection', {
+        value:{effectiveType:'4g',saveData:true}
+      }));
+      const transfers=[];
+      lean.on('request', r => { if (r.url().endsWith('.bin')) transfers.push(r.url()); });
+      await lean.goto(url.href);
+      await lean.waitForSelector(mode==='reduce'?'#home[data-static=true]':'#home canvas[data-frame="1"]');
+      assert.deepEqual(transfers,[],mode+' should skip the early request');
+      await lean.close();
     }
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

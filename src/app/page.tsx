@@ -31,9 +31,26 @@ export const metadata = buildPageMetadata({
   image: LIVE_TOUR === ORIGINAL_TOUR ? "/images/showroom/cinematic-storefront.webp" : frameUrl(1),
 });
 
+// Request the first six pictures while Next loads. A single transferable
+// stream lets the worker continue that request without downloading it twice.
+const openingScript = `(() => {
+  const n = navigator, c = n.connection;
+  if (!window.VideoDecoder || !window.Worker || !window.TransformStream ||
+      !window.AbortSignal?.timeout || n.hardwareConcurrency < 4 || (n.deviceMemory || 4) < 4 ||
+      c?.saveData || /2g/.test(c?.effectiveType) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const { readable, writable } = new TransformStream();
+  window.__showroomOpening = readable;
+  fetch(document.currentScript.dataset.opening, { cache: 'force-cache', signal: AbortSignal.timeout(15000) })
+    .then(r => r.ok && r.body ? r.body.pipeTo(writable) : writable.abort())
+    .catch(() => writable.abort()).catch(() => {});
+})();`;
+
 export default function HomePage() {
+  const packs = process.env.NEXT_PUBLIC_SHOWROOM_PACKS;
   return (
     <main className="relative">
+      {packs && LIVE_TOUR.startsWith("front-") &&
+        <script data-opening={`/showroom/${packs}/002.bin`} dangerouslySetInnerHTML={{ __html: openingScript }} />}
       <JsonLd data={buildOrganizationJsonLd()} />
       <JsonLd data={buildWebsiteJsonLd()} />
       <JsonLd data={buildLocalBusinessJsonLd(verifiedReviews)} />
