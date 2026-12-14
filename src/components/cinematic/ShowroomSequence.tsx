@@ -147,16 +147,16 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
       const aim = { at: target, speed, dir: direction, from: wheelFrom,
         folder: packets, count: FRAME_COUNT, touch, shown: displayed, prefetch };
       if (first && edition === LIVE_TOUR) {
-        const page = window as Window & { __showroomOpening?: ReadableStream<Uint8Array> };
+        const page = window as Window & { __showroomOpening?: ReadableStream<Uint8Array>[] };
         const opening = page.__showroomOpening;
         delete page.__showroomOpening;
         if (opening) {
           try {
-            reader.postMessage({ ...aim, opening }, [opening]);
+            reader.postMessage({ ...aim, opening }, opening);
             return;
           } catch {
             // Older browsers cannot transfer a stream to a worker.
-            void opening.cancel().catch(() => {});
+            for (const stream of opening) void stream.cancel().catch(() => {});
           }
         }
       }

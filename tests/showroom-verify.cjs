@@ -104,11 +104,13 @@ async function run(){
       await page.close()
       fs.writeFileSync(log+'full-verification.json',JSON.stringify(results))
     }
+    const {packetFrames,packetPath}=await import('../src/components/cinematic/tourPackets.mjs')
     const names=new Set()
     for(const [mode,path,status] of results.requests){
       if(mode!=='home'||status>=400) continue
       const first=Number(path.split('/').pop().slice(0,3))
       if(path.includes('/'+release+'/hd/')||path.includes('/avc-'+release.split('-')[1]+'-v1/'))names.add(first)
+      else if(path.includes('/'+release+'-g6b/'+packetPath+'/'))packetFrames(first).forEach(i=>names.add(i))
       else if(path.includes('/'+release+'-g6b/'))for(let k=0;k<(path.endsWith(".bin")?6:1);k++)names.add(first+k)
     }
     assert.equal(names.size,301)

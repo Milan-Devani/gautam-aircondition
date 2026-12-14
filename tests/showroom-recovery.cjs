@@ -29,7 +29,7 @@ assert(['localhost','127.0.0.1'].includes(url.hostname));
       }\n`;
       await route.fulfill({response,body:fault+code});
     });
-    await page.route('**/showroom/*/*.bin', async route => {
+    await page.route('**/showroom/**/*.bin', async route => {
       const name = route.request().url();
       packets.set(name,(packets.get(name) || 0)+1);
       if (packets.size <= 4) await new Promise(resolve => setTimeout(resolve,2000));
@@ -38,8 +38,8 @@ assert(['localhost','127.0.0.1'].includes(url.hostname));
     await page.goto(url.href,{waitUntil:'domcontentloaded'});
     await page.waitForSelector('#home canvas[data-buffered="19"]',{timeout:20000});
     const opening = await page.evaluate(() => performance.getEntriesByType('resource')
-      .filter(e => e.name.endsWith('/002.bin')).map(e => e.startTime));
-    assert.equal(opening.length, 1, 'The page should start the opening request before hydration');
+      .filter(e => /\/(002|008)\.bin$/.test(e.name)).map(e => e.startTime));
+    assert.equal(opening.length, 2, 'The page should start both entrance requests');
     assert.equal(packets.size,3,'Start with a short buffer on a slow network');
     await page.evaluate(() => {
       const home = document.getElementById('home');
@@ -62,6 +62,19 @@ assert(['localhost','127.0.0.1'].includes(url.hostname));
       },i);
       await page.waitForSelector('#home canvas[data-frame="'+i+'"][data-quality="1920"]',{timeout:3000});
     }
+    const cached = await page.evaluate(async () => {
+      const key = (await caches.keys()).find(key => key.startsWith('showroom-'));
+      return key ? (await (await caches.open(key)).keys()).length : 0;
+    });
+    assert(cached > 0, 'No packets were persisted for the return visit');
+    packets.clear();
+    await page.reload();
+    await page.waitForSelector('#home canvas[data-buffered="19"]',{timeout:20000});
+    await page.evaluate(() => scrollTo({top:1100, behavior:'instant'}));
+    await page.waitForSelector('#home canvas[data-buffered="301"]',{timeout:20000});
+    console.log({cached, repeatTransfers:packets.size});
+    assert(packets.size <= 50 - cached,'Downloaded a packet which was already in the cache');
+    await page.close();
     for (const mode of ['saver','reduce']) {
       const lean = await browser.newPage({reducedMotion:mode==='reduce'?'reduce':'no-preference'});
       if(mode==='saver') await lean.addInitScript(() => Object.defineProperty(navigator, 'connection', {

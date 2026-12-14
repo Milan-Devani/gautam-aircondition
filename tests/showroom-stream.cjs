@@ -16,6 +16,35 @@ const { readGroup } = exportsOfStream;
 const folder = path.join(root, 'public/showroom/front-16a5cd8e79-g6b');
 const file = (id, ext) => fs.readFileSync(path.join(folder, String(id).padStart(3,'0') + ext));
 
+test('progressive delivery preserves every original frame and its exact seek index', async t => {
+  const { packetIds, packetFrames, packetFor, packetPath } = await import('../src/components/cinematic/tourPackets.mjs');
+  const {buildProgressivePackets} = await import('../scripts/showroom-packets.mjs');
+  const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'tour-test-'));
+  t.after(() => fs.rmSync(tmp,{recursive:true,force:true}));
+  for(let i=14;i<=301;i++) {
+    const name=String(i).padStart(3,'0')+'.h264';
+    fs.copyFileSync(path.join(folder,name),path.join(tmp,name));
+  }
+  buildProgressivePackets(tmp);
+  const seen = [1];
+  for (const id of packetIds) {
+    const packet = id < 14 ? file(id,'.bin') :
+      fs.readFileSync(path.join(tmp, packetPath, String(id).padStart(3,'0')+'.bin'));
+    await readGroup(new Response(packet), (k, bytes) => {
+      const pose=packetFrames(id)[k];
+      assert.equal(packetFor[pose],id);
+      assert(file(pose,'.h264').equals(bytes));
+      seen.push(pose);
+    });
+    if (seen.length===31) {
+      const initial=seen.slice().sort((a,b)=>a-b);
+      assert.equal(initial.at(-1),301);
+      assert(initial.slice(1).every((i,k)=>i-initial[k]<=16));
+    }
+  }
+  assert.deepEqual(seen.sort((a,b)=>a-b),Array.from({length:301},(_,i)=>i+1));
+});
+
 test('each complete picture is available before the rest of the packet', async () => {
   const group = file(2,'.bin');
   let emitted = 0;

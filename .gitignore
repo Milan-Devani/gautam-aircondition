@@ -45,6 +45,7 @@ next-env.d.ts
 /.next-atelier*/
 /.next-phone*/
 /.next-stream*/
+/public/showroom/front-*-g6b/progressive-v1/
 /.next-before-stream*/
 /.next-before-phone*/
 /.next-before-atelier*/

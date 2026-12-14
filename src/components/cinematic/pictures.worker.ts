@@ -2,11 +2,12 @@
 // and only a small sliding window of GPU surfaces.
 import { openDecoder } from "./independentFrames";
 import { readGroup } from "./packetStream";
+import { packetCache, packetFor, packetFrames, packetIds, packetPath } from "./tourPackets.mjs";
 
 type Aim = {
   folder: string; count: number; at: number; dir: number; speed: number;
   from: number; shown: number; touch: boolean; prefetch: boolean;
-  opening?: ReadableStream<Uint8Array>;
+  opening?: ReadableStream<Uint8Array>[];
 };
 const channel = self as unknown as {
   postMessage(value: unknown, transfers?: Transferable[]): void;
@@ -34,7 +35,7 @@ let priorityFetch: AbortController | undefined;
 const byteLimit = 72 * 1024 * 1024;
 let capacity = 8;
 let pressure = 0;
-const group = (i: number) => 2 + 6 * Math.floor((i - 2) / 6);
+const group = (i: number) => packetFor[i];
 const fail = (reason: string) => {
   if (!failed) channel.postMessage({ fallback: reason });
   failed = true;
@@ -57,6 +58,36 @@ function recover() {
   if (aim) queueMicrotask(plan);
 }
 const url = (id: number) => "/showroom/" + aim.folder + "/" + String(id).padStart(3, "0");
+const packetUrl = (id: number) => id < 14 ? url(id) + ".bin"
+  : "/showroom/" + aim.folder + "/" + packetPath + "/" + String(id).padStart(3, "0") + ".bin";
+
+// Incognito and low-storage browsers can evict HTTP cache entries between
+// visits. Cache only validated packets for this immutable tour revision.
+let disk: Promise<Cache | undefined> | undefined;
+let writes = 0;
+let diskHits = 0;
+function openPackets() {
+  if (!disk) {
+    try {
+      disk = self.caches.open(packetCache(aim.folder)).catch(() => undefined);
+    } catch { disk = Promise.resolve(undefined); }
+  }
+  return disk;
+}
+
+async function remember(cache: Cache, key: string, ids: number[]) {
+  if (writes >= 3) return;
+  writes++;
+  try {
+    const parts = ids.map(i => frames.get(i)!);
+    const header = new DataView(new ArrayBuffer(24));
+    parts.forEach((data, i) => header.setUint32(i * 4, data.byteLength, true));
+    await cache.put(key, new Response(new Blob([header.buffer, ...parts])));
+  } catch {
+    // Storage permissions and quota must never interrupt playback.
+    disk = Promise.resolve(undefined);
+  } finally { writes--; }
+}
 
 function storeFrame(id: number, data: Uint8Array<ArrayBuffer>) {
   if (frames.has(id)) return;
@@ -67,6 +98,8 @@ function storeFrame(id: number, data: Uint8Array<ArrayBuffer>) {
 
 async function fetchGroup(id: number) {
   loading.add(id);
+  const key = packetUrl(id);
+  const ids = packetFrames(id);
   const controller = new AbortController();
   // A transfer can easily exceed a second. Only time out
   // on a sustained lack of progress, never discard other healthy packets.
@@ -74,19 +107,23 @@ async function fetchGroup(id: number) {
   let timer = timeout();
   try {
     const time = performance.now();
-    const opening = id === 2 ? aim.opening : undefined;
-    if (opening) delete aim.opening;
-    const res = opening ? new Response(opening) : await fetch(url(id) + ".bin", {
+    const opening = id < 14 ? aim.opening?.[(id - 2) / 6] : undefined;
+    const cache = await openPackets();
+    const hit = cache && !retries.has(id) ? await cache.match(key).catch(() => undefined) : undefined;
+    const res = opening ? new Response(opening) : hit || await fetch(key, {
       cache: "force-cache", signal: controller.signal,
-      priority: id === group(aim.at) || id === 2 ? "high" : "low",
+      priority: id === group(aim.at) || id <= 8 ? "high" : "low",
     } as RequestInit);
     await readGroup(res, (offset, bytes) => {
       clearTimeout(timer);
       timer = timeout();
-      storeFrame(id + offset, bytes);
-      if (wanted.includes(id + offset) || !frames.has(aim.at)) pump();
+      const pose = ids[offset];
+      storeFrame(pose, bytes);
+      if (wanted.includes(pose) || !frames.has(aim.at)) pump();
     });
     complete.add(id);
+    if (hit) diskHits++;
+    else if (cache && !failed) void remember(cache, key, ids);
     slow = performance.now() - time > 320;
     channel.postMessage({ buffered: complete.size * 6 + 1 });
   } catch {
@@ -103,14 +140,13 @@ async function fetchGroup(id: number) {
 // When bandwidth falls behind, request individual HD pictures ahead of
 // motion. Bound the extra requests and keep the other transfers running.
 function predict() {
-  if (!aim.prefetch || predictions.size >= 2 || !aim.speed || aim.from ||
+  // An uninterrupted cache read will beat a speculative network request.
+  if (!aim.prefetch || predictions.size || !aim.speed || aim.from ||
+      (diskHits > 0 && diskHits === complete.size) ||
       aim.speed > .6 || performance.now() - lastAim > 48 || frames.has(aim.at) ||
       Math.abs(aim.at - aim.shown) < 5 || failed) return;
   const lead = Math.min(44, Math.ceil(aim.speed * deliveryMs));
   const end = Math.max(2, Math.min(aim.count, aim.at + aim.dir * lead));
-  for (const index of Array.from(predictions)) {
-    if (Math.abs(index - end) < Math.max(3, lead / 3)) return;
-  }
   if (!frames.has(end) && !loading.has(group(end))) void fetchSingle(end, true);
 }
 
@@ -232,8 +268,11 @@ function pump() {
     }
     void prepare(i, data);
   }
+  // Sharing the first few megabytes across too many requests delays the
+  // first complete picture in every stream. Local packets need no such cap.
+  const parallel = !aim.prefetch ? 2 : diskHits ? 6 : complete.size < 5 ? 2 : 4;
   for (const id of requests) {
-    if (loading.size >= (aim.prefetch ? 4 : 2)) break;
+    if (loading.size >= parallel) break;
     if (!complete.has(id) && !loading.has(id)) void fetchGroup(id);
   }
 }
@@ -277,18 +316,36 @@ function plan() {
     for (let j = 3; j <= capacity; j++) add(at - dir * j);
   }
   wanted = list;
-  const order = new Set<number>();
-  if (aim.opening) order.add(2);
-  for (const i of list) order.add(group(i));
-  // Fetch the opening first. Continue in the direction of travel, then
-  // backfill the remaining HD groups for future direction changes.
-  const eager = aim.prefetch && (!aim.touch || started);
-  const horizon = eager ? count : started ? 24 : 12;
-  for (const sign of [dir, -dir]) {
-    for (let j = 0; j <= horizon; j += 6) {
-      const index = group(Math.max(2, at)) + j * sign;
-      if (index > 1 && index <= count) order.add(index);
+  if (complete.size === packetIds.length) {
+    requests = [];
+    pump();
+    return;
+  }
+  // Decode the next available real positions before we cross them. During
+  // first load these can be spaced further apart than the warm seek window.
+  if (!frames.has(at) && speed && !from) {
+    const nearby: number[] = [];
+    for (let distance = 1; distance <= 32 && nearby.length < 3; distance++) {
+      const i = at + dir * distance;
+      if (frames.has(i)) nearby.push(i);
     }
+    for (const i of list) if (!nearby.includes(i)) nearby.push(i);
+    wanted = nearby.slice(0, capacity);
+  }
+  const order = new Set<number>();
+  if (aim.opening || at <= 13) {
+    order.add(2);
+    order.add(8);
+  }
+  const eager = aim.prefetch && (!aim.touch || started);
+  if (!eager) {
+    if (at === 1 && !started) order.add(14);
+    else for (const i of list) order.add(group(i));
+  } else {
+    // During a sweep cover the entire trip, including a possible reversal,
+    // before spending bandwidth on six consecutive poses just passed.
+    if (at > 1 && (!speed || from || speed < .025)) order.add(group(at));
+    for (const id of packetIds) order.add(id);
   }
   requests = Array.from(order);
   pump();
@@ -302,6 +359,7 @@ channel.onmessage = e => {
   clearTimeout(settle);
   priorityFetch?.abort();
   plan();
+  delete aim.opening;
   predict();
   if (aim.speed || aim.from) {
     settle = self.setTimeout(() => {

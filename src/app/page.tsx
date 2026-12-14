@@ -1,4 +1,5 @@
 import { frameUrl, LIVE_TOUR, ORIGINAL_TOUR } from "@/components/cinematic/tourFrames";
+import { packetCache } from "@/components/cinematic/tourPackets.mjs";
 import HeroSection from "@/components/sections/HeroSection";
 import AboutSection from "@/components/sections/AboutSection";
 import ServicesSection from "@/components/sections/ServicesSection";
@@ -31,18 +32,28 @@ export const metadata = buildPageMetadata({
   image: LIVE_TOUR === ORIGINAL_TOUR ? "/images/showroom/cinematic-storefront.webp" : frameUrl(1),
 });
 
-// Request the first six pictures while Next loads. A single transferable
-// stream lets the worker continue that request without downloading it twice.
+// Start both entrance packets while Next loads. Transfer the streams to the
+// worker so it can start decoding before the rest of either response arrives.
 const openingScript = `(() => {
   const n = navigator, c = n.connection;
   if (!window.VideoDecoder || !window.Worker || !window.TransformStream ||
       !window.AbortSignal?.timeout || n.hardwareConcurrency < 4 || (n.deviceMemory || 4) < 4 ||
       c?.saveData || /2g/.test(c?.effectiveType) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const { readable, writable } = new TransformStream();
-  window.__showroomOpening = readable;
-  fetch(document.currentScript.dataset.opening, { cache: 'force-cache', signal: AbortSignal.timeout(15000) })
-    .then(r => r.ok && r.body ? r.body.pipeTo(writable) : writable.abort())
-    .catch(() => writable.abort()).catch(() => {});
+  const { opening, entrance, cacheName } = document.currentScript.dataset;
+  async function read(url, priority) {
+    try {
+      const saved = await caches.match(url, { cacheName });
+      if (saved) return saved;
+    } catch { /* Storage may be disabled. */ }
+    return fetch(url, { cache: 'force-cache', priority, signal: AbortSignal.timeout(15000) });
+  }
+  window.__showroomOpening = [opening, entrance].map((url, i) => {
+    const { readable, writable } = new TransformStream();
+    read(url, i ? 'low' : 'auto')
+      .then(r => r.ok && r.body ? r.body.pipeTo(writable) : writable.abort())
+      .catch(() => writable.abort()).catch(() => {});
+    return readable;
+  });
 })();`;
 
 export default function HomePage() {
@@ -50,7 +61,8 @@ export default function HomePage() {
   return (
     <main className="relative">
       {packs && LIVE_TOUR.startsWith("front-") &&
-        <script data-opening={`/showroom/${packs}/002.bin`} dangerouslySetInnerHTML={{ __html: openingScript }} />}
+        <script data-opening={`/showroom/${packs}/002.bin`} data-entrance={`/showroom/${packs}/008.bin`}
+          data-cache-name={packetCache(packs)} dangerouslySetInnerHTML={{ __html: openingScript }} />}
       <JsonLd data={buildOrganizationJsonLd()} />
       <JsonLd data={buildWebsiteJsonLd()} />
       <JsonLd data={buildLocalBusinessJsonLd(verifiedReviews)} />

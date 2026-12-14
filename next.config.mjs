@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { buildProgressivePackets } from "./scripts/showroom-packets.mjs";
 
 // The publisher installs the packet folder first and the manifest last.
 // Never select a partially rendered edition.
@@ -76,4 +77,9 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default function configure(phase) {
+  if (complete && useFront && (phase === "phase-production-build" || phase === "phase-development-server")) {
+    buildProgressivePackets(packetDir);
+  }
+  return nextConfig;
+}
