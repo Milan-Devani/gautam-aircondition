@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || "playwright-core");
 const site = process.argv[2] || "http://127.0.0.1:3000/";
 const front = process.env.EXPECT_TOUR || "front-16a5cd8e79";
-const out = front === "front-16a5cd8e79" ? "work/atelier" : "work/front";
+const out = front === "front-16a5cd8e79" ? "work/phone/framing" : "work/front";
 fs.mkdirSync(out, {recursive: true});
 
 async function inspect(element) {
@@ -24,7 +24,8 @@ async function inspect(element) {
       right: (Math.min(visual.right, rect.right, innerWidth) - left) / scale,
       top: (Math.max(visual.y, rect.y, 0) - top) / scale,
       bottom: (Math.min(visual.bottom, rect.bottom, innerHeight) - top) / scale,
-      y, sourceWidth: node.naturalWidth || node.width,
+      y, sourceWidth: node.naturalWidth || node.width, width: innerWidth, height: innerHeight,
+      fill: Math.abs(rect.height-visual.height)<1 && Math.abs(rect.width-visual.width)<1,
     };
   });
 }
@@ -32,8 +33,16 @@ async function inspect(element) {
 function check(view) {
   // Canopy at y=164, outer steps x=347..1573, mat ends at y=890.
   assert(Math.abs(view.centerOffset) < 2, JSON.stringify(view));
-  assert(view.left <= 347 && view.right >= 1573, JSON.stringify(view));
-  assert(view.top <= 163 && view.bottom >= 945, JSON.stringify(view));
+  assert.equal(view.sourceWidth,1920);
+  if(view.width < view.height){
+    assert(view.fill && view.left <= 780 && view.right >= 1140, JSON.stringify(view));
+    assert(view.top <= 1 && view.bottom >= 1079, JSON.stringify(view));
+  } else if (view.width <= 844) {
+    assert(view.fill && view.top <= 220 && view.bottom >= 907, JSON.stringify(view));
+  } else {
+    assert(view.left <= 347 && view.right >= 1573, JSON.stringify(view));
+    assert(view.top <= 163 && view.bottom >= 945, JSON.stringify(view));
+  }
   assert.equal(view.y,54);
 }
 

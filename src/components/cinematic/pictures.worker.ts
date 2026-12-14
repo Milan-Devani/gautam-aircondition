@@ -1,9 +1,8 @@
 // Independent 1080p keyframes only. A transferred VideoFrame uses the browser's
-// decoder surface. Keep at most nine outstanding so the decoder never waits for a
-// whole chapter of surfaces to be released.
+// decoder surface. Keep a reserve for the GPU and compositor.
 import { openDecoder } from "./independentFrames";
 
-type Aim = { folder: string; count: number; at: number; dir: number; speed: number; from: number };
+type Aim = { folder: string; count: number; at: number; dir: number; speed: number; from: number; touch: boolean; quick: boolean };
 const channel = self as unknown as {
   postMessage(value: unknown, transfers?: Transferable[]): void;
   onmessage: (event: MessageEvent<Aim>) => void;
@@ -24,12 +23,14 @@ let settle = 0;
 const boot = performance.now();
 const byteLimit = 72 * 1024 * 1024;
 let opening = 18;
+let capacity = 8;
+let pressure = 0;
 const group = (i: number) => 2 + 6 * Math.floor((i - 2) / 6);
 const fail = () => {
   if (!failed) channel.postMessage({ fallback: true });
   failed = true;
 };
-const decoder = openDecoder(fail);
+const decoder = openDecoder(fail, 100);
 
 async function fetchGroup(id: number) {
   loading.add(id);
@@ -59,7 +60,7 @@ async function fetchGroup(id: number) {
     // Only extend the idle runway after measuring real transfer speed. This
     // also works on a return visit when bytes come from the browser cache.
     if (!started && blocks.size === 3 && storage / (performance.now() - boot) > 24000) {
-      opening = 84;
+      opening = aim.touch ? 42 : 84;
       plan();
     }
     while (storage > byteLimit && blocks.size > 1) {
@@ -75,14 +76,44 @@ async function fetchGroup(id: number) {
   }
 }
 
+// Prepare the first transition while the entrance is visible. The first
+// hardware video-to-RGB conversion can otherwise interrupt a wheel gesture.
+function openingPicture(frame: VideoFrame): VideoFrame | ImageBitmap {
+  if (typeof OffscreenCanvas === "undefined") return frame;
+  try {
+    const atlas = new OffscreenCanvas(frame.displayWidth, frame.displayHeight);
+    const context = atlas.getContext("2d", { alpha: false });
+    if (!context) return frame;
+    context.drawImage(frame, 0, 0);
+    const bitmap = atlas.transferToImageBitmap();
+    frame.close();
+    return bitmap;
+  } catch {
+    return frame;
+  }
+}
+
 function release(indices: number[]) {
   if (!indices.length) return;
   for (const id of indices) sent.delete(id);
   channel.postMessage({ release: indices });
 }
 
+// On some drivers the decoder stops producing frames until the page returns
+// surfaces. If a job misses two refreshes, keep the two closest pictures.
+// The canvas already owns its last draw, so releasing a frame cannot blank it.
+function relievePressure() {
+  pressure = 0;
+  if (!pending.size || sent.size < 3 || failed) return;
+  capacity = 6;
+  const nearest = Array.from(sent).sort((a, b) => Math.abs(a - aim.at) - Math.abs(b - aim.at));
+  release(nearest.slice(2));
+  wanted = wanted.slice(0, capacity);
+}
+
 async function prepare(i: number, bytes: Uint8Array<ArrayBuffer>) {
   pending.add(i);
+  if (!pressure && sent.size >= 3) pressure = self.setTimeout(relievePressure, 32);
   try {
     const picture = await decoder!.decode(bytes);
     const behind = (aim.at - i) * aim.dir;
@@ -90,12 +121,16 @@ async function prepare(i: number, bytes: Uint8Array<ArrayBuffer>) {
       picture.close();
     } else {
       sent.add(i);
-      channel.postMessage({ id: i, picture }, [picture]);
+      const output = i === 2 && !started ? openingPicture(picture) : picture;
+      channel.postMessage({ id: i, picture: output }, [output]);
     }
   } catch {
     fail();
   } finally {
     pending.delete(i);
+    // A continuously busy decoder is healthy as long as it produces output.
+    clearTimeout(pressure);
+    pressure = pending.size ? self.setTimeout(relievePressure, 32) : 0;
     pump();
   }
 }
@@ -109,7 +144,7 @@ function pump() {
     const key = group(i);
     const data = blocks.get(key);
     if (!data) continue;
-    if (sent.size + pending.size >= 9) {
+    if (sent.size + pending.size >= capacity) {
       // Retain any recent picture until we actually have its replacement.
       const discard = Array.from(sent).find(id => !wanted.includes(id));
       if (discard === undefined) break;
@@ -122,7 +157,8 @@ function pump() {
   for (const id of requests) {
     // Measure the first real packet. An OS-wide downlink estimate doesn't
     // represent either a cached visit or a server on the same network.
-    if (loading.size >= (!blocks.size || slow ? 1 : stride > 1 ? 4 : 3)) break;
+    const limit = slow ? 1 : !blocks.size ? (aim.quick ? 2 : 1) : stride > 1 ? 4 : 3;
+    if (loading.size >= limit) break;
     if (!blocks.has(id) && !loading.has(id)) void fetchGroup(id);
   }
 }
@@ -131,13 +167,17 @@ function plan() {
   const { at, speed, dir, count, from } = aim;
   const list: number[] = [];
   const add = (i: number) => {
-    if (i > 1 && i <= count && !list.includes(i) && list.length < 9) list.push(i);
+    if (i > 1 && i <= count && !list.includes(i) && list.length < capacity) list.push(i);
   };
   // Keep pending predictions useful between input events. Align them to
   // source indices rather than restarting the spacing at each new target.
   // Hysteresis keeps small fluctuations in trackpad speed from thrashing it.
-  if (speed < .09 || from) stride = 1;
-  else if (speed > .115 && (stride === 1 || speed > stride * .126 || speed < (stride - 1) * .083)) {
+  // Keep neighbouring poses available between batched touch events. Revert
+  // to wider spacing if the decoder has already run out of surfaces.
+  const touchHeadroom = aim.touch && capacity === 8 && !slow;
+  if (speed < (touchHeadroom ? .125 : .09) || from) stride = 1;
+  else if (speed > (touchHeadroom ? .155 : .115) &&
+           (stride === 1 || speed > stride * .126 || speed < (stride - 1) * .083)) {
     stride = Math.min(12, Math.max(2, Math.round(speed * 10)));
   }
   if (from) {
@@ -149,17 +189,17 @@ function plan() {
   } else if (stride > 1) {
     const first = 1 + dir * stride * Math.ceil(dir * (at - 1) / stride);
     if (at === count || at === 1 || speed > .8) add(at);
-    for (let j = 0; j < 7; j++) add(first + dir * stride * j);
+    for (let j = 0; j < capacity - 2; j++) add(first + dir * stride * j);
     for (let j = 1; j <= 2; j++) {
       const rear = first - dir * j * stride;
       if (sent.has(rear) || pending.has(rear)) add(rear);
     }
   } else {
     add(at);
-    for (let j = 1; j <= 6; j++) add(at + dir * j);
+    for (let j = 1; j <= capacity - 3; j++) add(at + dir * j);
     for (let j = 1; j <= 2; j++) add(at - dir * j);
-    for (let j = 7; j <= 9; j++) add(at + dir * j);
-    for (let j = 3; j <= 9; j++) add(at - dir * j);
+    for (let j = capacity - 2; j <= capacity; j++) add(at + dir * j);
+    for (let j = 3; j <= capacity; j++) add(at - dir * j);
   }
   wanted = list;
   const order = new Set(list.map(group));

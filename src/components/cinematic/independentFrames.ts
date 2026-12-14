@@ -1,8 +1,9 @@
 // Each Annex B file is one closed, independently seekable 1080p keyframe.
 // No seek history, predictive frames, blob URLs or secondary animation loop.
-export function openDecoder(fallback: () => void) {
+export function openDecoder(fallback: () => void, runningTimeout = 600) {
   if (typeof VideoDecoder === "undefined" || typeof EncodedVideoChunk === "undefined") return null;
   let serial = 0;
+  let warmed = false;
   let closed = false;
   const jobs = new Map<number, {
     resolve: (f: VideoFrame) => void; reject: () => void; timer: number;
@@ -32,6 +33,7 @@ export function openDecoder(fallback: () => void) {
         }
         jobs.delete(frame.timestamp);
         clearTimeout(job.timer);
+        warmed = true;
         job.resolve(frame);
       },
       error: fail,
@@ -50,7 +52,7 @@ export function openDecoder(fallback: () => void) {
       return new Promise<VideoFrame>((resolve, reject) => {
         if (closed) return reject();
         const id = ++serial;
-        jobs.set(id, { resolve, reject, timer: self.setTimeout(fail, 600) });
+        jobs.set(id, { resolve, reject, timer: self.setTimeout(fail, warmed ? runningTimeout : 600) });
         try {
           decoder.decode(new EncodedVideoChunk({ type: "key", timestamp: id, data }));
         } catch { fail(); }

@@ -37,7 +37,7 @@ async function run(){
       if (!review) assert.equal(await page.getAttribute("#home","data-take"),release)
       const c=page.locator('#home canvas[data-frame]')
       const dims=await c.evaluate(el=>[el.width,el.height])
-      assert.deepEqual(dims,mobile?[1280,720]:[1920,1080])
+      assert.deepEqual(dims,[1920,1080])
       await page.screenshot({path:log+'full-'+mode+'-first.png'})
       // Settle deliberately on every pose to prove none is omitted, even on reversal.
       const order = Array.from({length:601},(_,i)=>301-Math.abs(300-i))
@@ -49,7 +49,7 @@ async function run(){
         for (const f of order){
           const start=performance.now()
           scrollTo({top:Math.round(span*(f-1)/300),behavior:'instant'})
-          while(+surface.dataset.frame!==f || (f%30===1 && +surface.dataset.quality < (innerWidth===390?1280:1920))){
+          while(+surface.dataset.frame!==f || +surface.dataset.quality !== 1920){
             if(performance.now()-start>6000)throw Error('Did not settle on '+f+' at '+scrollY+' of '+span+' last '+surface.dataset.frame)
             await new Promise(requestAnimationFrame)
           }
@@ -72,15 +72,28 @@ async function run(){
         await page.locator('#home summary').click()
         await page.waitForSelector('[data-mode=tour] canvas[data-frame="'+frame+'"]')
       }
-      if(mobile){ await page.getByRole('button',{name:'Next showroom view'}).click();await page.waitForSelector('canvas[data-frame="'+(gallery?37:60)+'"]'); await page.getByRole('button',{name:'Previous showroom view'}).click();await page.waitForSelector('canvas[data-frame="1"]') }
+      if(mobile){
+        assert.equal(await page.locator('#home input[type=range], #home [aria-label$="showroom view"]').count(),0)
+        for (const [n, step] of [[gallery?37:46,'Next image'], [1,'Previous image']]) {
+          await page.getByRole('button',{name:'Explore showroom'}).tap()
+          await page.getByRole('button',{name:step}).tap()
+          await page.getByRole('button',{name:gallery?'Go to scene':'View in tour'}).tap()
+          await page.waitForSelector('canvas[data-frame="'+n+'"]')
+        }
+      }
       if(mobile||review){
         const slider=page.locator('#home input[type=range]')
-        assert.equal(await slider.getAttribute('max'),'300')
+        if (review) assert.equal(await slider.getAttribute('max'),'300')
+        const seek = index => review ? slider.fill(String(index)) : page.evaluate(i=>{
+          const track=document.querySelector('#home')
+          const travel=track.offsetHeight-track.querySelector('[data-showroom-stage]').offsetHeight
+          scrollTo({top:track.getBoundingClientRect().top+scrollY+travel*i/300,behavior:'instant'})
+        },index)
         const airflow = mobile && gallery ? 216 : 277
-        await slider.fill(String(airflow-1))
+        await seek(airflow-1)
         await page.waitForSelector('canvas[data-frame="'+airflow+'"]')
         await page.screenshot({path:log+'full-'+mode+'-airflow.png'})
-        await slider.fill('300')
+        await seek(300)
         await page.waitForSelector('canvas[data-frame="301"]')
         if(review){
           await page.locator('a[href="#stills"]').click({timeout:5000})

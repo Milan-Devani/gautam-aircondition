@@ -154,6 +154,8 @@ export default function ProductsSection({
   useGsapContext(
     (_ctx, { prefersReducedMotion }) => {
       if (prefersReducedMotion || !gridRef.current) return;
+      // On first load these cards are several screens below the showroom.
+      if (gridRef.current.getBoundingClientRect().top >= window.innerHeight) return;
 
       const items = Array.from(gridRef.current.children);
       if (items.length === 0) return;

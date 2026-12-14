@@ -10,7 +10,7 @@ fs.mkdirSync(dir,{recursive:true});
   const report=[];
   try {
     for (const mode of ["desktop","mobile","fallback"]){
-      const mobile=mode==="mobile", width=mobile?1280:1920;
+      const mobile=mode==="mobile", width=1920;
       const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1440,height:900},isMobile:mobile,deviceScaleFactor:mobile?2:1,hasTouch:mobile});
       const errors=[];
       page.on("pageerror",err=>errors.push(err.message));

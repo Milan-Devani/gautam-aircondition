@@ -43,8 +43,17 @@ next-env.d.ts
 .idea
 .claude/settings.local.json
 /.next-atelier*/
+/.next-phone*/
+/.next-before-phone*/
 /.next-before-atelier*/
 /.next-before-front/
 /.next-front/
 /.next-final/
 /.next-gallery/
+
+# Local browser traces, repeated phone captures and timing probes
+/work/production/logs/phone[0-9]*-*
+/work/phone/*
+!/work/phone/verification.md
+!/work/phone/mobile-preview.jpg
+!/work/phone/tour.jpg

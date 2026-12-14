@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { ArrowDown, ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X } from "lucide-react";
+import { ArrowDown, ChevronDown, RotateCcw, X } from "lucide-react";
 import { seekFrame, useTourScroll } from "./useTourScroll";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import {
-  GALLERY_PRODUCTS, getGalleryIndex, SHOWROOM,
+  SHOWROOM,
 } from "@/components/animations/scrollTimelines";
 import type { ACCoolingMode } from "@/components/three/ACFan";
 import type { ACLouverAngle } from "@/components/three/Airflow";
@@ -31,37 +31,28 @@ const PARTS: Record<ACPartId, { name: string; description: string }> = {
   sensor: { name: "Temperature sensor", description: "The sensor measures inlet air temperature and feeds the reading back to the controller." },
 };
 
-function getStory(progress: number) {
-  if (progress < SHOWROOM.entrance) return "exterior";
-  if (progress < SHOWROOM.gallery) return "reception";
-  if (progress < SHOWROOM.closeUp) return getGalleryIndex(progress);
-  if (progress < 0.665) return "split";
-  if (progress < SHOWROOM.airflow) return "wings";
-  if (progress >= 0.978) return "handoff";
-  return "airflow";
+// Only the optional inspector and the last link change the tour controls.
+// Keep the fourteen camera stops independent of React render cycles.
+function controlsAt(p: number, original: boolean) {
+  if (original) return p >= .978 ? "end" : p >= SHOWROOM.closeUp ? "inspect" : "tour";
+  const chapter = galleryChapter(1 + Math.round(p * (FRAME_COUNT - 1)));
+  if (chapter === galleryStops.length - 1) return "end";
+  return chapter >= 7 && chapter <= 9 ? "inspect" : "tour";
 }
 
 const MODES: ACCoolingMode[] = ["quiet", "cool", "turbo"];
 const ANGLES: ACLouverAngle[] = ["auto", "high", "direct"];
-// Zero-based slider positions of the original camera holds.
-const ORIGINAL_STOPS = [0, 59, 93, 110, 127, 146, 196, 225, 276, 300];
-
-const NEW_STOPS = galleryStops.map(([frame]) => frame - 1);
-
 export default function CinematicExperience() {
   const [take, setTake] = useState(LIVE_TOUR);
   const original = take === ORIGINAL_TOUR;
-  const stops = original ? ORIGINAL_STOPS : NEW_STOPS;
-  const [tourChapter, setTourChapter] = useState(0);
+  const [controls, setControls] = useState<ReturnType<typeof controlsAt>>("tour");
   const inspectorProgress = useRef(0);
   const trackRef = useRef<HTMLElement>(null);
   const progressRef = useRef(0);
   const requestFrameRef = useRef<(() => void) | null>(null);
-  const scrubber = useRef<HTMLInputElement>(null);
   const redraw = useRef<(() => void) | null>(null);
   const [inspect, setInspect] = useState(false);
   const inspectionProgressRef = useRef<number | null>(null);
-  const [story, setStory] = useState<ReturnType<typeof getStory>>("exterior");
   const [renderStatus, setRenderStatus] = useState<"loading" | "live" | "unavailable">("loading");
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [inView, setInView] = useState(true);
@@ -83,27 +74,18 @@ export default function CinematicExperience() {
     const frame = Math.round(p * (FRAME_COUNT - 1));
     if (frame !== Math.round(previous * (FRAME_COUNT - 1))) {
       redraw.current?.();
-      if (scrubber.current) scrubber.current.value = String(frame);
     }
     requestFrameRef.current?.();
     const before = inspectorProgress.current;
     const position = original ? p : inspectorPosition(frame + 1);
     inspectorProgress.current = position;
-    if (original) {
-      const chapter = getStory(p);
-      if (chapter !== getStory(previous)) {
-        setStory(chapter);
-        if (p < SHOWROOM.closeUp || p >= .978) setInspect(false);
-      }
-    } else {
-      const chapter = galleryChapter(frame + 1);
-      if (chapter !== galleryChapter(1 + Math.round(previous * (FRAME_COUNT - 1)))) {
-        setTourChapter(chapter);
-        if (chapter < 7 || chapter > 9) setInspect(false);
-      }
+    const next = controlsAt(p, original);
+    if (next !== controlsAt(previous, original)) {
+      setControls(next);
+      if (next !== "inspect") setInspect(false);
     }
     const panel = position >= 0.689 && position < 0.823;
-    if (panel !== (before >= 0.689 && before < 0.823)) setPanelAutomatic(panel);
+    if (inspect && panel !== (before >= 0.689 && before < 0.823)) setPanelAutomatic(panel);
 
     if (inspectionProgressRef.current !== null && Math.abs(p - inspectionProgressRef.current) >= 0.018) {
       inspectionProgressRef.current = null;
@@ -112,7 +94,7 @@ export default function CinematicExperience() {
       setSelectedPart(null);
     }
 
-  }, [original]);
+  }, [original, inspect]);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -147,18 +129,11 @@ export default function CinematicExperience() {
     setManualExplode((open) => !open);
   };
 
-  const modelChapter = original ? story === "split" || story === "wings" || story === "airflow"
-    : tourChapter >= 7 && tourChapter <= 9;
-  const finalView = original ? story === "handoff" : tourChapter === NEW_STOPS.length - 1;
+  const modelChapter = controls === "inspect";
+  const finalView = controls === "end";
   const part = selectedPart ? PARTS[selectedPart] : null;
   const hasControls = inspect && renderStatus === "live" && !still;
-  const caption = !original ? galleryStops[tourChapter][1] : typeof story === "number" ? GALLERY_PRODUCTS[story].title : {
-    exterior: "Gautam Air Condition", reception: "Inside the showroom", split: "Split AC",
-    wings: "Inside the unit", airflow: "Cooling airflow", handoff: "Cooling airflow",
-  }[story];
   const panelOpen = panelOverride ?? panelAutomatic;
-  const chapter = !original ? tourChapter : typeof story === "number" ? story + 2 :
-    { exterior: 0, reception: 1, split: 6, wings: 7, airflow: 8, handoff: 9 }[story];
 
   function toggleTour() {
     setInspect(false);
@@ -166,11 +141,9 @@ export default function CinematicExperience() {
     setPanelAutomatic(false);
     setManualExplode(false);
     setSelectedPart(null);
-    setStory("exterior");
-    setTourChapter(0);
+    setControls("tour");
     inspectionProgressRef.current = null;
     progressRef.current = inspectorProgress.current = 0;
-    if (scrubber.current) scrubber.current.value = "0";
     seekFrame(trackRef.current, 0);
     setTake(original ? LIVE_TOUR : ORIGINAL_TOUR);
   }
@@ -180,32 +153,8 @@ export default function CinematicExperience() {
       <h1 className="sr-only">Gautam Air Condition showroom</h1>
       <div className={styles.stage} data-showroom-stage>
         <div className={styles.visual} data-showroom-visual data-mode={still ? "still" : inspect ? renderStatus : "tour"}>
-          <div className={styles.tourTitle}>
-            <div className={styles.chapterRow}>
-              <p>Showroom tour</p>
-              {!still && <div className={styles.stepper}>
-                <button type="button" aria-label="Previous showroom view" disabled={chapter === 0}
-                  onClick={() => seekFrame(trackRef.current, stops[chapter - 1])}><ChevronLeft size={21} /></button>
-                <button type="button" aria-label="Next showroom view" disabled={chapter === stops.length - 1}
-                  onClick={() => seekFrame(trackRef.current, stops[chapter + 1])}><ChevronRight size={21} /></button>
-              </div>}
-            </div>
-            <h2>{caption}</h2>
-          </div>
           <ShowroomStill key={take + "-poster"} take={take} />
           {!still && <ShowroomSequence key={take} take={take} active={inView && !(inspect && renderStatus === "live")} progress={progressRef} invalidate={redraw} />}
-          <div className={styles.caption}>
-            {!still && (
-              <label className={styles.seek}>
-                <span>Entrance</span>
-                <input ref={scrubber} type="range" min="0" max={FRAME_COUNT - 1} defaultValue="0"
-                  aria-label="Showroom tour position"
-                  onChange={event => seekFrame(trackRef.current, event.currentTarget.valueAsNumber)} />
-                <span>{original ? "Cooling" : "Lounge"}</span>
-              </label>
-            )}
-            <a href="#about">Continue to the website <ArrowDown size={17} /></a>
-          </div>
           {!inspect && <div className={styles.guide}>
             <SceneGuide original={original} still={still}
               current={() => 1 + Math.round(progressRef.current * (FRAME_COUNT - 1))}
@@ -244,6 +193,8 @@ export default function CinematicExperience() {
               setInspect(open);
               setSelectedPart(null);
               if (open) {
+                const position = inspectorProgress.current;
+                setPanelAutomatic(position >= 0.689 && position < 0.823);
                 setLoadingProgress(0);
                 setRenderStatus("loading");
               }
@@ -269,11 +220,11 @@ export default function CinematicExperience() {
                   <button type="button" onClick={() => setCameraRevision((revision) => revision + 1)}><RotateCcw size={15} aria-hidden="true" /> Reset camera</button>
                 </div>
               )}
-              <div className={styles.partList} role="group" aria-label="Inspect a component">
+              {inspect && <div className={styles.partList} role="group" aria-label="Inspect a component">
                 {(Object.keys(PARTS) as ACPartId[]).map((key) => (
                   <button key={key} type="button" aria-pressed={selectedPart === key} onClick={() => inspectPart(key)}>{PARTS[key].name}</button>
                 ))}
-              </div>
+              </div>}
             </details>
           )}
 

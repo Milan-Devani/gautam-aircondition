@@ -94,18 +94,15 @@
 }
 
 /* The visual excludes the navbar, so use its height on ultrawide screens. */
-@container (min-aspect-ratio: 12/5) {
-  .track[data-take^="front-"] .sequence,
-  .track[data-take^="front-"] .stillPhoto {
-    max-width: 240cqh;
-    inset-inline: 0;
-    margin-inline: auto;
+@media (min-width: 1025px) {
+  @container (min-aspect-ratio: 12/5) {
+    .track[data-take^="front-"] .sequence,
+    .track[data-take^="front-"] .stillPhoto {
+      max-width: 240cqh;
+      inset-inline: 0;
+      margin-inline: auto;
+    }
   }
-}
-
-.tourTitle,
-.caption {
-  display: none;
 }
 
 .track[data-static="true"] {
@@ -243,115 +240,22 @@
   color: var(--color-muted);
 }
 
-@media (max-aspect-ratio: 4/3) {
-  .sequence,
-  .stillPhoto {
-    top: 48%;
-    transform: translateY(-50%);
-    height: min(82cqh, 75cqw);
+/* The same full-height stage is used for the poster and for every frame.
+   The focal point changes only when an actual source picture is presented. */
+@media (orientation: portrait) {
+  .track[data-take^="front-"] .sequence {
+    object-position: var(--focus-x, 50%) calc(54% - 21% * var(--entry-progress, 0));
   }
-}
-
-@media (max-aspect-ratio: 1/1) {
-  .sequence,
-  .stillPhoto {
-    height: 56.25cqw;
-    top: 44%;
+  .guide {
+    left: max(14px, env(safe-area-inset-left));
+    bottom: max(16px, env(safe-area-inset-bottom));
   }
-
-  .tourTitle {
-    position: absolute;
-    display: block;
-    bottom: calc(56% + 28.125cqw + 22px);
-    left: 6%;
-    right: 6%;
-    color: white;
-  }
-
-  .chapterRow, .stepper {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .stepper button {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    color: var(--color-paper);
-  }
-
-  .stepper button:disabled { opacity: .36; }
-  .stepper button:active { color: var(--color-on-dark); }
-
-  .tourTitle p {
-    font-size: 14px;
-    color: var(--color-paper-3);
-    margin-bottom: 5px;
-  }
-
-  .tourTitle h2 {
-    color: white;
-    font: 600 clamp(23px, 6vw, 36px)/1.1 var(--font-display);
-  }
-
-  .caption {
-    display: grid;
-    position: absolute;
-    left: 6%;
-    right: 6%;
-    top: calc(44% + 28.125cqw + 1.5svh);
-    gap: 10px;
-    color: white;
-  }
-
-  .seek {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 13px;
-  }
-
-  .seek input {
-    flex: 1;
-    min-width: 0;
-    height: 44px;
-    accent-color: var(--color-on-dark);
-    touch-action: pan-y;
-  }
-
-  @media (min-aspect-ratio: 7/10) {
-    .tourTitle { display: none; }
-    .caption { gap: 0; }
-  }
-
-  .caption a {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    color: var(--color-paper-3);
-  }
-
-  .handoff { display: none; }
-  .guide { left: 6%; bottom: max(12px, 3svh); }
   .guide > button { padding-inline: 11px; font-size: 13px; }
-
-  .inspector:not([open]) { bottom: 12px; }
+  .inspector:not([open]) { bottom: max(16px, env(safe-area-inset-bottom)); }
   .partNote { bottom: auto; top: 10px; }
-  .caption a { width: fit-content; }
+  .handoff { display: none; }
 }
 
-@media (min-aspect-ratio: 7/10) and (max-aspect-ratio: 1/1) {
-  .caption { display: flex; flex-wrap: wrap; gap: 4px 24px; }
-  .seek { flex: 1; min-width: 220px; }
-  .inspector:not([open]) { top: 6px; bottom: auto; }
-}
-
-@media (min-aspect-ratio: 7/10) and (max-aspect-ratio: 1/1) and (max-height: 780px) {
-  .guide { top: 5px; bottom: auto; }
-}
 @media (min-aspect-ratio: 1/1) and (max-width: 660px) {
   .handoff a { font-size: 12px; padding-inline: 8px; }
 }

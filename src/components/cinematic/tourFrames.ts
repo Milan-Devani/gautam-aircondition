@@ -25,3 +25,26 @@ export function galleryChapter(frame: number) {
 export function inspectorPosition(frame: number) {
   return Math.max(.62, Math.min(.975, (189 + (frame - 156) / .638) / (FRAME_COUNT - 1)));
 }
+
+// Horizontal subject centers in the full 1920px plate. Keep the entrance
+// and reception centered, follow the display and coil, then the fan and desk.
+const portraitKeys = [
+  [122, .5], [130, .38], [136, .53], [143, .31], [155, .715], [167, .75],
+  [179, .71], [188, .70], [196, .687], [213, .512], [220, .58], [227, .384],
+  [232, .495], [236, .61], [240, .41], [248, .5], [255, .5], [264, .607],
+  [267, .607], [274, .5], [281, .5], [286, .575], [301, .31],
+] as const;
+
+export function portraitFocus(frame: number, fraction: number) {
+  if (frame <= portraitKeys[0][0] || fraction >= 1) return 50;
+  for (let i = 1; i < portraitKeys.length; i++) {
+    const [end, right] = portraitKeys[i];
+    if (frame > end) continue;
+    const [start, left] = portraitKeys[i - 1];
+    const t = (frame - start) / (end - start);
+    const x = left + (right - left) * t * t * (3 - 2 * t);
+    // CSS percentages align matching points on the image and its container.
+    return Math.max(0, Math.min(100, 100 * (x - fraction / 2) / (1 - fraction)));
+  }
+  return 50;
+}

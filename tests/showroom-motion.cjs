@@ -14,25 +14,25 @@ const assert = require("node:assert/strict");
     await page.mouse.move(700, 435);
     await page.waitForTimeout(550);
 
-    // Interrupt a real wheel step on its first painted frame. The chapter
-    // button should win without a late animation reintroducing an old frame.
+    // Interrupt a real wheel step with a direct seek to the entrance.
     await page.evaluate(selector => {
       const surface = document.querySelector(selector);
-      const next = document.querySelector("button[aria-label='Next showroom view']");
-      const slider = document.querySelector("input[aria-label='Showroom tour position']");
+      const track = surface.closest("#home");
+      const origin = track.getBoundingClientRect().top + scrollY;
+      const travel = track.offsetHeight - track.querySelector("[data-showroom-stage]").offsetHeight;
       const trial = window.motionTrial = { paints: [] };
       new MutationObserver(() => {
         const index = Number(surface.dataset.frame);
         trial.paints.push(index);
         if (!trial.notch && index > 1) {
-          trial.notch = 1 + slider.valueAsNumber;
-          next.click();
+          trial.notch = 1 + Math.round((scrollY - origin) / travel * 300);
+          scrollTo({top:origin + travel * 36 / 300, behavior:"instant"});
         }
       }).observe(surface, { attributes: true, attributeFilter: ["data-frame"] });
     }, canvas);
     await page.mouse.wheel(0, 120);
     await page.waitForFunction(() => {
-      const target = 1 + document.querySelector("input[aria-label='Showroom tour position']").valueAsNumber;
+      const target = 37;
       return target > window.motionTrial.notch && window.motionTrial.paints.at(-1) === target;
     }, undefined, { timeout: 8000 });
     await page.waitForTimeout(250);

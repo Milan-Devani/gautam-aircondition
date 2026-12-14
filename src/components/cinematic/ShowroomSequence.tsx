@@ -3,7 +3,7 @@
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { animate, cancelFrame, frame, motionValue } from "framer-motion/dom";
 import styles from "./CinematicExperience.module.css";
-import { FRAME_COUNT, frameUrl, LIVE_TOUR, ORIGINAL_TOUR } from "./tourFrames";
+import { FRAME_COUNT, frameUrl, LIVE_TOUR, ORIGINAL_TOUR, portraitFocus } from "./tourFrames";
 import { openDecoder } from "./independentFrames";
 
 interface Props {
@@ -62,15 +62,12 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
     const conserve = () => connection?.saveData || /2g/.test(connection?.effectiveType || "");
     let webCodecs = typeof ImageDecoder !== "undefined";
     let slowCopies = 0;
-    // A network speed estimate may change mid-gesture. Adjust lookahead, never
-    // replace a desktop image with a smaller one as a result of that estimate.
-    const chooseWidth = () => {
-      const fit = getComputedStyle(surface).objectFit === "contain" ? Math.min : Math.max;
-      const pixels = fit(surface.clientWidth, surface.clientHeight * 16 / 9) * Math.min(devicePixelRatio, 2);
-      if (connection?.saveData || pixels <= 1280) return 1280;
-      return surface.clientWidth >= 1200 || !lean ? 1920 : 1280;
-    };
-    let width = chooseWidth();
+    // A portrait viewport uses almost the full source height. Keep the same HD
+    // pixels on rotation and adapt the queue, never the displayed resolution.
+    const width = 1920;
+    let visibleFraction = 1;
+    let focus = Number.NaN;
+    let posterReady = false;
     let epoch = 0;
     let disposed = false;
     let displayed = Number(surface.dataset.frame || 0);
@@ -84,6 +81,8 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
     let lastWheel = -Infinity;
     let refreshMs = 1000 / 60;
     let lastPaint = 0;
+    let bridgeTouch = false;
+    let quick = false;
     const wheelPosition = motionValue(1);
     let wheelFrom = 0;
     let settled = 0;
@@ -97,8 +96,22 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
     const failed = new Set<number>();
     const edition = take || LIVE_TOUR;
     const frontEntry = edition.startsWith("front-");
-    const canRetainTour = frontEntry && !lean && (device.deviceMemory ?? 0) >= 4 &&
-      device.hardwareConcurrency >= 6 && matchMedia("(pointer: fine)").matches;
+    const canRetainTour = frontEntry && !lean && (device.deviceMemory ?? 4) >= 4 &&
+      device.hardwareConcurrency >= 4;
+    const touch = matchMedia("(pointer: coarse)").matches;
+    // Draws are demand-driven and may be much farther apart than refreshes.
+    // Measure a short burst at startup, without a permanent animation loop.
+    let touchRefresh = 1000 / 60;
+    let sampleId = 0;
+    let lastSample = 0;
+    let samples = 0;
+    function measureRefresh(time: number) {
+      const elapsed = time - lastSample;
+      if (lastSample && elapsed > 4) touchRefresh = Math.min(touchRefresh, elapsed);
+      lastSample = time;
+      if (++samples < 6) sampleId = requestAnimationFrame(measureRefresh);
+    }
+    if (touch) sampleId = requestAnimationFrame(measureRefresh);
     const packets = edition === ORIGINAL_TOUR ? "" : process.env.NEXT_PUBLIC_SHOWROOM_PACKS;
     const avcFolder = packets || (edition === ORIGINAL_TOUR ? "avc-fd48e48297-v1" : "avc-fcfcfc7dfa-v1");
     let batches = !!packets;
@@ -113,7 +126,7 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
 
     function aimReader() {
       reader?.postMessage({ at: target, speed, dir: direction, from: wheelFrom,
-        folder: packets, count: FRAME_COUNT });
+        folder: packets, count: FRAME_COUNT, touch, quick });
     }
 
     function disconnectReader() {
@@ -170,12 +183,13 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
       // before the first wheel step on an already constrained connection.
       if (poster?.currentSrc) {
         const entry = performance.getEntriesByName(poster.currentSrc, "resource")[0] as PerformanceResourceTiming | undefined;
+        quick = !!entry && entry.duration < 95 && entry.decodedBodySize > 100000;
         if (entry && entry.transferSize > 0 && entry.duration > 200 && entry.transferSize / entry.duration < 2500) {
           fetchMs = Math.min(400, entry.duration);
           return;
         }
       }
-      if (width === 1920 && !lean && !conserve() && !unsupported && !startReader()) avc = openDecoder(fallback);
+      if (!lean && !conserve() && !unsupported && !startReader()) avc = openDecoder(fallback);
     }
 
     function schedule() {
@@ -198,7 +212,7 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
       // Budget in RGBA bytes even for YUV frames. Include in-flight decodes.
       // A hardware decoder owns a small pool of display surfaces. Release
       // the oldest before decoding another instead of stalling the whole pool.
-      const slots = avc ? 9 : Math.floor((lean ? 56 : width === 1920 ? 128 : 56) * MiB / (width * width * 2.25));
+      const slots = avc ? 9 : Math.floor((lean ? 56 : 128) * MiB / (width * width * 2.25));
       const keepBehind = reverseBuffer(performance.now() - previousTime < 90);
       while (ready.size + decoding.size > slots && ready.size) {
         let discard = 0;
@@ -237,7 +251,7 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
       // doesn't re-fetch the same packets after browser cache eviction.
       // The decoded frame pool is still capped at nine surfaces.
       const retainTour = avc && canRetainTour && !conserve();
-      const budget = (lean ? 6 : retainTour ? 64 : width === 1920 ? 24 : 14) * MiB;
+      const budget = (lean ? 6 : retainTour ? 64 : 24) * MiB;
       while (bytes > budget && files.size > 1) {
         const oldest = files.keys().next().value!;
         bytes -= files.get(oldest)!.byteLength;
@@ -253,7 +267,7 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
       try {
         const id = String(i).padStart(3, "0");
         const url = batch ? `/showroom/${avcFolder}/${id}.bin`
-          : avc ? `/showroom/${avcFolder}/${id}.h264` : frameUrl(i, width === 1280, take);
+          : avc ? `/showroom/${avcFolder}/${id}.h264` : frameUrl(i, false, take);
         const res = await fetch(url, {
           signal: controller.signal, cache: "force-cache", priority: i === target || (batch && i === groupStart(target)) ? "high" : "low",
         } as RequestInit);
@@ -458,7 +472,26 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
       if (interval >= 5 && interval < 19) refreshMs = .75 * refreshMs + .25 * interval;
       lastPaint = now;
       // Only animate frame numbers. Never blend or scale down the pictures.
-      const desired = wheelFrom ? Math.round(wheelPosition.get()) : target;
+      let desired = wheelFrom ? Math.round(wheelPosition.get()) : target;
+      if (bridgeTouch) {
+        // Some touchscreens dispatch moves only every second or third refresh.
+        // Show a real in-between frame only if the next step is already ready.
+        // Never wait for it or add momentum after a reversal.
+        bridgeTouch = false;
+        const midpoint = (displayed + target) / 2;
+        let remaining = Math.abs(target - midpoint);
+        let furthest = displayed;
+        ready.forEach((_, i) => {
+          if ((i - displayed) * direction <= 0 || (target - i) * direction < 0) return;
+          if ((i - furthest) * direction > 0) furthest = i;
+          if (Math.abs(midpoint - i) < remaining) {
+            remaining = Math.abs(midpoint - i);
+            desired = i;
+          }
+        });
+        if (desired === furthest) desired = target;
+        if (desired !== target) schedule();
+      }
       if (wheelFrom && desired === target) stopWheel();
       let best = displayed;
       let gap = displayed ? Math.abs(displayed - desired) : Infinity;
@@ -469,7 +502,7 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
         if (d < gap) { gap = d; best = index; }
       });
       let image = ready.get(best);
-      if (desired === 1 && poster?.complete && poster.naturalWidth) {
+      if (desired === 1 && posterReady && poster?.naturalWidth) {
         best = 1;
         image = poster;
       }
@@ -493,6 +526,7 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
             const u = Math.min(1, Math.max(0, (best - 12) / 26));
             surface.style.setProperty("--entry-progress", String(u * u * (3 - 2 * u)));
           }
+          frameSubject(best);
           surface.dataset.frame = String(best);
           const format = (reader || avc) && image !== poster ? "avc" : "webp";
           if (surface.dataset.quality !== String(width)) surface.dataset.quality = String(width);
@@ -523,6 +557,9 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
         const distance = Math.abs(delta);
         const travel = Math.abs(next - displayed);
         const coarse = now - lastWheel < 70 && distance >= 3 && distance <= 10 && dt >= 22;
+        bridgeTouch = touch && !coarse && displayed > 0 && travel >= 2 && travel <= 9 &&
+          distance >= 2 && distance <= 7 && (next - displayed) * delta > 0 &&
+          dt > 1.55 * touchRefresh && dt < 46 && direction === Math.sign(delta);
         // Start at the last frame actually shown, even on a reversal. Direct
         // seeks, touch and continuous trackpad input need no added momentum.
         stopWheel();
@@ -598,6 +635,7 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
 
     function reset() {
       stopWheel();
+      bridgeTouch = false;
       epoch++;
       clearTimeout(readerTimer);
       reader?.terminate();
@@ -616,19 +654,27 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
       failed.clear();
     }
 
-    function resize() {
-      const next = chooseWidth();
-      if (next === width) return;
-      width = next;
-      reset();
-      selectDecoder();
-      // Retain the old canvas pixels until the new source is ready.
-      displayed = 0;
-      schedule();
+    function frameSubject(index: number) {
+      if (!frontEntry) return;
+      const next = portraitFocus(index, visibleFraction);
+      if (next === focus) return;
+      focus = next;
+      surface!.style.setProperty("--focus-x", next.toFixed(3) + "%");
     }
 
-    const observer = new ResizeObserver(resize);
+    const observer = new ResizeObserver(([{ contentRect: rect }]) => {
+      visibleFraction = rect.width < rect.height ? (rect.width * 9) / (rect.height * 16) : 1;
+      frameSubject(displayed);
+    });
     observer.observe(surface);
+    // Keep the HTML poster visible and let the browser decode it outside the
+    // first scroll callback. The worker can prepare subsequent frames now.
+    function posterDecoded() {
+      if (disposed) return;
+      posterReady = true;
+      schedule();
+    }
+    if (poster) poster.decode().then(posterDecoded, posterDecoded);
     document.addEventListener("visibilitychange", change);
     window.addEventListener("wheel", wheel, { passive: true });
     window.addEventListener("online", retry);
@@ -640,6 +686,7 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
     change();
     return () => {
       disposed = true;
+      cancelAnimationFrame(sampleId);
       observer.disconnect();
       document.removeEventListener("visibilitychange", change);
       window.removeEventListener("wheel", wheel);
