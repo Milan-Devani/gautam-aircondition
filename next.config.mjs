@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { portraitRelease } from "./scripts/portrait-release.mjs";
 import { buildMobilePackets, buildProgressivePackets } from "./scripts/showroom-packets.mjs";
 
 // The publisher installs the packet folder first and the manifest last.
@@ -8,6 +9,8 @@ import { buildMobilePackets, buildProgressivePackets } from "./scripts/showroom-
 const gallery = "gallery-fcfcfc7dfa";
 const atelierScene = "16a5cd8e7933757a25e8e2e8e9ed3e5a84ef50d713683e3095a9e260d9f9bfbe";
 const atelier = "front-" + atelierScene.slice(0, 10);
+const portrait = portraitRelease(fileURLToPath(new URL("./public/showroom/", import.meta.url)),
+  process.env.PORTRAIT_PREVIEW === "1" && !process.env.VERCEL);
 const previous = "front-909aa73dc4";
 const front = existsSync(new URL(`./public/showroom/${atelier}/manifest.json`, import.meta.url)) ? atelier : previous;
 const useFront = existsSync(new URL(`./public/showroom/${front}/manifest.json`, import.meta.url));
@@ -65,11 +68,14 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   env: { NEXT_PUBLIC_SHOWROOM_TAKE: complete ? take : "full-fd48e48297",
+    NEXT_PUBLIC_PORTRAIT_FOLDER: portrait?.folder || "",
+    NEXT_PUBLIC_PORTRAIT_WIDTHS: portrait?.levels.join(",") || "",
     NEXT_PUBLIC_SHOWROOM_MOBILE: mobile,
     NEXT_PUBLIC_SHOWROOM_PACKS: complete && packed ? packets : "" },
   async headers() {
     return ["full-fd48e48297", gallery, gallery + "-g6b", previous, previous + "-g6b",
       ...(take === atelier ? [front, packets, mobile] : []),
+      ...(portrait ? [portrait.folder] : []),
       "collection-85f3aa82", "avc-fd48e48297-v1", "avc-fcfcfc7dfa-v1"].map(folder => ({
       source: `/showroom/${folder}/:path*`,
       headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],

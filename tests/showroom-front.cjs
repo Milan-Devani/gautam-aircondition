@@ -15,6 +15,15 @@ async function inspect(element) {
     const rect = node.getBoundingClientRect();
     const [x,y] = style.objectPosition.split(" ").map(parseFloat);
     const phone = innerWidth <= 844;
+    const native = phone && node.closest("[data-native=true]");
+    if (native) {
+      const w=Number(node.currentSrc?.match(/\/(\d+)\/001.webp$/)?.[1])||node.naturalWidth||node.width;
+      const h=node.currentSrc ? (innerWidth<innerHeight?w*16/9:w*9/16) : node.height;
+      const scale=Math.max(rect.width/w,rect.height/h);
+      return {native:true,w,h,fit:style.objectFit,x,y,top:(h-rect.height/scale)/2,
+        bottom:(h+rect.height/scale)/2,visible:rect.width/scale/w,
+        fill:Math.abs(rect.height-visual.height)<1 && Math.abs(rect.width-visual.width)<1};
+    }
     if (style.objectFit !== (phone ? "contain" : "cover") || !Number.isFinite(y)) throw Error(style.objectPosition);
     // Express both resolutions in the same source-space coordinates.
     const scale = (phone ? Math.min : Math.max)(rect.width / 1920, rect.height / 1080);
@@ -33,6 +42,12 @@ async function inspect(element) {
 }
 
 function check(view) {
+  if(view.native){
+    assert(view.fill && view.fit==='cover' && view.x===50 && view.y===50);
+    if(view.h>view.w) assert(view.h*9===view.w*16 && view.visible>.84);
+    else assert(view.w===1280 && view.h===720);
+    return;
+  }
   // Canopy at y=164, outer steps x=347..1573, mat ends at y=890.
   assert(Math.abs(view.centerOffset) < 2, JSON.stringify(view));
   assert.equal(view.sourceWidth,view.width <= 844 ? 1280 : 1920);

@@ -12,7 +12,7 @@ import type { ACCoolingMode } from "@/components/three/ACFan";
 import type { ACLouverAngle } from "@/components/three/Airflow";
 import type { ACPartId } from "@/components/three/ACFilters";
 import ShowroomSequence from "./ShowroomSequence";
-import { FRAME_COUNT, galleryChapter, galleryStops, inspectorPosition, LIVE_TOUR, ORIGINAL_TOUR } from "./tourFrames";
+import { FRAME_COUNT, galleryChapter, galleryStops, inspectorPosition, LIVE_TOUR, ORIGINAL_TOUR, PORTRAIT } from "./tourFrames";
 import SceneGuide from "./SceneGuide";
 import ShowroomStill from "./ShowroomPhotos";
 import SelectField from "@/components/ui/SelectField";
@@ -150,10 +150,11 @@ export default function CinematicExperience() {
   }
 
   return (
-    <section id="home" data-take={take} ref={trackRef} className={styles.track} data-static={still} aria-label="Showroom experience">
+    <section id="home" data-take={take} ref={trackRef} className={styles.track} data-static={still}
+      data-native={PORTRAIT && !original ? "true" : undefined} aria-label="Showroom experience">
       <h1 className="sr-only">Gautam Air Condition showroom</h1>
       <div className={styles.stage} data-showroom-stage>
-        <div className={styles.visual} data-showroom-visual data-fill={fillScreen} data-mode={still ? "still" : inspect ? renderStatus : "tour"}>
+        <div className={styles.visual} data-showroom-visual data-native={PORTRAIT && !original ? "true" : undefined} data-fill={fillScreen} data-mode={still ? "still" : inspect ? renderStatus : "tour"}>
           <ShowroomStill key={take + "-poster"} take={take} />
           {!still && <ShowroomSequence key={take} take={take} active={inView && !(inspect && renderStatus === "live")} progress={progressRef} invalidate={redraw} />}
           {!inspect && <button className={styles.framing} type="button" onClick={() => setFillScreen(fill => !fill)}>

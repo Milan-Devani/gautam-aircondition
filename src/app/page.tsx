@@ -1,4 +1,4 @@
-import { frameUrl, LIVE_TOUR, ORIGINAL_TOUR, MOBILE_PACKS, PHONE_MEDIA } from "@/components/cinematic/tourFrames";
+import { frameUrl, LIVE_TOUR, ORIGINAL_TOUR, MOBILE_PACKS, PHONE_MEDIA, MOBILE_MEDIA, PORTRAIT } from "@/components/cinematic/tourFrames";
 import TourIntro from "@/components/cinematic/TourIntro";
 import { packetCache } from "@/components/cinematic/tourPackets.mjs";
 import HeroSection from "@/components/sections/HeroSection";
@@ -38,6 +38,7 @@ export const metadata = buildPageMetadata({
 const openingScript = `(() => {
   const n = navigator, c = n.connection;
   const script = document.currentScript, options = script.dataset;
+  if (options.native && matchMedia(options.native).matches) return;
   const phone = options.mobile && matchMedia(options.media).matches;
   const folder = phone ? options.mobile : options.packs;
   const cacheName = phone ? options.mobileCache : options.cacheName;
@@ -82,6 +83,7 @@ export default function HomePage() {
       {packs && LIVE_TOUR.startsWith("front-") &&
         <>
           <script suppressHydrationWarning data-packs={packs} data-mobile={MOBILE_PACKS} data-media={PHONE_MEDIA}
+            data-native={PORTRAIT ? MOBILE_MEDIA : undefined}
             data-cache-name={packetCache(packs)} data-mobile-cache={packetCache(MOBILE_PACKS)}
             dangerouslySetInnerHTML={{ __html: openingScript }} />
           <TourIntro />

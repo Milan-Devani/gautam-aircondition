@@ -46,26 +46,30 @@ async function run(){
       const c=page.locator('#home canvas[data-frame]')
       const dims=await c.evaluate(el=>[el.width,el.height])
       const phone = mobile && release === "front-16a5cd8e79"
-      assert.deepEqual(dims,phone?[1280,720]:[1920,1080])
+      const native=phone && await c.getAttribute('data-pipeline')==='portrait'
+      if(native) assert([360,540,720,900,1080].includes(dims[0]) && dims[0]*16===dims[1]*9)
+      else assert.deepEqual(dims,phone?[1280,720]:[1920,1080])
       await page.screenshot({path:log+'full-'+mode+'-first.png'})
       // Settle deliberately on every pose to prove none is omitted, even on reversal.
       const order = Array.from({length:601},(_,i)=>301-Math.abs(300-i))
       const measurements=await page.evaluate(async ({order,width})=>{
         const track=document.querySelector('#home')
         const surface=track.querySelector('canvas[data-frame]')
-        const span=track.offsetHeight-innerHeight
+        const origin=track.getBoundingClientRect().top+scrollY
+        const span=track.offsetHeight-track.querySelector('[data-showroom-stage]').offsetHeight
         const data=[]
         for (const f of order){
           const start=performance.now()
-          scrollTo({top:Math.round(span*(f-1)/300),behavior:'instant'})
-          while(+surface.dataset.frame!==f || +surface.dataset.quality !== width){
+          scrollTo({top:Math.round(origin+span*(f-1)/300),behavior:'instant'})
+          while(+surface.dataset.frame!==f || +surface.dataset.quality !== (width||surface.width)){
             if(performance.now()-start>6000)throw Error('Did not settle on '+f+' at '+scrollY+' of '+span+' last '+surface.dataset.frame)
             await new Promise(requestAnimationFrame)
           }
+          if(!width && surface.height*9!==surface.width*16)throw Error('Mixed orientation at '+f)
           data.push([f,performance.now()-start])
         }
         return data
-      },{order,width:dims[0]})
+      },{order,width:native?0:dims[0]})
       results.pages.push({mode,dims,brand,measurements})
       console.log(mode,dims,measurements.length,'verified')
       if(mode==='original'){
@@ -75,7 +79,11 @@ async function run(){
       }
       if(mode==='home'){
         const frame=gallery?182:226
-        await page.evaluate(f=>scrollTo({top:Math.round((document.querySelector('#home').offsetHeight-innerHeight)*(f-1)/300),behavior:"instant"}),frame)
+        await page.evaluate(f=>{
+          const track=document.querySelector('#home')
+          const span=track.offsetHeight-track.querySelector('[data-showroom-stage]').offsetHeight
+          scrollTo({top:track.getBoundingClientRect().top+scrollY+span*(f-1)/300,behavior:"instant"})
+        },frame)
         await page.waitForSelector('canvas[data-frame="'+frame+'"]')
         await page.screenshot({path:log+'full-inspection.png'})
         await page.locator('#home summary').click()

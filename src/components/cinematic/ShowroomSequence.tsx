@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, type MutableRefObject } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { MOBILE_MEDIA, PORTRAIT, PORTRAIT_MEDIA } from "./tourFrames";
 import { animate, cancelFrame, frame, motionValue } from "framer-motion/dom";
 import styles from "./CinematicExperience.module.css";
 import { FRAME_COUNT, frameUrl, LIVE_TOUR, MOBILE_PACKS, ORIGINAL_TOUR, PHONE_MEDIA, portraitFocus } from "./tourFrames";
@@ -51,9 +52,26 @@ function release(frame: Frame) {
 
 export default function ShowroomSequence({ progress, invalidate, active, take }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const [orientation, refresh] = useState(0);
+  useEffect(() => {
+    if (!PORTRAIT || take !== LIVE_TOUR) return;
+    const modes = [matchMedia(MOBILE_MEDIA), matchMedia(PORTRAIT_MEDIA)];
+    const rotate = () => refresh(i => i + 1);
+    modes.forEach(query => query.addListener(rotate));
+    return () => modes.forEach(query => query.removeListener(rotate));
+  }, [take]);
   useEffect(() => {
     const surface = canvas.current;
     if (!surface || !active || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (PORTRAIT && take === LIVE_TOUR && matchMedia(MOBILE_MEDIA).matches) {
+      let cancelled = false;
+      let releasePlayer: (() => void) | undefined;
+      const upright = matchMedia(PORTRAIT_MEDIA).matches;
+      import("./mobilePlayer").then(({ mountMobile }) => {
+        if (!cancelled) releasePlayer = mountMobile(surface, upright, progress, invalidate);
+      }).catch(() => { if (!cancelled) surface.dataset.fallback = "poster"; });
+      return () => { cancelled = true; releasePlayer?.(); };
+    }
     const context = surface.getContext("2d", { alpha: false });
     if (!context) return;
     const poster = surface.parentElement?.querySelector<HTMLImageElement>("[data-showroom-still] img");
@@ -805,8 +823,8 @@ export default function ShowroomSequence({ progress, invalidate, active, take }:
       reset();
       wheelPosition.destroy();
     };
-  }, [active, invalidate, progress, take]);
+  }, [active, invalidate, progress, take, orientation]);
 
-  return <canvas ref={canvas} width={1920} height={1080} className={styles.sequence}
+  return <canvas key={orientation} ref={canvas} width={1920} height={1080} className={styles.sequence}
     role="img" aria-label="Gautam showroom tour from the entrance to the air conditioning displays and cooling demonstration" />;
 }

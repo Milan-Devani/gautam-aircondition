@@ -112,7 +112,12 @@ function record(cache, rate, run) {
   console.log(JSON.stringify(summary));
   save();
   assert(summary.settled && shown.length && !reverseMs.includes(null), "Motion or landing failed");
-  assert.deepEqual(run.sources, ["1280/720/1280"]);
+  if (run.pipeline === 'portrait') {
+    for (const dim of run.sources) {
+      const [w,h,q]=dim.split('/').map(Number);
+      assert([360,540,720,900,1080].includes(w) && w*16===h*9 && q===w);
+    }
+  } else assert.deepEqual(run.sources, ["1280/720/1280"]);
   if (typeof rate === "number") assert.equal(last[1], 1);
   else assert(shown.some(([,d]) => d === 1), "No forward touch movement");
   if (process.env.EXPECT_TOUR) assert.equal(run.take, process.env.EXPECT_TOUR);
@@ -127,14 +132,14 @@ async function inspect(page, n) {
     const r = canvas.getBoundingClientRect();
     return { n, width: innerWidth, height: innerHeight, header: header.bottom,
       edges: [r.left, r.top-header.bottom, innerWidth-r.right, innerHeight-r.bottom],
-      fit: css.objectFit, focus: css.objectPosition, filter: css.filter };
+      fit: css.objectFit, focus: css.objectPosition, filter: css.filter, player:canvas.dataset.pipeline };
   }, n);
   report.views.push(view);
   if ([1,71,97,157,182,216,247,265,301].includes(n)) {
     await page.screenshot({path: path.join(out, view.width + "-" + n + ".jpg"), type:"jpeg", quality:94});
   }
   assert(view.edges.every(v => Math.abs(v) <= 2), JSON.stringify(view));
-  assert.equal(view.fit, "contain");
+  assert.equal(view.fit, view.player==='portrait' ? "cover" : "contain");
   assert.equal(view.filter, "none");
   const region = page.locator(stage);
   assert.equal(await region.locator('input[type="range"]:visible, [aria-label*="showroom view"]:visible').count(), 0);

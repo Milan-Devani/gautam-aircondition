@@ -22,7 +22,8 @@ fs.mkdirSync(dir,{recursive:true});
         const draw=CanvasRenderingContext2D.prototype.drawImage;
         window.draws=[];
         CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
-          if(this.canvas.closest("#home"))draws.push([performance.now(),image.displayWidth||image.naturalWidth||image.width,this.canvas.width,image.constructor.name]);
+          const source=Number(image.currentSrc?.match(/\/(\d+)\/001\.webp$/)?.[1])||image.displayWidth||image.naturalWidth||image.width;
+          if(this.canvas.closest("#home"))draws.push([performance.now(),source,this.canvas.width,image.constructor.name]);
           return draw.call(this,image,...args);
         };
       },mode.endsWith("fallback"));
@@ -53,14 +54,15 @@ fs.mkdirSync(dir,{recursive:true});
           await new Promise(resolve=>setTimeout(resolve,420));
           held.push({index,ms,samePixels:first===pixelSample(),width:canvas.width});
         }
-        return {draws,held};
+        return {draws,held,portrait:canvas.dataset.pipeline==="portrait"};
       });
       assert(data.draws.length>=9);
-      assert(data.draws.every(([,source,output])=>source===width&&output===width));
+      assert(data.draws.every(([,source,output])=>source===output&&
+        (mobile&&data.portrait ? [360,540,720,900,1080].includes(output) : output===width)));
       assert(data.held.every(r=>r.samePixels));
       assert.equal(errors.length,0);
       report.push({mode,...data});
-      console.log(mode,data.draws.length,width,new Set(data.draws.map(r=>r[3])),"No delayed pixel changes");
+      console.log(mode,data.draws.length,data.held[0].width,new Set(data.draws.map(r=>r[3])),"No delayed pixel changes");
       await page.close();
     }
   }finally{

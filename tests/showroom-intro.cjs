@@ -35,6 +35,15 @@ fs.mkdirSync(dir, {recursive:true});
         await route.continue().catch(()=>{});
       });
       await page.goto(url,{waitUntil:"domcontentloaded"});
+      if (mobile && await page.locator('#home[data-native="true"]').count()) {
+        await canvas.waitFor({state:"visible"});
+        assert.equal(await canvas.getAttribute("data-pipeline"),"portrait");
+        assert.equal(await intro.isVisible(),false);
+        assert.equal(files.length,0);
+        assert.deepEqual(errors,[]);
+        await page.close();
+        continue;
+      }
       await intro.waitFor({state:"visible",timeout:3000});
       await page.waitForFunction(()=>+document.querySelector("[data-tour-intro] [role=progressbar]").ariaValueNow > 5);
       await page.screenshot({path:dir+"intro-"+mode+".jpg",quality:92});

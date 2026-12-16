@@ -324,6 +324,33 @@
 @media (max-width: 370px) {
   .guide > button { font-size: 12px; padding-inline: 8px; }
 }
+
+/* The portrait camera has room around each subject for taller viewports.
+   The stage already reserves space for the fixed navigation bar. */
+@media (max-width: 767px), (pointer: coarse) and (max-height: 767px) {
+  /* Changing browser chrome resizes the stage and its containing section
+     equally. The difference remains 5100px across rotation and resize. */
+  .track[data-native][data-static="false"] {
+    min-height: calc(5100px + 100vh);
+    min-height: calc(5100px + 100dvh);
+  }
+  .visual[data-native] .framing,
+  .visual[data-native]::before,
+  .visual[data-native]::after { display: none; }
+  .track[data-take] .visual[data-native] .sequence,
+  .track[data-take] .visual[data-native] .stillPhoto img {
+    object-fit: cover;
+    object-position: center;
+  }
+  .visual[data-native] .guide {
+    left: max(10px, env(safe-area-inset-left));
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  .visual[data-native] .inspector {
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .track {
     min-height: 100vh;

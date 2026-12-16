@@ -2,6 +2,13 @@ export const FRAME_COUNT = 301;
 export const ORIGINAL_TOUR = "full-fd48e48297";
 export const LIVE_TOUR = process.env.NEXT_PUBLIC_SHOWROOM_TAKE || ORIGINAL_TOUR;
 export const MOBILE_PACKS = process.env.NEXT_PUBLIC_SHOWROOM_MOBILE;
+export const PORTRAIT = process.env.NEXT_PUBLIC_PORTRAIT_FOLDER || "";
+export const PORTRAIT_WIDTHS = (process.env.NEXT_PUBLIC_PORTRAIT_WIDTHS || "").split(",").map(Number).filter(Boolean);
+export const PORTRAIT_MEDIA = "(orientation: portrait) and (max-width: 767px)";
+export const MOBILE_MEDIA = "(max-width: 767px), (pointer: coarse) and (max-height: 767px)";
+export function portraitUrl(frame: number, width: number) {
+  return `/showroom/${PORTRAIT}/${width}/${String(frame).padStart(3, "0")}.webp`;
+}
 // Keep the same source on both sides of a phone rotation.
 export const PHONE_MEDIA = "(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 767px)";
 

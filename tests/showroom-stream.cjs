@@ -16,6 +16,22 @@ const { readGroup } = exportsOfStream;
 const folder = path.join(root, 'public/showroom/front-16a5cd8e79-g6b');
 const file = (id, ext) => fs.readFileSync(path.join(folder, String(id).padStart(3,'0') + ext));
 
+test('portrait packets preserve WebP order and reject a damaged file or wrong format', async () => {
+  const image = fs.readFileSync(path.join(root,'public/showroom/front-16a5cd8e79/small/001.webp'));
+  const header = Buffer.alloc(24);
+  for (let i=0; i<6; i++) header.writeUInt32LE(image.length,4*i);
+  const packet = Buffer.concat([header,...Array(6).fill(image)]);
+  const indices = [];
+  await readGroup(new Response(packet),(index,bytes)=>{
+    assert(image.equals(bytes));
+    indices.push(index);
+  },undefined,undefined,'webp');
+  assert.deepEqual(indices,[0,1,2,3,4,5]);
+  await assert.rejects(readGroup(new Response(packet),()=>assert.fail('wrong packet type')));
+  packet[28] ^= 1;
+  await assert.rejects(readGroup(new Response(packet),()=>assert.fail('bad RIFF size'),undefined,undefined,'webp'));
+});
+
 test('720p delivery preserves the order of all 301 stops and every individual seek', async t => {
   const { packetIds, packetFrames, packetPath } = await import('../src/components/cinematic/tourPackets.mjs');
   const { buildMobilePackets } = await import('../scripts/showroom-packets.mjs');

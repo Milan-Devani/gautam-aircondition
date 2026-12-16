@@ -1,0 +1,2 @@
+# Camera and encoder hashes use the checked-out file bytes on every platform.
+*.py text eol=lf

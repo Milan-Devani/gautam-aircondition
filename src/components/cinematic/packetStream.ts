@@ -1,11 +1,12 @@
 // Each group consists of six little-endian lengths followed by six unchanged
-// AVC access units. Release each complete unit to the player immediately.
+// AVC access units or mobile WebPs. Publish each unit as soon as it arrives.
 // The response does not need Content-Length (CDNs can use Brotli or chunking).
 export async function readGroup(
   response: Response,
   accept: (index: number, bytes: Uint8Array<ArrayBuffer>) => void,
   progress?: () => void,
   signal?: AbortSignal,
+  format: "avc" | "webp" = "avc",
 ) {
   if (!response.ok || !response.body) throw Error("No tour packet");
   const stream = response.body.getReader();
@@ -31,7 +32,11 @@ export async function readGroup(
         used += n;
         if (used !== part.byteLength) break;
         if (index >= 0) {
-          if (part[0] || part[1] || part[2] || part[3] !== 1) throw Error("Missing AVC prefix");
+          if (format === "webp") {
+            const view = new DataView(part.buffer);
+            if (view.getUint32(0)!==0x52494646 || view.getUint32(8)!==0x57454250 ||
+                view.getUint32(4,true)+8!==part.length) throw Error("Invalid WebP packet");
+          } else if (part[0] || part[1] || part[2] || part[3] !== 1) throw Error("Missing AVC prefix");
           accept(index, part);
         }
         index++;

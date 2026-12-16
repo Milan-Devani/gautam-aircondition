@@ -46,6 +46,17 @@ next-env.d.ts
 /.next-phone*/
 /.next-stream*/
 /public/showroom/front-*-g6b/progressive-v1/
+/public/showroom/front-*-g6b/progressive-v2/
+/work/portrait/
+/public/showroom/portrait-draft*/
+/public/showroom/portrait-draft.json
+/public/showroom/portrait-master-*/*/*.bin
+/blender/portrait/proof/
+/blender/portrait/draft/
+/blender/portrait/master/
+/blender/portrait/*.blend*
+/blender/portrait/__pycache__/
+/blender/portrait/PAUSE
 /.next-before-stream*/
 /.next-before-phone*/
 /.next-before-atelier*/
