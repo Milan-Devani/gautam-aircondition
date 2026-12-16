@@ -1,6 +1,5 @@
 "use client";
 
-import { frameUrl, LIVE_TOUR, ORIGINAL_TOUR } from "@/components/cinematic/tourFrames";
 import { useRef } from "react";
 import Image from "next/image";
 import { gsap } from "gsap";
@@ -83,22 +82,20 @@ export default function AboutSection() {
         >
           <figure className="lg:col-start-7 lg:col-span-6 lg:row-start-1 min-w-0">
             <div className="relative aspect-[5/4] w-full overflow-hidden rounded-panel bg-paper-2">
-              <div ref={imageParallaxRef} className="absolute -inset-3">
+              <div ref={imageParallaxRef} className="absolute inset-x-0 -inset-y-[6%]">
                 <Image
-                  // Both showroom sizes are already encoded. Avoid a cold AVIF
-                  // conversion on the server as About approaches the viewport.
-                  src={LIVE_TOUR === ORIGINAL_TOUR ? "/images/showroom/cinematic-reception.webp" : frameUrl(60, true)}
-                  unoptimized={LIVE_TOUR !== ORIGINAL_TOUR}
+                  src="/images/showroom/gautam-showroom-interior.jpg"
+                  unoptimized
+                  loading="eager"
                   fetchPriority="low"
-                  alt="Showroom visualization with the Gautam reception desk, seating, and air conditioner displays"
+                  alt="Wall-mounted air conditioners and customer seating beside the reception desk at Gautam Air Condition"
                   fill
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover"
+                  className="object-cover object-[65%_center]"
                 />
               </div>
             </div>
             <figcaption className="mt-3 flex flex-wrap justify-between gap-2 border-b border-rule pb-3 text-sm text-muted">
-              <span>Gautam showroom visualization</span>
+              <span>Inside our showroom</span>
               <span>Ankleshwar &amp; Bharuch</span>
             </figcaption>
           </figure>
