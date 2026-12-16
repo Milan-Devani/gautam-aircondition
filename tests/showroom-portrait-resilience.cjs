@@ -33,8 +33,8 @@ const report={};
     };
   });
   const selector='#home canvas[data-pipeline="portrait"]';
-  const to=async(n)=>{
-   await p.evaluate(n=>{const track=document.querySelector('#home'),span=track.offsetHeight-track.querySelector('[data-showroom-stage]').offsetHeight;
+  const to=async(n,page=p)=>{
+   await page.evaluate(n=>{const track=document.querySelector('#home'),span=track.offsetHeight-track.querySelector('[data-showroom-stage]').offsetHeight;
      scrollTo({top:scrollY+track.getBoundingClientRect().top+(n-1)*span/300,behavior:"instant"})},n);
   };
   const wait=n=>p.waitForSelector(selector+'[data-frame="'+n+'"]',{timeout:7500});
@@ -44,11 +44,16 @@ const report={};
   await p.evaluate(()=>{window.pageDownDone=new Promise(resolve=>window.addEventListener('scrollend',()=>resolve(true),{once:true}))});
   await p.keyboard.press("PageDown");
   await p.waitForFunction(()=>scrollY>20);
-  await p.evaluate(()=>window.pageDownDone);
+  await p.evaluate(()=>Promise.race([window.pageDownDone,new Promise((_,reject)=>setTimeout(()=>reject(Error("No PageDown scrollend")),5000))]));
   await to(97);await wait(97);
   const other=await ctx.newPage();
   await other.bringToFront();
   await p.waitForTimeout(500);
+  // Some Chrome automation sessions keep background tabs visible. Also
+  // exercise Chrome's page lifecycle directly in that case.
+  await session.send('Page.setWebLifecycleState',{state:'frozen'});
+  await p.waitForTimeout(250);
+  await session.send('Page.setWebLifecycleState',{state:'active'});
   await p.bringToFront();await other.close();
   await wait(97);
   await to(135);await wait(135);
@@ -73,19 +78,43 @@ const report={};
   report.paints=info.paints.length;
   assert(info.paints.every(([,w,h])=>w*16===h*9));
   await p.close();
+  // A failed worker fetch must transfer control to the individual WebP
+  // reader, even when there is no further input to trigger a redraw.
+  const outage=await ctx.newPage();
+  outage.on('pageerror',err=>errors.push(err.message));
+  let aborted=0;
+  await outage.route('**/182.bin',route=>{aborted++;return route.abort()});
+  await outage.goto(url,{waitUntil:'domcontentloaded'});
+  await outage.waitForSelector(selector+'[data-frame="1"]');
+  await to(182,outage);
+  await outage.waitForSelector(selector+'[data-frame="182"]',{timeout:8000});
+  report.workerPacketAborts=aborted;
+  await outage.close();
+  const stuck=await ctx.newPage();
+  stuck.on('pageerror',err=>errors.push(err.message));
+  await stuck.addInitScript(()=>{
+    const WorkerImpl = window.Worker;
+    window.Worker=class extends WorkerImpl {
+      postMessage(data,...args) {
+        if (data?.order) { window.didStall=true;return; }
+        super.postMessage(data,...args);
+      }
+    };
+  });
+  await stuck.goto(url,{waitUntil:'domcontentloaded'});
+  await stuck.waitForSelector(selector+'[data-frame="1"]');
+  await to(97,stuck);
+  await stuck.waitForSelector(selector+'[data-frame="97"]',{timeout:6500});
+  report.stalledWorkerRecovered=await stuck.evaluate(()=>!!window.didStall);
+  await stuck.close();
   const f=await ctx.newPage();
   f.on("pageerror",err=>errors.push(err.message));
   await f.addInitScript(()=>{Object.defineProperty(window,"Worker",{value:undefined});Object.defineProperty(window,"createImageBitmap",{value:undefined})});
   let failures=0;
-  await f.route("**/182.bin",route=>route.abort());
   await f.route("**/182.webp",route=>{if(++failures===1)return route.abort();return route.continue()});
   await f.goto(url,{waitUntil:'domcontentloaded'});
   await f.waitForSelector(selector+'[data-frame="1"]');
-  await f.evaluate(()=>{
-    const h=document.querySelector("#home");
-    const span=h.offsetHeight-h.querySelector("[data-showroom-stage]").offsetHeight;
-    scrollTo({top:scrollY+h.getBoundingClientRect().top+span*181/300,behavior:"instant"});
-  });
+  await to(182,f);
   await f.waitForSelector(selector+'[data-frame="182"]',{timeout:8000});
   report.retries=failures-1;
   assert.equal(report.retries,1);

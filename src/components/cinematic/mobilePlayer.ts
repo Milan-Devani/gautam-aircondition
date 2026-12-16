@@ -37,7 +37,11 @@ export function mountMobile(canvas: HTMLCanvasElement, portrait: boolean,
   const device = navigator as Navigator & {deviceMemory?:number; connection?: Network};
   const network = device.connection;
   const lean = (device.deviceMemory || 4) <= 3 || device.hardwareConcurrency <= 2;
-  const limited = !!network?.saveData || /2g|3g/.test(network?.effectiveType || "");
+  // The Network Information API can still report 4G after the connection
+  // slows down. A real, uncached poster transfer is useful earlier.
+  const opening = poster?.currentSrc && performance.getEntriesByName(poster.currentSrc, "resource")[0] as PerformanceResourceTiming | undefined;
+  let limited = !!network?.saveData || /2g|3g/.test(network?.effectiveType || "") ||
+    !!(opening && opening.transferSize && opening.duration>300 && opening.transferSize/opening.duration<650);
   const levels = portrait ? PORTRAIT_WIDTHS : [1280];
   const pixels = Math.max(canvas.clientWidth, canvas.clientHeight*9/16) * Math.min(devicePixelRatio || 1, 3);
   const cap = levels.findIndex(w => w >= pixels);
@@ -52,13 +56,14 @@ export function mountMobile(canvas: HTMLCanvasElement, portrait: boolean,
   let wanted: number[]=[];
   const failures = new Map<number, number>();
   const retryAt = new Map<number, number>();
-  let disposed = false, raf = 0, settle = 0, retry = 0;
+  let disposed = false, raf = 0, settle = 0, retry = 0, watchdog = 0;
   let at = 1, shown = Number(canvas.dataset.frame || 0), direction = 1;
   let speed = 0, moveTime = 0, lastTick = 0, moving = false;
   let elapsed = 35, decodeTime = 6, interval = 16.7;
   let pressure = 0, stable = 0, lastShift = 0, decodes = 0, used = 0;
   let worker: Worker | undefined;
   function stopWorker() {
+    clearTimeout(watchdog);
     worker?.terminate();
     worker = undefined;
     if (!disposed) pump();
@@ -68,6 +73,13 @@ export function mountMobile(canvas: HTMLCanvasElement, portrait: boolean,
     try {
       worker = new Worker(new URL("./portraitDecode.worker.ts", import.meta.url), {type:"module"});
       worker.onmessage = ({data}) => {
+        if (data.constrained) {
+          limited = true;
+          tier = 0;
+          stable = 0;
+          lastShift = performance.now();
+          wanted = plan();
+        }
         if (data.fallback) { stopWorker(); return; }
         const {index,bitmap,ms} = data;
         if (!worker || document.hidden || ready.has(index) || disposed) {
@@ -228,6 +240,7 @@ export function mountMobile(canvas: HTMLCanvasElement, portrait: boolean,
   }
   function dispatch() {
     wanted=plan();
+    clearTimeout(watchdog);
     if (worker) {
       const demand: Demand = {
         order: wanted.filter(i=>i>1 && !ready.has(i) && (i===at || !evicted.has(i))),
@@ -235,6 +248,14 @@ export function mountMobile(canvas: HTMLCanvasElement, portrait: boolean,
         slots: lean || pressure>=4 || decodeTime>20 ? 1 : 2,
       };
       worker.postMessage(demand);
+      // Some browsers suspend a worker without an error callback. A
+      // stationary seek must not need a second swipe to complete.
+      if (!moving && at!==shown && at>1) {
+        watchdog=window.setTimeout(()=>{
+          if (disposed || document.hidden || moving || shown===at || ready.has(at)) return;
+          stopWorker();
+        },1400);
+      }
     }
     pump();
     schedule();
@@ -269,6 +290,7 @@ export function mountMobile(canvas: HTMLCanvasElement, portrait: boolean,
     pump();
   }
   function stopJobs() {
+    clearTimeout(watchdog);
     worker?.postMessage({pause:true});
     jobs.forEach((job,i) => {
       job.controller.abort();

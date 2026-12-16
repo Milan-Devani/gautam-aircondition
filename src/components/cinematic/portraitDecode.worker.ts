@@ -18,10 +18,11 @@ const delivered = new Set<number>();
 let demand: Demand | undefined;
 let used = 0;
 let stopped = false;
-function fallback() {
+let firstByteAt = 0;
+function fallback(constrained = false) {
   if (stopped) return;
   stopped = true;
-  port.postMessage({fallback:true});
+  port.postMessage({fallback:true,constrained});
 }
 async function decode(index: number, blob: Blob) {
   decoding.add(index);
@@ -44,12 +45,14 @@ async function decode(index: number, blob: Blob) {
 async function fetchGroup(first: number, width: number, cap: number) {
   const controller = new AbortController();
   fetching.set(first,controller);
+  if (!firstByteAt) firstByteAt = performance.now();
   const timeout = setTimeout(()=>controller.abort(),12000);
   try {
     const url = portraitUrl(first,width).replace(".webp",".bin");
     const response = await fetch(url,{signal:controller.signal,cache:"force-cache"});
     await readGroup(response,(offset,bytes)=>{
       if (controller.signal.aborted || stopped) return;
+      firstByteAt = 0;
       const index = first + offset;
       const blob = new Blob([bytes],{type:"image/webp"});
       used -= cache.get(index)?.size || 0;
@@ -97,10 +100,17 @@ port.onmessage = ({data})=>{
     return;
   }
   demand = "pause" in data ? undefined : data;
+  if (!demand) firstByteAt = 0;
   const target = demand?.order[0];
   fetching.forEach((controller,first)=>{
     if (!demand || (target && Math.abs(first-target)>24 &&
         !demand.order.some(index=>index>=first && index<first+6))) {
+      // On a slow connection rapid scrubbing can cancel every packet
+      // before even one image arrives. Let individual seeks finish instead.
+      if (demand && firstByteAt && performance.now()-firstByteAt>300) {
+        fallback(true);
+        return;
+      }
       fetching.delete(first);
       controller.abort();
     }

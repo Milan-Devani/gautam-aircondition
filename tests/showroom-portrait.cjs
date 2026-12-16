@@ -75,6 +75,10 @@ async function sample(page,duration) {
     const perf=['baseline','performance'].includes(mode);
     const configs=perf?[[390,844,1],[390,844,4],[360,800,6],[360,800,4,'3g']]:mode==='frames'?[[390,844]]:views;
     for(const [width,height,cpu=1,network] of configs){
+      // Also support an isolated run started directly at the requested
+      // slowdown, to distinguish test order effects from device limits.
+      if (perf && process.env.QA_CPU && +process.env.QA_CPU!==cpu) continue;
+      if (perf && process.env.QA_NETWORK && network!==process.env.QA_NETWORK) continue;
       const ctx=await b.newContext({viewport:{width,height},deviceScaleFactor:2,isMobile:engine!=='firefox',hasTouch:true});
       for(const cache of perf&&!network?['cold','warm']:['cold']){
         const result={width,height,cpu,network,cache,errors:[],requests:[]};
