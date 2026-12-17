@@ -77,6 +77,30 @@ const report={};
   report.cls=info.cls;
   report.paints=info.paints.length;
   assert(info.paints.every(([,w,h])=>w*16===h*9));
+  const stored=await p.evaluate(async()=>{
+    const names=await caches.keys();
+    const name=names.find(n=>n.startsWith('showroom-portrait-mobile720-'));
+    if(!name)return null;
+    const disk=await caches.open(name);
+    const keys=await disk.keys();
+    return {name,groups:keys.length,key:keys.find(k=>k.url.endsWith('/182.bin'))?.url};
+  });
+  if(stored){
+    assert(stored.key && stored.groups<=50);
+    report.cachedGroups=stored.groups;
+    // Revisit a previously seen stop with the network blocked. Then
+    // remove just that group so the next check still tests the outage.
+    const replay=await ctx.newPage();
+    let networkReads=0;
+    await replay.route('**/182.bin',route=>{networkReads++;return route.abort()});
+    await replay.goto(url,{waitUntil:'domcontentloaded'});
+    await replay.waitForSelector(selector+'[data-frame="1"]');
+    await to(182,replay);
+    await replay.waitForSelector(selector+'[data-frame="182"]',{timeout:8000});
+    assert.equal(networkReads,0);
+    await replay.close();
+    assert(await p.evaluate(async({name,key})=>(await caches.open(name)).delete(key),stored));
+  }
   await p.close();
   // A failed worker fetch must transfer control to the individual WebP
   // reader, even when there is no further input to trigger a redraw.

@@ -1,4 +1,4 @@
-import { FRAME_COUNT, portraitUrl } from "./tourFrames";
+import { FRAME_COUNT, PORTRAIT, portraitUrl } from "./tourFrames";
 import { readGroup } from "./packetStream";
 
 // Keep network, stream parsing, compressed cache and WebP decoding on one
@@ -25,6 +25,25 @@ let opening: ReadableStream<Uint8Array> | undefined;
 let used = 0;
 let stopped = false;
 let packetMs = 140;
+// HTTP cache entries can be evicted before the first reversal on phones.
+// Save only completed groups that the user reached, as compressed data on
+// disk. No speculative whole-tour download or decoded frame retention.
+const storage = (async () => {
+  if (!PORTRAIT.startsWith("portrait-mobile720-")) return;
+  try { return await self.caches.open("showroom-"+PORTRAIT); }
+  catch { return undefined; }
+})();
+let writes = 0;
+async function persist(disk: Cache, url: string, parts: Blob[]) {
+  if (writes>=3 || parts.length!==6) return;
+  writes++;
+  try {
+    const header=new DataView(new ArrayBuffer(24));
+    parts.forEach((blob,i)=>header.setUint32(i*4,blob.size,true));
+    await disk.put(url,new Response(new Blob([header.buffer,...parts])));
+  } catch { /* Quota limits must not block a swipe. */ }
+  finally { writes--; }
+}
 function fallback() {
   if (stopped) return;
   stopped = true;
@@ -57,12 +76,16 @@ async function fetchGroup(first: number, width: number, cap: number, speculative
     const url = portraitUrl(first,width).replace(".webp",".bin");
     const stream = first === 2 && width === 720 ? opening : undefined;
     if (stream) opening = undefined;
-    const response = stream ? new Response(stream) : await fetch(url,{
+    const disk = await storage;
+    const saved = !stream && disk ? await disk.match(url).catch(()=>undefined) : undefined;
+    const response = stream ? new Response(stream) : saved || await fetch(url,{
       signal:controller.signal,cache:"force-cache",priority:speculative ? "low" : "auto"});
+    const parts: Blob[] = [];
     await readGroup(response,(offset,bytes)=>{
       if (controller.signal.aborted || stopped) return;
       const index = first + offset;
       const blob = new Blob([bytes],{type:"image/webp"});
+      if (disk && !saved) parts.push(blob);
       used -= cache.get(index)?.size || 0;
       cache.delete(index);
       cache.set(index,blob);
@@ -75,6 +98,7 @@ async function fetchGroup(first: number, width: number, cap: number, speculative
       if (demand && (demand.order.includes(index) ||
           (index-demand.shown)*(index-demand.target)<0)) pump();
     },undefined,controller.signal,"webp");
+    if (disk && !saved && !controller.signal.aborted) void persist(disk,url,parts);
     packetMs = .75*packetMs + .25*Math.min(500,performance.now()-start);
   } catch {
     if (fetching.get(first)===controller) {

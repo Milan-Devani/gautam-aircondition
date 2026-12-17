@@ -47,7 +47,11 @@ const openingScript = `(() => {
         !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const { readable, writable } = new TransformStream();
       window.__portraitOpening = readable;
-      fetch(options.opening, {cache:'force-cache',priority:'low',signal:AbortSignal.timeout(12000)})
+      const saved = async () => {
+        try { return await caches.match(options.opening,{cacheName:options.portraitCache}); }
+        catch { return undefined; }
+      };
+      saved().then(hit=>hit || fetch(options.opening, {cache:'force-cache',priority:'low',signal:AbortSignal.timeout(12000)}))
         .then(r => r.ok && r.body ? r.body.pipeTo(writable) : writable.abort())
         .catch(() => writable.abort()).catch(() => {});
     }
@@ -99,6 +103,7 @@ export default function HomePage() {
           <script suppressHydrationWarning data-packs={packs} data-mobile={MOBILE_PACKS} data-media={PHONE_MEDIA}
             data-native={PORTRAIT ? MOBILE_MEDIA : undefined}
             data-upright={PORTRAIT_MEDIA}
+            data-portrait-cache={PORTRAIT ? "showroom-"+PORTRAIT : undefined}
             data-opening={PORTRAIT.startsWith("portrait-mobile720-") ? portraitUrl(2,720).replace(".webp",".bin") : undefined}
             data-cache-name={packetCache(packs)} data-mobile-cache={packetCache(MOBILE_PACKS)}
             dangerouslySetInnerHTML={{ __html: openingScript }} />
