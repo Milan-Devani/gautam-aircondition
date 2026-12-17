@@ -24,19 +24,25 @@ Each pair shows **previous landscape → new portrait**. Ready time ends when th
 
 | CPU and cache | Ready ms | Fast changes/s | Standard changes/s | Peak JS MiB | New fast gap p95 / worst ms |
 |---|---:|---:|---:|---:|---:|
-| 1× cold | 2348 → 592 | 87.2 → 74.9 | 59.9 → 59.8 | 13 → 11 | 24 / 82 |
-| 1× warm | 621 → 465 | 89 → 79.8 | 59.8 → 59.8 | 12.7 → 10.8 | 24 / 36 |
-| 4× cold | 4062 → 3074 | 73.5 → 44 | 58.9 → 58.2 | 12.4 → 12 | 39 / 96 |
-| 4× warm | 4182 → 2335 | 53.2 → 71.5 | 58 → 59.5 | 11.9 → 12.4 | 24 / 45 |
-| 6× cold | 4688 → 3093 | 50.6 → 38 | 40.8 → 55.2 | 11.9 → 11.9 | 47 / 66 |
-| 6× warm | 5852 → 3023 | 41.6 → 45.1 | 45 → 54.1 | 11.7 → 12 | 34 / 49 |
-| 4× cold, simulated 3G | 5687 → 4593 | 3.5 → 1.2 | — | 13.3 → 10.9 | 1546 / 1546 |
+| 1× cold | 2348 → 602 | 87.2 → 76.3 | 59.9 → 59.9 | 13 → 10.7 | 24 / 96 |
+| 1× warm | 621 → 447 | 89 → 85.9 | 59.8 → 59.9 | 12.7 → 11.4 | 18 / 32 |
+| 4× cold | 4062 → 1786 | 73.5 → 67.6 | 58.9 → 59.1 | 12.4 → 12.3 | 27 / 42 |
+| 4× warm | 4182 → 1830 | 53.2 → 71.8 | 58 → 59.5 | 11.9 → 12.4 | 23 / 44 |
+| 6× cold | 4688 → 2982 | 50.6 → 42.7 | 40.8 → 56.6 | 11.9 → 12 | 40 / 57 |
+| 6× warm | 5852 → 2927 | 41.6 → 44.4 | 45 → 50.9 | 11.7 → 12 | 35 / 48 |
+| 4× cold, simulated 3G | 5687 → 4558 | 3.5 → 1.2 | — | 13.3 → 10.9 | 1573 / 1573 |
 
-The portrait sequence became ready sooner in these runs, with zero measured cumulative layout shift. The 1× cold test reported a 556 ms largest contentful paint and 116.9 animation callbacks per second. One callback interval exceeded 34 ms. Cold fast motion on throttled CPUs still had longer gaps, and some traces delivered fewer unique changes than the previous player. On the simulated 1.6 Mbps link with 200 ms latency, even a single average frame needs about 450 ms of transfer. The player keeps the last sharp image visible and scrolls the page while new data arrives. Slow first visits cannot sustain 60 unique frames per second.
+The portrait sequence became ready sooner in these runs, with zero measured cumulative layout shift. The 1× cold test reported a 680 ms largest contentful paint and 116.9 animation callbacks per second. No callback interval exceeded 34 ms, but a gap between picture changes reached 96 ms. Some traces delivered fewer unique changes than the previous player. On the simulated 1.6 Mbps link with 200 ms latency, even a single average frame needs about 450 ms of transfer. The player keeps the last sharp image visible and scrolls the page while new data arrives. Slow first visits cannot sustain 60 unique frames per second.
 
-The first phone test exposed a 177.5 ms wait for the first change. Starting the opening packet during hydration and transferring it to the worker reduced that wait to 31.2 ms in the repeat. Cold and warm full-tour sweeps starting immediately at 60 source frames/s measured 51.34 and 59.80 changes/s. At 180 source frames/s they measured 79.37 and 81.19. All sweeps landed on the requested frame. Browser-generated fast touch reversals took 9.7–17 ms to change direction, with 46.36 cold and 50.39 warm visible changes/s. The source remained 720 × 1280 across every gesture. The phone run is separate from the standard trace above, which starts after a fast traversal.
+The first phone test exposed a 177.5 ms wait for the first change. With the opening packet starting during hydration and transferred to the worker, the repeat measured 42.9 ms. Cold and warm full-tour sweeps starting immediately at 60 source frames/s measured 59.72 and 59.80 changes/s. At 180 source frames/s they measured 81.89 and 76.84. All sweeps landed on the requested frame. Browser-generated fast touch reversals took 0.4–42.8 ms to change direction, with 51.41 cold and 42.98 warm visible changes/s. The source remained 720 × 1280 across every gesture. The phone run is separate from the standard trace above, which starts after a fast traversal.
 
 These measurements depend on system load and are samples from a laptop. No physical Android phone, iPhone, touchscreen, trackpad or mobile Safari session was available. They do not establish a fixed display FPS on every device.
+
+## Network delivery
+
+Testing the first deployment exposed an issue that localhost did not reproduce. A cold edge lookup could push the player into single-file mode, and a fast swipe could cancel every incoming group before any picture became usable. One warm reversal failed with a 2,960 ms gap. The revised player measures transfer time after the first byte, adjusts its lookahead to packet time, completes bounded in-flight groups during flings and displays the nearest received pose between the last picture and the target.
+
+With an artificial 250 ms delay on every packet, the revised fast trace measured 33.8 changes/s and a worst gap of 255 ms. The local app using actual CDN images through a loopback test proxy passed all swipe reversals. The standard cold and warm sweeps measured 37.64 and 52.32 changes/s in that test. These are separate from the local measurements above. Real throughput, browser cache state and CDN latency affect the result.
 
 ## Verification and scope
 

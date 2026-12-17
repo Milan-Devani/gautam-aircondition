@@ -4,6 +4,9 @@ const fs=require('node:fs');
 const engines=require(process.env.PLAYWRIGHT_CORE||'playwright-core');
 const engine=process.env.QA_ENGINE||'chromium';
 const [url,label,mode='views']=process.argv.slice(2);
+// QA_CPU=1 QA_PACKET_DELAY=250 reproduces an edge round trip longer
+// than the player takes to scroll past 24 source frames at full speed.
+const packetDelay=Number(process.env.QA_PACKET_DELAY||0);
 const dir='work/portrait/';
 fs.mkdirSync(dir,{recursive:true});
 const report={url,label,mode,tests:[]};
@@ -80,7 +83,14 @@ async function sample(page,duration) {
       if (perf && process.env.QA_CPU && +process.env.QA_CPU!==cpu) continue;
       if (perf && process.env.QA_NETWORK && network!==process.env.QA_NETWORK) continue;
       const ctx=await b.newContext({viewport:{width,height},deviceScaleFactor:2,isMobile:engine!=='firefox',hasTouch:true});
-      for(const cache of perf&&!network?['cold','warm']:['cold']){
+      if (packetDelay) {
+        report.packetDelay=packetDelay;
+        await ctx.route('**/showroom/portrait-*/**/*.bin',async route=>{
+          await new Promise(resolve=>setTimeout(resolve,packetDelay));
+          await route.continue().catch(()=>{});
+        });
+      }
+      for(const cache of perf&&!network&&!packetDelay?['cold','warm']:['cold']){
         const result={width,height,cpu,network,cache,errors:[],requests:[]};
         report.tests.push(result);save();
         const p=await ctx.newPage();
@@ -121,6 +131,10 @@ async function sample(page,duration) {
           if(portrait720) {
             assert.deepEqual(result.fast.widths,[720]);
             if(result.continuous) assert.deepEqual(result.continuous.widths,[720]);
+            if(packetDelay===250 && cpu===1 && !network) {
+              assert(result.requests.filter(path=>path.endsWith('.bin')).length>10);
+              assert(result.fast.updates>8 && result.fast.maxGap<1000,'late packets starved the mobile player');
+            }
           }
           await p.waitForTimeout(450);
           result.vitals=await p.evaluate(()=>window.tourStats);

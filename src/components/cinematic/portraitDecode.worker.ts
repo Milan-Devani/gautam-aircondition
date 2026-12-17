@@ -5,7 +5,7 @@ import { readGroup } from "./packetStream";
 // thread. Only ready pictures cross the boundary, by ownership transfer.
 export type Demand = {
   order: number[]; width: number; lean: boolean; slots: number; moving: boolean;
-  target: number; direction: number; stride: number;
+  target: number; shown: number; direction: number; stride: number; speed: number;
 };
 type Request = Demand | { release: number } | { pause: true } | { opening: ReadableStream<Uint8Array> };
 const port = self as unknown as {
@@ -24,11 +24,11 @@ let demand: Demand | undefined;
 let opening: ReadableStream<Uint8Array> | undefined;
 let used = 0;
 let stopped = false;
-let firstByteAt = 0;
-function fallback(constrained = false) {
+let packetMs = 140;
+function fallback() {
   if (stopped) return;
   stopped = true;
-  port.postMessage({fallback:true,constrained});
+  port.postMessage({fallback:true});
 }
 async function decode(index: number, blob: Blob) {
   decoding.add(index);
@@ -51,7 +51,7 @@ async function decode(index: number, blob: Blob) {
 async function fetchGroup(first: number, width: number, cap: number, speculative = false) {
   const controller = new AbortController();
   fetching.set(first,controller);
-  if (!firstByteAt) firstByteAt = performance.now();
+  const start = performance.now();
   const timeout = setTimeout(()=>controller.abort(),12000);
   try {
     const url = portraitUrl(first,width).replace(".webp",".bin");
@@ -61,7 +61,6 @@ async function fetchGroup(first: number, width: number, cap: number, speculative
       signal:controller.signal,cache:"force-cache",priority:speculative ? "low" : "auto"});
     await readGroup(response,(offset,bytes)=>{
       if (controller.signal.aborted || stopped) return;
-      firstByteAt = 0;
       const index = first + offset;
       const blob = new Blob([bytes],{type:"image/webp"});
       used -= cache.get(index)?.size || 0;
@@ -73,8 +72,10 @@ async function fetchGroup(first: number, width: number, cap: number, speculative
         used -= cache.get(key)!.size;
         cache.delete(key);
       }
-      if (demand?.order.includes(index)) pump();
+      if (demand && (demand.order.includes(index) ||
+          (index-demand.shown)*(index-demand.target)<0)) pump();
     },undefined,controller.signal,"webp");
+    packetMs = .75*packetMs + .25*Math.min(500,performance.now()-start);
   } catch {
     if (fetching.get(first)===controller) {
       if (speculative) missed.add(first);
@@ -88,8 +89,21 @@ async function fetchGroup(first: number, width: number, cap: number, speculative
 }
 function pump() {
   if (!demand || stopped) return;
-  const {order,width,lean,slots,moving,target,direction,stride} = demand;
+  const {order,width,lean,slots,moving,target,shown,direction,stride,speed} = demand;
   const cap = (lean?4:9)*1024*1024;
+  const threshold = moving ? lean ? 3 : 4 : 2;
+  // With a network round trip the requested pose can move well beyond
+  // a packet while it downloads. Use the closest received frame between
+  // the current picture and the target, never a stale one behind both.
+  if (target !== shown && !cache.has(target) && !delivered.has(target) &&
+      !decoding.has(target) && decoding.size < slots) {
+    let nearest = shown;
+    cache.forEach((_,i)=>{
+      if ((i-target)*(i-nearest)<0) nearest=i;
+    });
+    if (nearest!==shown && !delivered.has(nearest) && !decoding.has(nearest))
+      void decode(nearest,cache.get(nearest)!);
+  }
   for (const index of order) {
     if (delivered.has(index) || decoding.has(index)) continue;
     const blob = cache.get(index);
@@ -99,17 +113,17 @@ function pump() {
         cache.set(index,blob);
         void decode(index,blob);
       }
-    } else if (fetching.size < (moving ? 3 : 2)) {
+    } else if (fetching.size < threshold) {
       const first = groupStart(index);
       if (!fetching.has(first)) void fetchGroup(first,width,cap);
     }
   }
-  // Fetch compressed data past the tiny decoded window. Reserve a slot
-  // for an immediate change in direction and never decode this queue.
-  if (fetching.size >= 2 || (!moving && target !== 1)) return;
-  const horizon = moving ? Math.min(lean ? 12 : 24, Math.max(12, 6*stride)) : 6;
+  // Fetch compressed data past the tiny decoded window only after
+  // servicing visible requests. Never decode the speculative queue.
+  if (fetching.size >= threshold || (!moving && target !== 1)) return;
+  const horizon = moving ? Math.min(lean ? 24 : 42, Math.max(12,6*stride,Math.ceil(speed*packetMs/6)*6)) : 6;
   const current = groupStart(Math.max(2,target));
-  for (let distance=6; distance<=horizon && fetching.size<2; distance+=6) {
+  for (let distance=6; distance<=horizon && fetching.size<threshold; distance+=6) {
     const first=current+direction*distance;
     if (first<2 || first>FRAME_COUNT || fetching.has(first) || missed.has(first)) continue;
     if (cache.has(first) || cache.has(first+5)) continue;
@@ -125,17 +139,12 @@ port.onmessage = ({data})=>{
     return;
   }
   demand = "pause" in data ? undefined : data;
-  if (!demand) firstByteAt = 0;
-  const target = demand?.target;
   fetching.forEach((controller,first)=>{
-    if (!demand || (target && Math.abs(first-target)>24 &&
+    // Let an outstanding group finish during a fling. Cancelling every
+    // 24 poses can starve the player at common mobile round-trip times.
+    // Completed responses also populate the HTTP cache for reversal.
+    if (!demand || (!demand.moving && Math.abs(first-demand.target)>24 &&
         !demand.order.some(index=>index>=first && index<first+6))) {
-      // On a slow connection rapid scrubbing can cancel every packet
-      // before even one image arrives. Let individual seeks finish instead.
-      if (demand && firstByteAt && performance.now()-firstByteAt>300) {
-        fallback(true);
-        return;
-      }
       fetching.delete(first);
       controller.abort();
     }

@@ -37,11 +37,12 @@ export function mountMobile(canvas: HTMLCanvasElement, portrait: boolean,
   const device = navigator as Navigator & {deviceMemory?:number; connection?: Network};
   const network = device.connection;
   const lean = (device.deviceMemory || 4) <= 3 || device.hardwareConcurrency <= 2;
-  // The Network Information API can still report 4G after the connection
-  // slows down. A real, uncached poster transfer is useful earlier.
+  // A cold CDN lookup can take longer than the transfer itself. Measure
+  // the bytes after the first response byte, not DNS, TLS or edge latency.
   const opening = poster?.currentSrc && performance.getEntriesByName(poster.currentSrc, "resource")[0] as PerformanceResourceTiming | undefined;
-  let limited = !!network?.saveData || /2g|3g/.test(network?.effectiveType || "") ||
-    !!(opening && opening.transferSize && opening.duration>300 && opening.transferSize/opening.duration<650);
+  const transferMs = opening ? opening.responseEnd-opening.responseStart : 0;
+  const limited = !!network?.saveData || /2g/.test(network?.effectiveType || "") ||
+    !!(opening && opening.transferSize && transferMs>300 && opening.transferSize/transferMs<500);
   const levels = portrait ? PORTRAIT_WIDTHS : [1280];
   const pixels = Math.max(canvas.clientWidth, canvas.clientHeight*9/16) * Math.min(devicePixelRatio || 1, 3);
   const cap = levels.findIndex(w => w >= pixels);
@@ -76,13 +77,6 @@ export function mountMobile(canvas: HTMLCanvasElement, portrait: boolean,
     try {
       worker = new Worker(new URL("./portraitDecode.worker.ts", import.meta.url), {type:"module"});
       worker.onmessage = ({data}) => {
-        if (data.constrained) {
-          limited = true;
-          tier = 0;
-          stable = 0;
-          lastShift = performance.now();
-          wanted = plan();
-        }
         if (data.fallback) { stopWorker(); return; }
         const {index,bitmap,ms} = data;
         if (!worker || document.hidden || ready.has(index) || disposed) {
@@ -262,7 +256,7 @@ export function mountMobile(canvas: HTMLCanvasElement, portrait: boolean,
     if (worker) {
       const demand: Demand = {
         order: wanted.filter(i=>i>1 && !ready.has(i) && (i===at || !evicted.has(i))),
-        width: levels[tier], lean, moving, target: at, direction,
+        width: levels[tier], lean, moving, target: at, shown, direction, speed,
         stride: strideForMotion(),
         slots: lean || pressure>=4 || decodeTime>20 ? 1 : 2,
       };
