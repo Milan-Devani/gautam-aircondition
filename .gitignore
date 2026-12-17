@@ -54,6 +54,8 @@ next-env.d.ts
 /blender/portrait/proof/
 /blender/portrait/draft/
 /blender/portrait/master/
+/blender/portrait/mobile720/
+/public/showroom/portrait-mobile720-*/*/*.bin
 /blender/portrait/*.blend*
 /blender/portrait/__pycache__/
 /blender/portrait/PAUSE

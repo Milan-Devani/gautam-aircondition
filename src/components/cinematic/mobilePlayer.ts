@@ -62,6 +62,9 @@ export function mountMobile(canvas: HTMLCanvasElement, portrait: boolean,
   let elapsed = 35, decodeTime = 6, interval = 16.7;
   let pressure = 0, stable = 0, lastShift = 0, decodes = 0, used = 0;
   let worker: Worker | undefined;
+  const launch = window as Window & { __portraitOpening?: ReadableStream<Uint8Array> };
+  const openingStream = launch.__portraitOpening;
+  delete launch.__portraitOpening;
   function stopWorker() {
     clearTimeout(watchdog);
     worker?.terminate();
@@ -91,6 +94,12 @@ export function mountMobile(canvas: HTMLCanvasElement, portrait: boolean,
       };
       worker.onmessageerror = worker.onerror = stopWorker;
     } catch { worker = undefined; }
+  }
+  if (openingStream) {
+    if (worker && progress.current < 7 / FRAME_COUNT) {
+      try { worker.postMessage({ opening: openingStream }, [openingStream]); }
+      catch { void openingStream.cancel().catch(()=>{}); }
+    } else void openingStream.cancel().catch(()=>{});
   }
   canvas.dataset.pipeline = portrait ? "portrait" : "landscape";
   function schedule() {
@@ -133,18 +142,25 @@ export function mountMobile(canvas: HTMLCanvasElement, portrait: boolean,
       close(image.picture);
     }
   }
+  function strideForMotion() {
+    return moving ? Math.min(12,Math.max(1,Math.round(speed*Math.max(11,interval)))) : 1;
+  }
   function plan() {
     const order: number[] = [];
     const add = (i:number) => {
       if (i > 0 && i <= FRAME_COUNT && !order.includes(i)) order.push(i);
     };
     add(at);
-    const stride = moving ? Math.min(12,Math.max(1,Math.round(speed*Math.max(11,interval)))) : 1;
+    const stride = strideForMotion();
     const first = direction*stride*Math.ceil(direction*at/stride);
     const ahead = moving ? Math.min(45,Math.round(speed*elapsed/stride)*stride) : 0;
     const size = levels[tier];
     const maxImages = Math.max(2,Math.floor(budget/(size*size*(portrait ? 16/9 : 9/16)*4)));
     const count = Math.min(maxImages-1, moving ? lean ? 4 : 7 : limited ? 2 : 5);
+    // Keep the next pose available even when a fast fling predicts a
+    // distant landing. A reversal should have a near neighbour to paint.
+    if (moving) add(at+direction*stride);
+    if (moving && maxImages >= 5) add(at-direction);
     if (ahead > stride) add(first + direction*ahead);
     for (let n=0; n <= count && order.length <= count; n++) add(first + direction*stride*n);
     if (moving || at > 1) {
@@ -217,7 +233,9 @@ export function mountMobile(canvas: HTMLCanvasElement, portrait: boolean,
     if (worker && !(at===1 && poster?.complete && !poster.naturalWidth)) return;
     const order = worker ? [1] : wanted;
     const slots = lean || pressure >= 4 || decodeTime > 20 ? 1 : 2;
-    const maxJobs = limited ? 3 : lean || pressure >= 4 ? 4 : 6;
+    // Slow links cannot service multiple full-size images per gesture.
+    // Finish one useful request, then sample the latest position again.
+    const maxJobs = limited ? 1 : lean || pressure >= 4 ? 4 : 6;
     // Prefer the latest target at the decode boundary, where a reversal
     // can make a just-delivered speculative picture irrelevant.
     const pending = Array.from(jobs.values()).filter(job=>job.blob && !job.decoding)
@@ -244,7 +262,8 @@ export function mountMobile(canvas: HTMLCanvasElement, portrait: boolean,
     if (worker) {
       const demand: Demand = {
         order: wanted.filter(i=>i>1 && !ready.has(i) && (i===at || !evicted.has(i))),
-        width: levels[tier], lean, moving,
+        width: levels[tier], lean, moving, target: at, direction,
+        stride: strideForMotion(),
         slots: lean || pressure>=4 || decodeTime>20 ? 1 : 2,
       };
       worker.postMessage(demand);

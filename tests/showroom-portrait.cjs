@@ -103,9 +103,11 @@ async function sample(page,duration) {
         await p.locator('[data-tour-intro]').waitFor({state:'hidden'});
         result.readyMs=await p.evaluate(()=>Math.round(performance.now()));
         result.initial=await inspect(p,1);
+        const portrait720=result.requests.some(path=>path.includes('/portrait-mobile720-'));
         if(mode!=='baseline'){
           assert.equal(result.initial.player,'portrait');
           assert.equal(result.initial.fit,'cover');
+          if (portrait720) assert.deepEqual(result.initial.source,[720,1280]);
           assert.equal(result.initial.source[0]*16,result.initial.source[1]*9);
           assert(!result.initial.overflow && result.initial.edges.every(v=>Math.abs(v)<=2),JSON.stringify(result.initial));
           assert.equal(await p.getByRole('button',{name:/Fill screen|Show full view/}).count(),0);
@@ -116,6 +118,10 @@ async function sample(page,duration) {
           await p.waitForSelector(canvas+'[data-frame="1"]',{timeout:9000});
           await p.waitForTimeout(250);
           if(!network) result.continuous=await sample(p,5000);
+          if(portrait720) {
+            assert.deepEqual(result.fast.widths,[720]);
+            if(result.continuous) assert.deepEqual(result.continuous.widths,[720]);
+          }
           await p.waitForTimeout(450);
           result.vitals=await p.evaluate(()=>window.tourStats);
           result.memory=await client.send('Performance.getMetrics').then(r=>r.metrics.filter(m=>m.name==='JSHeapUsedSize'));
@@ -123,17 +129,24 @@ async function sample(page,duration) {
         }else if(mode==='frames'){
           result.stops=0;
           for(let n=0;n<601;n++){
-            await inspect(p,301-Math.abs(300-n));result.stops++;
+            const view=await inspect(p,301-Math.abs(300-n));
+            if(portrait720) assert.deepEqual(view.source,[720,1280]);
+            result.stops++;
             if(!(n%100)){save();console.log('verified',result.stops)}
           }
         }else{
           await p.waitForTimeout(500);
           result.firstRequests=result.requests.length;
           assert(result.firstRequests<16);
+          if (portrait720 && engine==='chromium') {
+            const opening=result.requests.filter(path=>path.endsWith('/720/002.bin'));
+            assert.equal(opening.length,1,'the worker must reuse the early opening packet');
+          }
           await p.screenshot({path:dir+label+'-'+width+'x'+height+'.jpg',quality:94});
           const stops=width===390?[37,55,71,97,121,135,157,182,216,232,247,265,301]:[97,182,301];
           for(const n of stops){
             const snap=await inspect(p,n);assert.equal(snap.player,'portrait');
+            if (portrait720) assert.deepEqual(snap.source,[720,1280]);
             if(width===390)await p.screenshot({path:dir+label+'-stop-'+n+'.jpg',quality:94});
           }
           await inspect(p,97);

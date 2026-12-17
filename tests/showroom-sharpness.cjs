@@ -31,7 +31,8 @@ fs.mkdirSync(dir,{recursive:true});
       await page.waitForSelector('#home canvas[data-frame="1"]');
       const data=await page.evaluate(async()=>{
         const track=document.querySelector("#home"), canvas=track.querySelector("canvas[data-frame]");
-        const span=track.offsetHeight-innerHeight;
+        const span=track.offsetHeight-track.querySelector('[data-showroom-stage]').offsetHeight;
+        const origin=scrollY+track.getBoundingClientRect().top;
         const raf=()=>new Promise(requestAnimationFrame);
         const held=[];
         const pixelSample=()=>{
@@ -43,7 +44,7 @@ fs.mkdirSync(dir,{recursive:true});
         };
         for(const index of [11,60,111,197,226,277,46,1]){
           const start=performance.now();
-          scrollTo({top:span*(index-1)/300,behavior:"instant"});
+          scrollTo({top:origin+span*(index-1)/300,behavior:"instant"});
           while(+canvas.dataset.frame!==index){
             if(performance.now()-start>4500)throw Error("Failed to reach "+index+" at "+scrollY+"/"+span+
               " after "+Math.round(performance.now()-start)+"ms, canvas "+JSON.stringify({...canvas.dataset})+
