@@ -61,7 +61,7 @@ export default function ServicesSection() {
             </div>
           </div>
 
-          <div className="lg:col-span-8">
+          <div data-reveal className="lg:col-span-8">
             {services.length > 0 ? (
               <div className="divide-y divide-rule border-y border-rule">
                 {services.map((service) => (

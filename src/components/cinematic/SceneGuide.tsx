@@ -65,9 +65,8 @@ export default function SceneGuide({ original, still, current, seek, onToggle }:
           <button type="button" onClick={() => dialog.current?.close()} aria-label="Close gallery"><X /></button>
         </header>
         <div className={styles.photo} aria-busy={source !== loaded && !failed}>
-          {/* The browser retains the last decoded image while loading the next full image. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={source} alt={title} width="1672" height="941" decoding="async"
+          <img key={source} data-skeleton-image="loading" src={source} alt={title} width="1672" height="941" decoding="async"
             onLoad={e => setLoaded(e.currentTarget.getAttribute("src") || "")} onError={() => setFailed(true)} />
           {failed && <span role="status">Image unavailable. Try another view.</span>}
           {index === 6 && loaded === source && markers.map(([x, y, label], i) =>

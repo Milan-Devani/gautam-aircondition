@@ -99,7 +99,7 @@ export default function SmartCoolingSection() {
 
           {/* Interactive Control & Response Panel */}
           <div className="lg:col-span-7">
-            <div className="airflow-surface rounded-panel border border-ink-2 bg-ink p-5 sm:p-8 lg:p-10">
+            <div data-reveal className="airflow-surface rounded-panel border border-ink-2 bg-ink p-5 sm:p-8 lg:p-10">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 border-b border-ink-2 pb-7">
                 <div>
                   <div className="flex items-center gap-2 text-xs text-paper-3 mb-2">

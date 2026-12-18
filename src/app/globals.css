@@ -595,6 +595,58 @@ body[data-scroll-locked]:has(.site-select-content) { overflow: visible !importan
   }
 }
 
+.skeleton {
+  display: block;
+  border-radius: var(--radius-control);
+  background-color: var(--skeleton-base, var(--color-paper-2));
+}
+
+@media (scripting: enabled) {
+  img[data-skeleton-image="loading"] {
+    background-color: var(--skeleton-base, var(--color-paper-2));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-entered],
+  .liquid-nav-drawer:not([hidden]) {
+    animation: content-enter 340ms var(--ease-out);
+  }
+
+  [data-entered]:focus-within {
+    opacity: 1 !important;
+    translate: none !important;
+  }
+
+  .skeleton {
+    animation: skeleton-sweep 1.5s ease-in-out 3;
+    background-image: linear-gradient(105deg, transparent 40%, var(--skeleton-sheen, rgb(255 255 255 / 65%)) 50%, transparent 60%);
+    background-size: 220% 100%;
+    background-repeat: no-repeat;
+    background-position: 110% 0;
+  }
+
+  @media (scripting: enabled) {
+    img[data-skeleton-image="loading"] {
+      animation: skeleton-sweep 1.5s ease-in-out 3;
+      background-image: linear-gradient(105deg, transparent 40%, var(--skeleton-sheen, rgb(255 255 255 / 65%)) 50%, transparent 60%);
+      background-size: 220% 100%;
+      background-repeat: no-repeat;
+      background-position: 110% 0;
+    }
+  }
+}
+
+@keyframes content-enter {
+  from { opacity: 0.82; translate: 0 7px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes skeleton-sweep {
+  from { background-position: 110% 0; }
+  to { background-position: -110% 0; }
+}
+
 /* Hairline isometric SVG figure styles */
 .hairline-stage svg {
   display: block;

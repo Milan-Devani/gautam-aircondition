@@ -32,7 +32,7 @@ export default function OffersSection({
         />
 
         {activeOffers.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div data-reveal className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {activeOffers.map((offer) => {
               const whatsappHref = buildWhatsAppUrl(
                 `Hello Gautam Air Condition, I would like details on: ${offer.enquiryTopic}.`
@@ -45,6 +45,7 @@ export default function OffersSection({
                   <div>
                     <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-rule bg-paper-2">
                       <Image
+                        data-skeleton-image="loading"
                         src={offer.image}
                         alt={offer.title}
                         fill
@@ -84,7 +85,7 @@ export default function OffersSection({
             })}
           </div>
         ) : (
-          <div className="surface-card p-8 sm:p-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+          <div data-reveal className="surface-card p-8 sm:p-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
             <div>
               <h3 className="text-xl font-medium text-ink mb-1">
                 Request project &amp; AMC pricing

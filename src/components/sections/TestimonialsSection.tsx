@@ -40,7 +40,7 @@ export default function TestimonialsSection() {
         </div>
 
         {/* 23 Verified Enterprise & Institutional Clients + 4000+ Summary Tile (24 equal tiles) */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+        <div data-reveal className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {items.map((client) => (
             <div
               key={client.name}
@@ -50,6 +50,7 @@ export default function TestimonialsSection() {
                 {client.logoPath && (
                   <div className="relative mb-3 h-10 w-full max-w-[144px] sm:h-12">
                     <Image
+                      data-skeleton-image="loading"
                       src={client.logoPath}
                       alt=""
                       fill
@@ -76,7 +77,7 @@ export default function TestimonialsSection() {
         </div>
 
         {verifiedReviews.length > 0 && (
-          <div className="mt-12 pt-10 border-t border-rule grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div data-reveal className="mt-12 pt-10 border-t border-rule grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {verifiedReviews.map((review) => (
               <article
                 key={review.id}

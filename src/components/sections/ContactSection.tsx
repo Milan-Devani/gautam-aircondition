@@ -5,6 +5,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Globe,
+  LoaderCircle,
   Mail,
   MapPin,
   MessageCircle,
@@ -283,7 +284,7 @@ export default function ContactSection({
 
           {/* Enquiry Form Column */}
           <div className="lg:col-span-7">
-            <div id="enquiry-form" className="airflow-surface rounded-panel border border-rule bg-plate p-5 sm:p-8 lg:p-10">
+            <div id="enquiry-form" data-reveal className="airflow-surface rounded-panel border border-rule bg-plate p-5 sm:p-8 lg:p-10">
               <h3 className="text-2xl font-medium text-ink mb-2">
                 Send an enquiry
               </h3>
@@ -469,7 +470,14 @@ export default function ContactSection({
                   </div>
                 )}
 
-                {emailMessage && <p role="status" className="text-sm text-ink-2">{emailMessage}</p>}
+                {emailMessage && (
+                  <p role="status" className="flex items-start gap-2 text-sm text-ink-2">
+                    {submitting && (
+                      <LoaderCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 motion-safe:animate-spin" strokeWidth={1.5} />
+                    )}
+                    <span>{emailMessage}</span>
+                  </p>
+                )}
                 <p className="text-sm text-ink-2">
                   Submit opens WhatsApp with your details filled in. Review the message and press Send in WhatsApp.
                 </p>

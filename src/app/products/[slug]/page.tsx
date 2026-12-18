@@ -22,6 +22,8 @@ import {
   buildProductJsonLd,
 } from "@/lib/seo";
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return products.map((product) => ({
     slug: product.slug,
@@ -104,9 +106,10 @@ export default function ProductDetailPage({
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           {/* Product Visual */}
-          <div className="lg:col-span-6">
+          <div data-reveal className="lg:col-span-6">
             <div className="surface-card relative aspect-[4/3] w-full overflow-hidden rounded-panel">
               <Image
+                data-skeleton-image="loading"
                 src={product.image}
                 alt={`${product.modelName} — ${product.category} by ${businessConfig.name}`}
                 fill
@@ -122,7 +125,7 @@ export default function ProductDetailPage({
           </div>
 
           {/* Product Details */}
-          <div className="lg:col-span-6 space-y-6">
+          <div data-reveal className="lg:col-span-6 space-y-6">
             <div>
               <p className="text-sm font-medium text-accent mb-2">
                 {product.brand}
@@ -266,7 +269,7 @@ export default function ProductDetailPage({
         </div>
 
         {/* Related Products */}
-        <section className="mt-20 pt-14 border-t border-rule">
+        <section data-reveal className="mt-20 pt-14 border-t border-rule">
           <h2 className="font-display text-2xl sm:text-3xl font-medium text-ink mb-8">
             Explore other cooling solutions
           </h2>

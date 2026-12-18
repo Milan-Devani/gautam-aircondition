@@ -17,6 +17,7 @@ export default function BrandLogo({
       )}
     >
       <Image
+        data-skeleton-image="loading"
         src={businessConfig.logoPath}
         alt={`${businessConfig.name} — The Total Cooling Solution`}
         fill

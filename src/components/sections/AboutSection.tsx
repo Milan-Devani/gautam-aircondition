@@ -78,12 +78,14 @@ export default function AboutSection() {
       <div className="container-shell">
         <div
           ref={contentRef}
+          data-motion-managed
           className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center"
         >
           <figure className="lg:col-start-7 lg:col-span-6 lg:row-start-1 min-w-0">
             <div className="relative aspect-[5/4] w-full overflow-hidden rounded-panel bg-paper-2">
               <div ref={imageParallaxRef} className="absolute inset-x-0 -inset-y-[6%]">
                 <Image
+                  data-skeleton-image="loading"
                   src="/images/showroom/gautam-showroom-interior.jpg"
                   unoptimized
                   loading="eager"
@@ -136,7 +138,7 @@ export default function AboutSection() {
         </div>
 
         {/* Key Company Metrics */}
-        <div className="mt-14 grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden rounded-panel border border-rule bg-rule">
+        <div data-reveal className="mt-14 grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden rounded-panel border border-rule bg-rule">
           {businessConfig.stats.map((stat, idx) => (
             <div
               key={stat.label}
@@ -156,7 +158,7 @@ export default function AboutSection() {
         </div>
 
         {/* Sectors We Serve */}
-        <div className="mt-12 pt-12 border-t border-rule">
+        <div data-reveal className="mt-12 pt-12 border-t border-rule">
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-7">
             <div>
               <h3 className="text-2xl font-medium tracking-tight text-ink">
@@ -182,7 +184,7 @@ export default function AboutSection() {
         </div>
 
         {/* Vision & Mission */}
-        <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div data-reveal className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="surface-card p-7 bg-ink text-plate border-ink-2">
             <p className="text-sm font-medium text-[var(--color-on-dark)] mb-2">Vision</p>
             <p className="text-sm sm:text-base text-paper-2 leading-relaxed">

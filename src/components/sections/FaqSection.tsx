@@ -26,7 +26,7 @@ export default function FaqSection() {
           </div>
 
           <div className="lg:col-span-8">
-            <div className="divide-y divide-rule border-y border-rule">
+            <div data-reveal className="divide-y divide-rule border-y border-rule">
               {sizingFaqs.map((item) => (
                 <details key={item.question} className="group py-5">
                   <summary className="airflow-summary flex cursor-pointer list-none items-center justify-between gap-4 text-left text-base sm:text-lg font-medium text-ink">

@@ -13,7 +13,7 @@ export default function TourIntro() {
       </svg>
       <div className={styles.center}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/brand/gautam-official.png" width="763" height="405" alt="Gautam Air Condition" />
+        <img data-skeleton-image="loading" src="/images/brand/gautam-official.png" width="763" height="405" alt="Gautam Air Condition" />
         <div className={styles.meter} role="progressbar" aria-label="Preparing showroom" aria-valuenow={0}>
           <div />
         </div>

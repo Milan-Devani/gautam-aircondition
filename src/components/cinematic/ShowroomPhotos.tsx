@@ -12,6 +12,7 @@ export default function ShowroomStill({ take }: { take?: string }) {
         <source media={PORTRAIT ? MOBILE_MEDIA : PHONE_MEDIA} srcSet={frameUrl(1, true, take)} />}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
+        data-skeleton-image="loading"
         src={frameUrl(1, false, take)}
         alt="Gautam Air Condition storefront with glass doors and the showroom behind them"
         width={1920}

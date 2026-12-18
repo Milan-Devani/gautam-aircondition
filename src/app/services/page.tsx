@@ -47,7 +47,7 @@ export default function ServicesPage() {
         </div>
 
         {services.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-6">
+          <div data-reveal className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-6">
             {services.map((service) => {
               const whatsappHref = buildWhatsAppUrl(
                 `Hello ${businessConfig.name}, I would like to book ${service.title}.`

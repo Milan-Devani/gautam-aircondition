@@ -20,6 +20,7 @@ export default function ProductCard({ product }: { product: ProductItem }) {
           className="relative block aspect-[4/3] w-full overflow-hidden rounded-control bg-plate mb-5"
         >
           <Image
+            data-skeleton-image="loading"
             src={product.image}
             alt={`${product.modelName} (${product.category}) — Gautam Air Condition Ankleshwar & Bharuch`}
             fill

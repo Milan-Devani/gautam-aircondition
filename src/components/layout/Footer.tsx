@@ -33,7 +33,7 @@ export default function Footer() {
   return (
     <footer className="site-footer relative z-20 bg-ink text-plate pt-14 pb-10">
       <div className="container-shell">
-        <div className="mb-10 flex flex-col gap-5 border-b border-ink-2 pb-10 sm:flex-row sm:items-end sm:justify-between">
+        <div data-reveal className="mb-10 flex flex-col gap-5 border-b border-ink-2 pb-10 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="section-title text-plate">
               Plan your cooling project.

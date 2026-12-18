@@ -12,7 +12,7 @@ export default function WhyChooseUsSection() {
     >
       <div className="container-shell">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-          <div className="lg:col-span-6 min-w-0">
+          <div data-reveal className="lg:col-span-6 min-w-0">
             <HairlineACFigure />
           </div>
 
@@ -23,7 +23,7 @@ export default function WhyChooseUsSection() {
               description="From selecting a system to routine maintenance, work with a team that knows local homes and commercial spaces."
             />
 
-            <dl className="mt-8 divide-y divide-rule border-y border-rule">
+            <dl data-reveal className="mt-8 divide-y divide-rule border-y border-rule">
               {whyChooseUsBenefits.map((benefit) => (
                 <div
                   key={benefit.id}

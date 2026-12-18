@@ -58,7 +58,7 @@ export default function ShowroomReview() {
       <div className={css.stage} data-showroom-stage>
         <div className={css.picture}>
           <figure data-showroom-still>
-            <Image src={frameUrl(1, false, ORIGINAL_TOUR)} alt="Gautam Air Condition storefront" fill priority unoptimized />
+            <Image data-skeleton-image="loading" src={frameUrl(1, false, ORIGINAL_TOUR)} alt="Gautam Air Condition storefront" fill priority unoptimized />
           </figure>
           {!reduced && <ShowroomSequence take={ORIGINAL_TOUR} active progress={position} invalidate={refresh} />}
         </div>
@@ -70,14 +70,14 @@ export default function ShowroomReview() {
         </div>
       </div>
     </section>
-    <section className={css.stills} id="stills">
+    <section data-reveal className={css.stills} id="stills">
       <header>
         <h1>{title}</h1>
         {Number(id) > 0 && <button aria-pressed={old} onClick={() => showOld(!old)}>
           {old ? "Show new render" : "Compare original"}</button>}
       </header>
       <a className={css.large} href={still} target="_blank" rel="noreferrer">
-        <Image unoptimized width={1920} height={1080} src={still} alt={title} />
+        <Image key={still} data-skeleton-image="loading" unoptimized width={1920} height={1080} src={still} alt={title} />
       </a>
       <div className={css.choices}>{stills.map(([key, label], index) =>
         <button key={key} aria-pressed={index === selection} onClick={() => {select(index);showOld(false);}}>{label}</button>

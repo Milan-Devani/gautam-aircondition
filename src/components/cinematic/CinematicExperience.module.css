@@ -59,6 +59,8 @@
 }
 
 .stillPhoto img {
+  --skeleton-base: #101820;
+  --skeleton-sheen: rgb(180 222 245 / 12%);
   width: 100%;
   height: 100%;
   object-fit: cover;

@@ -10,6 +10,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ProductCard from "@/components/ui/ProductCard";
 import ActionButton from "@/components/ui/ActionButton";
 import CoolingLoader from "@/components/ui/CoolingLoader";
+import { Skeleton } from "@/components/ui/Skeleton";
 import {
   getCategorySlug,
   productCategories,
@@ -20,7 +21,12 @@ import { useGsapContext } from "@/hooks/useGsapContext";
 
 const ProductGalleryCanvas = dynamic(() => import("@/components/three/ProductGalleryCanvas"), {
   ssr: false,
-  loading: () => <div className="absolute inset-0 grid place-items-center bg-paper-2"><CoolingLoader compact label="Loading cooling display" /></div>,
+  loading: () => (
+    <div className="absolute inset-0 grid place-items-center">
+      <Skeleton className="absolute inset-0 !rounded-none" />
+      <div className="relative"><CoolingLoader compact label="Loading cooling display" /></div>
+    </div>
+  ),
 });
 
 const GALLERY_SYSTEMS = [
@@ -126,6 +132,8 @@ export default function ProductsSection({
     GALLERY_SYSTEMS[0];
   const galleryPhoto = (
     <Image
+      key={activeGalleryItem.id}
+      data-skeleton-image="loading"
       src={useCatalogImages
         ? products.find((product) => product.slug === activeGalleryItem.productSlug)?.image || activeGalleryItem.image
         : activeGalleryItem.image}
@@ -198,7 +206,7 @@ export default function ProductsSection({
           </div>
         )}
 
-        <div className="airflow-surface mb-12 overflow-hidden rounded-panel border border-rule bg-plate">
+        <div data-reveal className="airflow-surface mb-12 overflow-hidden rounded-panel border border-rule bg-plate">
           <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
             <div className="lg:col-span-7 relative aspect-[3/2] w-full bg-paper border-b lg:border-b-0 lg:border-r border-rule">
               {showModel ? (
@@ -305,6 +313,7 @@ export default function ProductsSection({
         {products.length === 0 ? (
           <div
             ref={gridRef}
+            data-reveal
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
           >
             {visibleCategories.map((category) => {
@@ -322,6 +331,7 @@ export default function ProductsSection({
                       className="relative block aspect-[16/10] w-full overflow-hidden border-b border-rule bg-paper-2"
                     >
                       <Image
+                          data-skeleton-image="loading"
                         src={guide.image}
                         alt={`${category} overview`}
                         fill
@@ -369,6 +379,7 @@ export default function ProductsSection({
         ) : filteredProducts.length > 0 ? (
           <div
             ref={gridRef}
+            data-reveal
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
           >
             {filteredProducts.map((product) => (

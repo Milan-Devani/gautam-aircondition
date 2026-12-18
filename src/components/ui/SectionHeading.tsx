@@ -20,6 +20,7 @@ export default function SectionHeading({
 
   return (
     <div
+      data-reveal
       className={cn(
         isCenter ? "mx-auto max-w-2xl text-center" : "max-w-2xl text-left",
         className

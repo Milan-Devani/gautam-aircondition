@@ -21,6 +21,8 @@ function findCategoryBySlug(slug: string): ProductCategory | undefined {
   );
 }
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return productCategories.map((category) => ({
     category: getCategorySlug(category),

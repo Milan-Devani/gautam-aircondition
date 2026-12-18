@@ -10,6 +10,7 @@ import SmoothScrollProvider from "@/components/ui/SmoothScrollProvider";
 import CoolingBreeze from "@/components/ui/CoolingBreeze";
 import ScrollProgressBar from "@/components/ui/ScrollProgressBar";
 import DesktopCursor from "@/components/ui/DesktopCursor";
+import ContentMotion from "@/components/ui/ContentMotion";
 import { businessConfig } from "@/data/business";
 import { buildPageMetadata } from "@/lib/seo";
 
@@ -73,6 +74,7 @@ export default function RootLayout({
     >
       <body className="min-h-dvh flex flex-col bg-paper text-ink antialiased">
         <SmoothScrollProvider>
+          <ContentMotion />
           <ScrollProgressBar />
           <DesktopCursor />
           <a
