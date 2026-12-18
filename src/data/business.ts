@@ -21,6 +21,7 @@ export interface BranchInfo {
   country: string;
   phoneDisplay: string;
   phoneHref: string;
+  servicePhone: { display: string; href: string };
   whatsappNumber: string;
   email: string;
   latitude?: number;
@@ -187,6 +188,7 @@ export const businessConfig: BusinessConfig = {
       country: "IN",
       phoneDisplay: "+91 97248 24317",
       phoneHref: "tel:+919724824317",
+      servicePhone: { display: "+91 81413 61616", href: "tel:+918141361616" },
       whatsappNumber: "919724824317",
       email: "gautamac.ank@gmail.com",
       // Verified pin: https://share.google/Ko9yYlRLrJpJN81FX
@@ -201,8 +203,9 @@ export const businessConfig: BusinessConfig = {
       state: "Gujarat",
       postalCode: "392002",
       country: "IN",
-      phoneDisplay: "+91 81413 61616",
-      phoneHref: "tel:+918141361616",
+      phoneDisplay: "+91 81413 61515",
+      phoneHref: "tel:+918141361515",
+      servicePhone: { display: "+91 80000 01207", href: "tel:+918000001207" },
       whatsappNumber: "918141361616",
       email: "gautamac.bh@gmail.com",
       // Verified pin: https://share.google/YHNWausTncAXQRF8O

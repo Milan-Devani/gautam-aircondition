@@ -12,7 +12,7 @@
   flex-direction: column;
   height: 100vh;
   height: 100dvh;
-  padding-top: 72px;
+  padding-top: var(--nav-height);
   overflow: hidden;
   background: var(--color-paper);
 }
@@ -71,8 +71,8 @@
   visibility: hidden;
 }
 
-@media (max-width: 639px) {
-  .stage { padding-top: 64px; }
+@media (min-width: 1024px) {
+  .stage { padding-top: 0; }
 }
 
 @media (min-aspect-ratio: 2/1) {
@@ -95,7 +95,7 @@
   }
 }
 
-/* The visual excludes the navbar, so use its height on ultrawide screens. */
+/* Use the showroom visual's own aspect ratio on ultrawide screens. */
 @media (min-width: 1025px) {
   @container (min-aspect-ratio: 12/5) {
     .track[data-take^="front-"] .sequence,

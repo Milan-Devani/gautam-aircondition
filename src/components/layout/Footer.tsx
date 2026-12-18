@@ -245,6 +245,17 @@ export default function Footer() {
                     <span>{branch.email}</span>
                   </a>
                 </div>
+                <a
+                  href={branch.servicePhone.href}
+                  className="inline-flex items-center gap-2 text-plate hover:text-accent transition-colors duration-150"
+                >
+                  <Phone
+                    className="h-3.5 w-3.5 text-accent"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                  <span>Service: {branch.servicePhone.display}</span>
+                </a>
               </div>
             ))}
           </div>

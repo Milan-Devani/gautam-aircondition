@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
@@ -31,24 +31,20 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [showGlass, setShowGlass] = useState(false);
   const [activeSection, setActiveSection] = useState("home");
+  const menuButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const showroom = isHome ? document.getElementById("home") : null;
     const stage = showroom?.querySelector<HTMLElement>("[data-showroom-stage]");
-    let end = 1;
+    let end = 0;
     const handleScroll = () => {
-      if (!showroom || !stage) {
-        setShowGlass(true);
-        return;
-      }
       setShowGlass(window.scrollY >= end);
     };
-    // The showroom starts at document y=0. Read layout only when its size changes.
+    // Switch where the About anchor comes to rest below the fixed header.
     const measure = () => {
       if (showroom && stage) {
-        // Keep the solid header until the next section reaches it. Applying
-        // a large backdrop filter at the last frame stalls the turnaround.
-        end = showroom.offsetHeight - 72;
+        const anchorOffset = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+        end = showroom.offsetHeight - anchorOffset - 1;
       }
       handleScroll();
     };
@@ -107,12 +103,29 @@ export default function Navbar() {
   }, [isHome]);
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsOpen(false);
+    setIsOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) setIsOpen(false);
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsOpen(false);
+        menuButton.current?.focus();
+      }
+    };
+    desktop.addEventListener("change", closeOnDesktop);
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+    return () => {
+      desktop.removeEventListener("change", closeOnDesktop);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isOpen]);
 
   const isItemActive = (item: NavItem) => {
     if (isHome) return activeSection === item.id;
@@ -122,24 +135,24 @@ export default function Navbar() {
   return (
     <header
       className={cn(
-        "liquid-nav fixed top-0 inset-x-0 z-50",
+        "liquid-nav fixed inset-x-0 z-50",
         !isHome || showGlass || isOpen ? "liquid-nav-scrolled" : "liquid-nav-transparent"
       )}
     >
       <nav
         aria-label="Main navigation"
-        className="container-shell flex h-16 sm:h-[72px] items-center justify-between gap-4"
+        className="liquid-nav-row flex items-center justify-between gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr]"
       >
         <Link
           href="/"
           aria-label={`${businessConfig.name} home`}
           onClick={() => setIsOpen(false)}
-          className="nav-brand inline-flex items-center gap-3 whitespace-nowrap shrink-0"
+          className="nav-brand inline-flex shrink-0 justify-self-start rounded-control"
         >
-          <BrandLogo priority className="w-[104px] sm:w-[116px]" />
+          <BrandLogo priority className="w-24 sm:w-[104px]" />
         </Link>
 
-        <div className="hidden lg:flex items-center xl:gap-1">
+        <div className="hidden items-center lg:flex">
           {navItems.map((item) => {
             const active = isItemActive(item);
             return (
@@ -148,7 +161,7 @@ export default function Navbar() {
                 href={item.href}
                 onClick={() => setActiveSection(item.id)}
                 aria-current={active ? "location" : undefined}
-                className="nav-section-link whitespace-nowrap px-2 py-2 text-sm font-medium xl:px-3"
+                className="nav-section-link whitespace-nowrap px-2.5 py-2 text-sm font-medium xl:px-3.5"
               >
                 {item.label}
               </Link>
@@ -156,15 +169,17 @@ export default function Navbar() {
           })}
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex shrink-0 items-center justify-self-end gap-3">
           <Link
             href="/contact"
-            className="btn-primary hidden sm:inline-flex min-h-11 px-4 text-sm"
+            onClick={() => setIsOpen(false)}
+            className="btn-primary nav-contact hidden min-h-11 px-4 text-sm sm:inline-flex"
           >
             Contact us
           </Link>
 
           <button
+            ref={menuButton}
             type="button"
             className="inline-flex lg:hidden h-11 w-11 items-center justify-center rounded-control border border-rule bg-plate text-ink transition-colors duration-150 hover:bg-paper-2"
             onClick={() => setIsOpen((prev) => !prev)}
@@ -181,17 +196,13 @@ export default function Navbar() {
         </div>
       </nav>
 
-      <div
+      <nav
         id="mobile-nav-drawer"
-        aria-hidden={!isOpen}
-        className={cn(
-          "liquid-nav-drawer lg:hidden px-4 pb-5 pt-2 transition-[opacity,transform,visibility] duration-200 ease-out",
-          isOpen
-            ? "visible translate-y-0 opacity-100"
-            : "invisible -translate-y-1 opacity-0 pointer-events-none hidden"
-        )}
+        aria-label="Mobile navigation"
+        hidden={!isOpen}
+        className="liquid-nav-drawer px-4 pb-5 pt-2 lg:hidden"
       >
-        <div className="container-shell flex flex-col gap-1 px-0">
+        <div className="flex flex-col gap-1">
           {navItems.map((item) => {
             const active = isItemActive(item);
             return (
@@ -219,7 +230,7 @@ export default function Navbar() {
             </Link>
           </div>
         </div>
-      </div>
+      </nav>
     </header>
   );
 }

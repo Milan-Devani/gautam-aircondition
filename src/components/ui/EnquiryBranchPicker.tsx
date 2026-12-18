@@ -141,7 +141,7 @@ export default function EnquiryBranchPicker({ value, onChange, disabled }: {
         {branch ? <>
           <p className="font-medium text-ink">Enquiry destination: {branch.name}</p>
           <p>Email: {branch.email}</p>
-          <p>WhatsApp: {branch.phoneDisplay}</p>
+          <p>WhatsApp: +{branch.whatsappNumber.replace(/^(91)(\d{5})(\d{5})$/, "$1 $2 $3")}</p>
         </> : <p>Choose the team to contact on WhatsApp. Location access is optional.</p>}
       </div>
     </div>

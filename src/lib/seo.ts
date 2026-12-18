@@ -118,15 +118,19 @@ export function buildOrganizationJsonLd() {
       value: 30,
     },
     areaServed: businessConfig.serviceAreas,
-    contactPoint: businessConfig.branches.map((branch) => ({
-      "@type": "ContactPoint",
-      contactType: "sales and customer service",
-      name: branch.name,
-      telephone: branch.phoneDisplay,
-      email: branch.email,
-      areaServed: branch.city,
-      availableLanguage: ["English", "Gujarati", "Hindi"],
-    })),
+    contactPoint: businessConfig.branches.flatMap((branch) => {
+      const contactPoint = {
+        "@type": "ContactPoint",
+        name: branch.name,
+        email: branch.email,
+        areaServed: branch.city,
+        availableLanguage: ["English", "Gujarati", "Hindi"],
+      };
+      return [
+        { ...contactPoint, contactType: "sales", telephone: branch.phoneDisplay },
+        { ...contactPoint, contactType: "customer service", telephone: branch.servicePhone.display },
+      ];
+    }),
     brand: brands
       .filter((b) => b.isActive)
       .map((brand) => ({

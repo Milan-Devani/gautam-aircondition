@@ -235,6 +235,20 @@ export default function ContactSection({
                       </a>
                     </div>
 
+                    <div className="pl-7 text-sm">
+                      <a
+                        href={branch.servicePhone.href}
+                        className="inline-flex items-center gap-1.5 font-medium text-ink hover:text-accent transition-colors duration-150"
+                      >
+                        <Phone
+                          className="h-3.5 w-3.5 text-accent"
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                        />
+                        <span>Service: {branch.servicePhone.display}</span>
+                      </a>
+                    </div>
+
                     <div className="flex flex-wrap gap-x-5 gap-y-2 pl-7 pt-0.5">
                       <a
                         href={directions}
