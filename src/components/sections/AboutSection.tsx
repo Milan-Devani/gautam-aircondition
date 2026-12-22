@@ -29,7 +29,7 @@ const showroomFacts = [
 export default function AboutSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const imageParallaxRef = useRef<HTMLDivElement>(null);
+  const imageParallaxRef = useRef<HTMLElement>(null);
 
   useGsapContext(
     (_ctx, { prefersReducedMotion }) => {
@@ -81,21 +81,21 @@ export default function AboutSection() {
           data-motion-managed
           className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center"
         >
-          <figure className="lg:col-start-7 lg:col-span-6 lg:row-start-1 min-w-0">
-            <div className="relative aspect-[5/4] w-full overflow-hidden rounded-panel bg-paper-2">
-              <div ref={imageParallaxRef} className="absolute inset-x-0 -inset-y-[2%]">
-                <Image
-                  data-skeleton-image="loading"
-                  src="/images/showroom/gautam-storefront.webp"
-                  unoptimized
-                  loading="eager"
-                  fetchPriority="low"
-                  alt="Gautam AC sign above the glass entrance to the Ankleshwar showroom"
-                  fill
-                  className="object-cover object-center"
-                />
-              </div>
-            </div>
+          <figure
+            ref={imageParallaxRef}
+            className="lg:col-start-7 lg:col-span-6 lg:row-start-1 min-w-0"
+          >
+            <Image
+              data-skeleton-image="loading"
+              src="/images/showroom/gautam-storefront-full.webp"
+              unoptimized
+              loading="eager"
+              fetchPriority="low"
+              alt="Gautam AC sign above the glass entrance to the Ankleshwar showroom"
+              width={1086}
+              height={1448}
+              className="h-auto w-full rounded-panel bg-paper-2"
+            />
             <figcaption className="mt-3 flex flex-wrap justify-between gap-2 border-b border-rule pb-3 text-sm text-muted">
               <span>Our showroom entrance</span>
               <span>Ankleshwar, Gujarat</span>
