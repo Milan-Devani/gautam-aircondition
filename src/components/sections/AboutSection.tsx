@@ -52,9 +52,9 @@ export default function AboutSection() {
       if (imageParallaxRef.current) {
         gsap.fromTo(
           imageParallaxRef.current,
-          { yPercent: -5 },
+          { yPercent: -1.5 },
           {
-            yPercent: 5,
+            yPercent: 1.5,
             ease: "none",
             scrollTrigger: {
               trigger: sectionRef.current,
@@ -83,22 +83,22 @@ export default function AboutSection() {
         >
           <figure className="lg:col-start-7 lg:col-span-6 lg:row-start-1 min-w-0">
             <div className="relative aspect-[5/4] w-full overflow-hidden rounded-panel bg-paper-2">
-              <div ref={imageParallaxRef} className="absolute inset-x-0 -inset-y-[6%]">
+              <div ref={imageParallaxRef} className="absolute inset-x-0 -inset-y-[2%]">
                 <Image
                   data-skeleton-image="loading"
-                  src="/images/showroom/gautam-showroom-interior.jpg"
+                  src="/images/showroom/gautam-storefront.webp"
                   unoptimized
                   loading="eager"
                   fetchPriority="low"
-                  alt="Wall-mounted air conditioners and customer seating beside the reception desk at Gautam Air Condition"
+                  alt="Gautam AC sign above the glass entrance to the Ankleshwar showroom"
                   fill
-                  className="object-cover object-[65%_center]"
+                  className="object-cover object-center"
                 />
               </div>
             </div>
             <figcaption className="mt-3 flex flex-wrap justify-between gap-2 border-b border-rule pb-3 text-sm text-muted">
-              <span>Inside our showroom</span>
-              <span>Ankleshwar &amp; Bharuch</span>
+              <span>Our showroom entrance</span>
+              <span>Ankleshwar, Gujarat</span>
             </figcaption>
           </figure>
 
