@@ -61,16 +61,13 @@ if (complete) {
   }
 }
 
-const pagesExport = process.env.PAGES_EXPORT === "1";
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  ...(pagesExport ? { output: "export" } : {}),
   distDir: process.env.NEXT_BUILD_DIR || ".next",
   ...(process.env.LOW_MEMORY_BUILD === "1" ? { experimental: { cpus: 1 } } : {}),
   reactStrictMode: true,
   poweredByHeader: false,
-  env: { NEXT_PUBLIC_STATIC_SITE: pagesExport ? "1" : "0",
-    NEXT_PUBLIC_SHOWROOM_TAKE: complete ? take : "full-fd48e48297",
+  env: { NEXT_PUBLIC_SHOWROOM_TAKE: complete ? take : "full-fd48e48297",
     NEXT_PUBLIC_PORTRAIT_FOLDER: portrait?.folder || "",
     NEXT_PUBLIC_PORTRAIT_WIDTHS: portrait?.levels.join(",") || "",
     NEXT_PUBLIC_SHOWROOM_MOBILE: mobile,
@@ -85,7 +82,6 @@ const nextConfig = {
     }));
   },
   images: {
-    unoptimized: pagesExport,
     formats: ["image/avif", "image/webp"],
   },
 };
@@ -94,10 +90,6 @@ export default function configure(phase) {
   if (complete && useFront && (phase === "phase-production-build" || phase === "phase-development-server")) {
     buildProgressivePackets(packetDir);
     if (mobile) buildMobilePackets(mobileDir, expectedScene);
-  }
-  if (pagesExport) {
-    const { headers, ...config } = nextConfig;
-    return config;
   }
   return nextConfig;
 }

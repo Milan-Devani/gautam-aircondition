@@ -38,8 +38,8 @@ export default function AboutSection() {
 
       gsap.from(contentRef.current, {
         opacity: 0,
-        y: 8,
-        duration: 0.32,
+        y: 12,
+        duration: 0.3,
         ease: "power3.out",
         clearProps: "transform,opacity",
         scrollTrigger: {
@@ -89,7 +89,7 @@ export default function AboutSection() {
               data-skeleton-image="loading"
               src="/images/showroom/gautam-storefront-full.webp"
               unoptimized
-              loading="lazy"
+              loading="eager"
               fetchPriority="low"
               alt="Gautam AC sign above the glass entrance to the Ankleshwar showroom"
               width={1086}

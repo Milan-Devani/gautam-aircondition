@@ -14,22 +14,9 @@ function TextLines() {
   );
 }
 
-type PageLayout = "content" | "catalogue" | "product" | "contact" | "services";
+type PageLayout = "content" | "catalogue" | "product" | "contact";
 
 function PageBody({ layout }: { layout: PageLayout }) {
-  if (layout === "services") {
-    return (
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-6">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="surface-card space-y-5 p-7">
-            <Skeleton className="h-8 w-2/3" />
-            <TextLines />
-            <Skeleton className="h-11 w-36" />
-          </div>
-        ))}
-      </div>
-    );
-  }
   if (layout === "product") {
     return (
       <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-12">

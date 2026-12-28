@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
+import { Syne, Onest, JetBrains_Mono } from "next/font/google";
 import Script from "next/script";
 import "sweetalert2/dist/sweetalert2.min.css";
 import "./globals.css";
@@ -14,23 +14,23 @@ import ContentMotion from "@/components/ui/ContentMotion";
 import { businessConfig } from "@/data/business";
 import { buildPageMetadata } from "@/lib/seo";
 
-const syne = localFont({
-  src: "./fonts/syne.woff2",
-  weight: "500 700",
+const syne = Syne({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
   variable: "--font-syne",
   display: "swap",
 });
 
-const onest = localFont({
-  src: "./fonts/onest.woff2",
-  weight: "400 500",
+const onest = Onest({
+  subsets: ["latin"],
+  weight: ["400", "500"],
   variable: "--font-onest",
   display: "swap",
 });
 
-const jetbrainsMono = localFont({
-  src: "./fonts/jetbrainsmono.woff2",
-  weight: "400 500",
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
   variable: "--font-mono",
   display: "swap",
 });
