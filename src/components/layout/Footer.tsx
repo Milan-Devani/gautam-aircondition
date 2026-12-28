@@ -261,17 +261,22 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-paper-3">
-          <p>
-            © {new Date().getFullYear()} {businessConfig.name} ·{" "}
-            <a
-              href={businessConfig.siteUrl}
-              className="hover:text-plate transition-colors duration-150"
-            >
-              www.gautamaircondition.in
-            </a>
-          </p>
-          <div className="flex flex-wrap items-center gap-6">
+        <div className="pt-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 text-xs text-paper-3">
+          <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-5">
+            <p>
+              © {new Date().getFullYear()} {businessConfig.name} ·{" "}
+              <a
+                href={businessConfig.siteUrl}
+                className="hover:text-plate transition-colors duration-150"
+              >
+                www.gautamaircondition.in
+              </a>
+            </p>
+            <p className="md:border-l md:border-rule/30 md:pl-5">
+              Developed by <span className="font-medium text-[#bceaff]">ZeroidTech</span>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link
               href="/privacy-policy"
               className="hover:text-plate transition-colors duration-150"

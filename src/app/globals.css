@@ -680,10 +680,17 @@ body[data-scroll-locked]:has(.site-select-content) { overflow: visible !importan
   }
 }
 
+/* Keep the reserved box and meaningful alt text when an image fails. */
+img[data-skeleton-image="failed"] {
+  color: var(--color-ink-2);
+  background-color: var(--color-paper-2);
+  font: 500 14px/1.5 var(--font-body);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   [data-entered],
   .liquid-nav-drawer:not([hidden]) {
-    animation: content-enter 340ms var(--ease-out);
+    animation: content-enter 320ms var(--ease-out);
   }
 
   [data-entered]:focus-within {
@@ -691,33 +698,24 @@ body[data-scroll-locked]:has(.site-select-content) { overflow: visible !importan
     translate: none !important;
   }
 
-  .skeleton {
-    animation: skeleton-sweep 1.5s ease-in-out 3;
-    background-image: linear-gradient(105deg, transparent 40%, var(--skeleton-sheen, rgb(255 255 255 / 65%)) 50%, transparent 60%);
-    background-size: 220% 100%;
-    background-repeat: no-repeat;
-    background-position: 110% 0;
+  .skeleton, img[data-skeleton-image="loading"] {
+    animation: skeleton-pulse 1.25s ease-in-out 4 alternate;
   }
 
-  @media (scripting: enabled) {
-    img[data-skeleton-image="loading"] {
-      animation: skeleton-sweep 1.5s ease-in-out 3;
-      background-image: linear-gradient(105deg, transparent 40%, var(--skeleton-sheen, rgb(255 255 255 / 65%)) 50%, transparent 60%);
-      background-size: 220% 100%;
-      background-repeat: no-repeat;
-      background-position: 110% 0;
-    }
+  img[data-skeleton-image] { transition: opacity 160ms ease-out; }
+  @media (scripting: none) {
+    img[data-skeleton-image] { animation: none; }
   }
 }
 
 @keyframes content-enter {
-  from { opacity: 0.82; translate: 0 7px; }
+  from { opacity: .82; translate: 0 7px; }
   to { opacity: 1; translate: 0 0; }
 }
 
-@keyframes skeleton-sweep {
-  from { background-position: 110% 0; }
-  to { background-position: -110% 0; }
+@keyframes skeleton-pulse {
+  from { opacity: .72; }
+  to { opacity: 1; }
 }
 
 /* Hairline isometric SVG figure styles */

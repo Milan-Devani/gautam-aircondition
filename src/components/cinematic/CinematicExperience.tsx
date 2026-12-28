@@ -14,6 +14,7 @@ import type { ACPartId } from "@/components/three/ACFilters";
 import ShowroomSequence from "./ShowroomSequence";
 import { FRAME_COUNT, galleryChapter, galleryStops, inspectorPosition, LIVE_TOUR, ORIGINAL_TOUR, PORTRAIT } from "./tourFrames";
 import SceneGuide from "./SceneGuide";
+import TourCaptions from "./TourCaptions";
 import ShowroomStill from "./ShowroomPhotos";
 import SelectField from "@/components/ui/SelectField";
 import CoolingLoader from "@/components/ui/CoolingLoader";
@@ -23,10 +24,10 @@ const Scene = dynamic(() => import("@/components/three/Scene"), { ssr: false });
 
 const PARTS: Record<ACPartId, { name: string; description: string }> = {
   cover: { name: "Service panel", description: "The top hinges let the front panel lift for filter access." },
-  filters: { name: "Mesh filters", description: "The removable screens catch dust before the air reaches the coil." },
-  coil: { name: "Evaporator coil", description: "Refrigerant in the copper tubes absorbs heat as room air passes over the aluminum fins." },
-  blower: { name: "Cross-flow blower", description: "The long rotor draws air through the coil and pushes it across the width of the outlet." },
-  louvers: { name: "Airflow louvers", description: "Horizontal blades and vertical fins guide the air leaving the unit." },
+  filters: { name: "Air Filter", description: "Catches dust as air enters." },
+  coil: { name: "Cooling Coil", description: "Takes heat out of the air." },
+  blower: { name: "Blower", description: "Sends cooled air back into the room." },
+  louvers: { name: "Louvres", description: "Direct the airflow." },
   controls: { name: "Control board", description: "The electronics read the sensors and coordinate the fan and louver motors." },
   sensor: { name: "Temperature sensor", description: "The sensor measures inlet air temperature and feeds the reading back to the controller." },
 };
@@ -135,6 +136,10 @@ export default function CinematicExperience() {
   const part = selectedPart ? PARTS[selectedPart] : null;
   const hasControls = inspect && renderStatus === "live" && !still;
   const panelOpen = panelOverride ?? panelAutomatic;
+  const partHint = manualExplode ? null
+    : selectedPart === "blower" || selectedPart === "coil" ? "Choose Explode to see this part."
+    : !panelOpen && selectedPart === "filters" ? "Open the front panel to see the filter."
+    : null;
 
   function toggleTour() {
     setInspect(false);
@@ -157,6 +162,7 @@ export default function CinematicExperience() {
         <div className={styles.visual} data-showroom-visual data-native={PORTRAIT && !original ? "true" : undefined} data-fill={fillScreen} data-mode={still ? "still" : inspect ? renderStatus : "tour"}>
           <ShowroomStill key={take + "-poster"} take={take} />
           {!still && <ShowroomSequence key={take} take={take} active={inView && !(inspect && renderStatus === "live")} progress={progressRef} invalidate={redraw} />}
+          {!inspect && <TourCaptions key={take + String(still)} original={original} still={still} />}
           {!inspect && <button className={styles.framing} type="button" onClick={() => setFillScreen(fill => !fill)}>
             {fillScreen ? <Minimize size={16} aria-hidden /> : <Maximize size={16} aria-hidden />}
             {fillScreen ? "Show full view" : "Fill screen"}
@@ -226,7 +232,8 @@ export default function CinematicExperience() {
                   <button type="button" onClick={() => setCameraRevision((revision) => revision + 1)}><RotateCcw size={15} aria-hidden="true" /> Reset camera</button>
                 </div>
               )}
-              {inspect && <div className={styles.partList} role="group" aria-label="Inspect a component">
+              {hasControls && <div className={styles.partList} role="group" aria-label="Inspect a component">
+                <h2>Inside your AC</h2>
                 {(Object.keys(PARTS) as ACPartId[]).map((key) => (
                   <button key={key} type="button" aria-pressed={selectedPart === key} onClick={() => inspectPart(key)}>{PARTS[key].name}</button>
                 ))}
@@ -234,17 +241,17 @@ export default function CinematicExperience() {
             </details>
           )}
 
-          {part && modelChapter && (
+          {part && modelChapter && hasControls && (
             <aside className={styles.partNote} aria-label="Selected component" aria-live="polite">
               <button type="button" onClick={() => setSelectedPart(null)} aria-label="Close component details"><X size={17} aria-hidden="true" /></button>
               <h2>{part.name}</h2>
-              <p>{part.description}</p>
+              <p>{partHint ?? part.description}</p>
             </aside>
           )}
-          {(finalView || still) && (
+          {((finalView && original) || still) && (
             <div className={styles.handoff}>
-              <a href={still || original ? "#about" : "#contact"}>
-                {still || original ? "Continue to the website" : "Plan a consultation"} <ArrowDown size={18} aria-hidden="true" />
+              <a href="#about">
+                Continue to the website <ArrowDown size={18} aria-hidden="true" />
               </a>
             </div>
           )}

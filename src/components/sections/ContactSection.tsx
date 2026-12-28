@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -43,6 +43,9 @@ const initialFormState: FormState = {
   companyWebsite: "",
 };
 
+const contactEndpoint = process.env.NEXT_PUBLIC_STATIC_SITE === "1"
+  ? process.env.NEXT_PUBLIC_CONTACT_ENDPOINT : "/api/contact";
+
 const showroomEnquiryFallbackTopics = [
   "Ankleshwar Branch Enquiry",
   "Bharuch Branch Enquiry",
@@ -65,6 +68,12 @@ export default function ContactSection({
   const [emailMessage, setEmailMessage] = useState<string | null>(null);
   const [branchSelection, setBranchSelection] = useState<BranchSelection | null>(null);
   const selectedBranch = getEnquiryBranch(branchSelection?.branchId);
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_STATIC_SITE !== "1" || !/^\/contact\/?$/.test(location.pathname)) return;
+    const query = new URLSearchParams(location.search);
+    const interest = query.get("topic") || query.get("service");
+    if (interest) setForm(previous => ({ ...previous, interest }));
+  }, []);
   const handleBranchChange = useCallback((selection: BranchSelection) => {
     setBranchSelection(selection);
     setSuccessMessage(null);
@@ -91,8 +100,9 @@ export default function ContactSection({
     ...showroomEnquiryFallbackTopics.map((topic) => ({ value: topic, label: topic, group: "Branch & project enquiries" })),
     ...offers.map((offer) => ({ value: offer.enquiryTopic, label: offer.enquiryTopic, group: "Showroom offers" })),
   ];
-  if (defaultInterest && !interestOptions.some((option) => option.value === defaultInterest)) {
-    interestOptions.unshift({ value: defaultInterest, label: defaultInterest });
+  const suggestedInterest = defaultInterest || form.interest;
+  if (suggestedInterest && !interestOptions.some((option) => option.value === suggestedInterest)) {
+    interestOptions.unshift({ value: suggestedInterest, label: suggestedInterest });
   }
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -144,10 +154,11 @@ export default function ContactSection({
     window.open(whatsappDirectUrl, "_blank", "noopener,noreferrer");
     setSuccessMessage(`Your message for ${selectedBranch.name} is ready. Press Send in WhatsApp to complete your enquiry. If WhatsApp did not open, use Open WhatsApp below.`);
 
+    if (!contactEndpoint) return;
     setSubmitting(true);
     setEmailMessage("Preparing an email copy for your selected branch…");
     try {
-      const response = await fetch("/api/contact", {
+      const response = await fetch(contactEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...form, ...branchSelection, whatsappMode: "manual" }),
@@ -484,6 +495,12 @@ export default function ContactSection({
                   </div>
                 )}
 
+                {successMessage && selectedBranch && !contactEndpoint && (
+                  <a className="inline-block underline text-accent"
+                    href={`mailto:${selectedBranch.email}?subject=${encodeURIComponent(form.interest)}&body=${encodeURIComponent([form.name, form.phone, form.email, form.message].join("\n"))}`}>
+                    Open an email draft for {selectedBranch.name}
+                  </a>
+                )}
                 {emailMessage && (
                   <p role="status" className="flex items-start gap-2 text-sm text-ink-2">
                     {submitting && (

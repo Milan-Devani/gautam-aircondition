@@ -18,7 +18,7 @@ export default function ContentMotion() {
     });
 
     function syncImage(image: HTMLImageElement) {
-      image.dataset.skeletonImage = image.complete ? "settled" : "loading";
+      image.dataset.skeletonImage = !image.complete ? "loading" : image.naturalWidth ? "settled" : "failed";
     }
 
     function register(element: Element) {

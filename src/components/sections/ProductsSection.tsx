@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -127,6 +127,12 @@ export default function ProductsSection({
   const [gallerySystem, setGallerySystem] = useState<GallerySystemId>("split");
   const [showModel, setShowModel] = useState(false);
 
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_STATIC_SITE !== "1" || !useCatalogImages) return;
+    const category = new URLSearchParams(window.location.search).get("category");
+    if (category && productCategories.some(item => item === category)) setSelectedCategory(category);
+  }, [useCatalogImages]);
+
   const activeGalleryItem =
     GALLERY_SYSTEMS.find((item) => item.id === gallerySystem) ||
     GALLERY_SYSTEMS[0];
@@ -170,9 +176,9 @@ export default function ProductsSection({
 
       gsap.from(items, {
         opacity: 0,
-        y: 12,
+        y: 8,
         stagger: 0.04,
-        duration: 0.3,
+        duration: 0.32,
         ease: "power3.out",
         clearProps: "transform,opacity",
       });

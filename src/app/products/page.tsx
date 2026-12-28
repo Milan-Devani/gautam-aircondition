@@ -22,7 +22,8 @@ export default function ProductsPage({
 }: {
   searchParams?: { category?: string };
 }) {
-  const requestedCategory = searchParams?.category || "all";
+  const requestedCategory = process.env.NEXT_PUBLIC_STATIC_SITE === "1"
+    ? "all" : searchParams?.category || "all";
   const initialCategory = (productCategories as string[]).includes(
     requestedCategory
   )

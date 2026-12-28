@@ -31,8 +31,13 @@
 .inner button, .inner a { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; min-width: 44px; border-radius: 6px; }
 .inner header button { margin-left: auto; }
 .inner button:hover { background: #d7e7f3; color: var(--color-accent-hi); }
-.photo { position: relative; background: #152533; aspect-ratio: 1672/941; color: white; }
+.photo { position: relative; background: #152533; aspect-ratio: 1672/941; color: white; --skeleton-base: #081521; }
 .photo img { display: block; width: 100%; height: 100%; }
+.photo img[data-skeleton-image="failed"] { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .photo[aria-busy="false"] img { animation: gallery-enter 320ms ease-out; }
+}
+@keyframes gallery-enter { from { opacity: .82; transform: translateY(7px); } }
 .photo > span { position: absolute; inset: 45% 0 auto; text-align: center; }
 .photo button {
   position: absolute;

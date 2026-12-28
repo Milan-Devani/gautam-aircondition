@@ -22,7 +22,8 @@ export default function ContactPage({
 }: {
   searchParams?: { topic?: string; service?: string };
 }) {
-  const defaultInterest = searchParams?.topic || searchParams?.service || "";
+  const defaultInterest = process.env.NEXT_PUBLIC_STATIC_SITE === "1"
+    ? "" : searchParams?.topic || searchParams?.service || "";
   const breadcrumbs = [
     { name: "Home", path: "/" },
     { name: "Contact Us", path: "/contact" },
