@@ -17,11 +17,12 @@ export const metadata = buildPageMetadata({
   path: "/products",
 });
 
-export default function ProductsPage({
-  searchParams,
+export default async function ProductsPage({
+  searchParams: query,
 }: {
-  searchParams?: { category?: string };
+  searchParams: Promise<{ category?: string }>;
 }) {
+  const searchParams = await query;
   const requestedCategory = searchParams?.category || "all";
   const initialCategory = (productCategories as string[]).includes(
     requestedCategory

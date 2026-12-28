@@ -76,3 +76,8 @@ next-env.d.ts
 !/work/phone/verification.md
 !/work/phone/mobile-preview.jpg
 !/work/phone/tour.jpg
+
+# Cloudflare local build artifacts
+.open-next/
+.wrangler/
+.dev.vars*

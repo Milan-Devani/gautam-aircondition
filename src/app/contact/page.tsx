@@ -17,11 +17,12 @@ export const metadata = buildPageMetadata({
   path: "/contact",
 });
 
-export default function ContactPage({
-  searchParams,
+export default async function ContactPage({
+  searchParams: query,
 }: {
-  searchParams?: { topic?: string; service?: string };
+  searchParams: Promise<{ topic?: string; service?: string }>;
 }) {
+  const searchParams = await query;
   const defaultInterest = searchParams?.topic || searchParams?.service || "";
   const breadcrumbs = [
     { name: "Home", path: "/" },

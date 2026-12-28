@@ -29,11 +29,12 @@ export function generateStaticParams() {
   }));
 }
 
-export function generateMetadata({
-  params,
+export async function generateMetadata({
+  params: routeParams,
 }: {
-  params: { category: string };
-}): Metadata {
+  params: Promise<{ category: string }>;
+}): Promise<Metadata> {
+  const params = await routeParams;
   const category = findCategoryBySlug(params.category);
   if (!category) {
     return buildPageMetadata({
@@ -56,11 +57,12 @@ export function generateMetadata({
   });
 }
 
-export default function ProductCategoryPage({
-  params,
+export default async function ProductCategoryPage({
+  params: routeParams,
 }: {
-  params: { category: string };
+  params: Promise<{ category: string }>;
 }) {
+  const params = await routeParams;
   const category = findCategoryBySlug(params.category);
   if (!category) {
     notFound();

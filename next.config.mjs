@@ -63,6 +63,7 @@ if (complete) {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  ...(process.env.WORKERS_CI === "1" ? { output: "standalone", outputFileTracingRoot: fileURLToPath(new URL(".", import.meta.url)) } : {}),
   distDir: process.env.NEXT_BUILD_DIR || ".next",
   ...(process.env.LOW_MEMORY_BUILD === "1" ? { experimental: { cpus: 1 } } : {}),
   reactStrictMode: true,
